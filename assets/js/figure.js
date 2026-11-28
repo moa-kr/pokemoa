@@ -41,6 +41,7 @@
     lastStatusKind: "",
     lastSummary: "",
     clearedBySearch: false,   /* 방금 지도 재조회로 clearRelay() 가 돌았는지 */
+    matchRetry: 0,            /* 지도 매장과 못 맞췄을 때 다시 맞춰 본 횟수(최대 1회) */
     brandBefore: "all",
     sideTitle: ""
   };
@@ -684,24 +685,50 @@
   function normAddr(addr) {
     return String(addr || "").split(",")[0].replace(/[\s()]/g, "");
   }
+  /* 두 좌표 사이 거리(m) — 앱·카카오 좌표가 몇 m 어긋나는 것을 이어 붙이는 데 쓴다 */
+  function distM(lat1, lng1, lat2, lng2) {
+    var R = 6371008.8;
+    var dLat = (lat2 - lat1) * Math.PI / 180;
+    var dLng = (lng2 - lng1) * Math.PI / 180;
+    var la1 = lat1 * Math.PI / 180;
+    var la2 = lat2 * Math.PI / 180;
+    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(la1) * Math.cos(la2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
 
-  function findStore(all, name, address) {
+  /* 앱 점포 → 카카오 지도 매장 찾기.
+     ① 이름이 같거나 한쪽이 다른 쪽을 포함 ② 주소 앞부분 일치 ③ 120m 안의 가장 가까운 GS25.
+     ③ 이 필요한 이유: 앱 점포명과 카카오 장소명이 다르거나(접두 코드·지점 표기 차이)
+     이전 조회가 이름을 바꿔 둔 매장이 있으면 ①② 가 모두 빗나가 「연결하지 못했습니다」가 뚝는다.
+     전에 이 매장에 재고를 얹어 둔 경우(relay·relayBase)는 카카오 이름·주소로 비교한다. */
+  function findStore(all, name, address, lat, lng) {
     var target = normName(name);
     var addrKey = normAddr(address);
     var byName = null;
     var byAddr = null;
+    var byGeo = null;
+    var geoBest = 120;
     for (var i = 0; i < all.length; i++) {
       var s = all[i];
-      if (s.relay || s.brand !== "gs25" || s.offline) continue;
-      var n = normName(s.name);
+      if (!s || s.offline || String(s.brand || "").toLowerCase() !== "gs25") continue;
+      /* 이전 조회가 추가만 한 매장(카카오 매장이 아님)은 건너뛴다 */
+      if (s.relay && !s.relayBase) continue;
+      var baseName = (s.relayBase && s.relayBase.name) || s.name;
+      var baseStreet = (s.relayBase && s.relayBase.street) || s.street;
+      var n = normName(baseName);
       if (target && n && n === target) return s;
       if (!byName && target && n && (n.indexOf(target) >= 0 || target.indexOf(n) >= 0)) byName = s;
       if (!byAddr && addrKey.length >= 10) {
-        var a = normAddr(s.street);
+        var a = normAddr(baseStreet);
         if (a && (a === addrKey || a.indexOf(addrKey) === 0 || addrKey.indexOf(a) === 0)) byAddr = s;
       }
+      if (lat && lng && s.lat && s.lng) {
+        var d = distM(lat, lng, s.lat, s.lng);
+        if (d <= geoBest) { geoBest = d; byGeo = s; }
+      }
     }
-    return byName || byAddr;
+    return byName || byAddr || byGeo;
   }
 
   /* 반경 — 지도의 1km / 3km 선택을 따른다(5km·20km 은 3km 로 묶는다).
@@ -776,7 +803,10 @@
       if (!row || !row.id) return;
       var rec = byStore[row.id] || (byStore[row.id] = {
         id: row.id, name: row.name || "", address: row.address || "",
-        distanceM: Number(row.distanceM) || 0, items: []
+        distanceM: Number(row.distanceM) || 0,
+        /* 좌표 — 이름이 달라도 같은 매장을 찾을 수 있게 남겨 둔다(findStore ③) */
+        lat: Number(row.lat) || 0, lng: Number(row.lng) || 0,
+        items: []
       });
       (row.items || []).forEach(function (it) {
         var qty = Number(it && it.qty);
@@ -813,7 +843,9 @@
         if (!row || !row.id) return;
         var rec = byStore[row.id] || (byStore[row.id] = {
           id: row.id, name: row.name || "", address: row.address || "",
-          distanceM: Number(row.distanceM) || 0, items: []
+          distanceM: Number(row.distanceM) || 0,
+          lat: Number(row.lat) || 0, lng: Number(row.lng) || 0,
+          items: []
         });
         (row.items || []).forEach(function (it) {
           var qty = Number(it && it.qty);
@@ -845,9 +877,10 @@
     var radius = pickRadius(st);
     var key = lat + "," + lng + "," + radius;
     /* 지도가 아직 GS25 매장을 하나도 그리지 않았으면(첫 진입·지역 변경 직후) 조회해도
-       붙일 곳이 없다 — 20~30초 걸리는 격자 조회를 버리고, pokemoa:loaded 가 다시 부를 때까지 기다린다. */
+       붙일 곳이 없다 — 20~30초 걸리는 격자 조회를 버리고, pokemoa:loaded 가 다시 부를 때까지 기다린다.
+       이전 조회가 얹어 둔 매장(relay·relayBase 보유)은 카카오가 그린 매장이므로 있는 것으로 센다. */
     var hasGs25 = (st.all || []).some(function (s) {
-      return s && !s.relay && String(s.brand || "").toLowerCase() === "gs25";
+      return s && !s.offline && String(s.brand || "").toLowerCase() === "gs25" && (!s.relay || s.relayBase);
     });
     if (!hasGs25) {
       setStatus("주변 GS25 매장을 찾는 중입니다. 잠시 뒤 재고를 조회합니다.", "busy");
@@ -871,6 +904,8 @@
     state.busy = true;
     state.clearedBySearch = false;
     state.lastKey = key;
+    /* 사용자가 직접 누른 조회는 맞춤 재시도 횟수를 처음부터 센다 */
+    if (manual) state.matchRetry = 0;
     setStatus("주변 GS25 " + radiusText(radius) + " 안 재고를 조회하는 중…", "busy");
     pgShow("running", gridNote(st), 42, 88, "stock");
 
@@ -895,6 +930,13 @@
 
         /* 앱 응답 점포 → 지도(카카오) 점포 좌표에 붙인다 */
         var all = (mapState() && mapState().all) || [];
+        /* 지도에 붙일 수 있는 GS25 매장(카카오가 그린 매장)이 한 곳라도 있는지.
+           이전 피규어 조회가 얹어 둔 매장(relay)이라도 원래 이름(relayBase)이 남아 있으면
+           카카오 매장이므로 센다 — 이걸 빼면 「재고 조회」를 한 번 더 눌렀을 때
+           매장을 못 찾은 것으로 판단해 12% 에서 멈춘다. */
+        var mapGs25 = all.filter(function (s) {
+          return s && !s.offline && String(s.brand || "").toLowerCase() === "gs25" && (!s.relay || s.relayBase);
+        });
         var payloadStores = [];
         var seenTwin = {};
         var matched = 0;
@@ -903,8 +945,11 @@
         var totalQty = 0;
         Object.keys(byStore).forEach(function (id) {
           var rec = byStore[id];
-          var twin = findStore(all, rec.name, rec.address);
+          var twin = findStore(all, rec.name, rec.address, rec.lat, rec.lng);
           if (!twin) { unmatched += 1; return; }
+          /* 이전 조회가 이름을 바꿔 둔 매장이면 카카오 이름·주소로 되돌려 쓴다 */
+          var twinName = (twin.relayBase && twin.relayBase.name) || twin.name;
+          var twinStreet = (twin.relayBase && twin.relayBase.street) || twin.street;
           /* 같은 지도 매장에 두 건이 붙을 수 있다(이름이 같은 점포가 둘). applyRelay 가 어차피
              한 곳으로 합치므로, 안내 문구의 곳수도 화면에 보이는 매장 수와 같게 센다. */
           var twinKey = String(twin.id || (twin.lat + "," + twin.lng));
@@ -917,8 +962,8 @@
           payloadStores.push({
             brand: "gs25",
             id: rec.id,
-            name: twin.name,
-            address: twin.street || rec.address,
+            name: twinName,
+            address: twinStreet || rec.address,
             lat: twin.lat,
             lng: twin.lng,
             status: sum > 0 ? "in_stock" : "out_of_stock",
@@ -947,7 +992,7 @@
            지도 매장과 하나도 연결하지 못한 응답(지도가 아직 안 그려진 경우)은 캐시하지 않고,
            TTL 도 세우지 않아 다음 pokemoa:loaded 에서 다시 조회합니다. */
         var applied = total > 0;
-        if (applied) state.lastPayload = payload;
+        if (applied) { state.lastPayload = payload; state.matchRetry = 0; }
         if (window.PokeMoaMap && applied && isActive()) window.PokeMoaMap.applyRelay(payload);
 
         var now = hhmm();
@@ -958,7 +1003,23 @@
           bits.push(inStock ? "<b>" + inStock + "곳</b>에 재고(합계 " + totalQty + "개)" : "재고 있는 곳 없음");
           bits.push(now + " 조회 · 반경 " + label + (out.fallback ? " · 구버전 중계" : ""));
         } else if (matched === 0 && unmatched > 0) {
-          bits.push("조회된 GS25 " + unmatched + "곳을 지도 매장과 연결하지 못했습니다. 장소를 다시 조회해 주세요.");
+          /* 지도에 GS25 매장이 아직 없거나(새로 그리는 중) 이름·좌표가 모두 어긋났을 때.
+             지도가 그리는 중이면 오류로 적지 않고 조용히 다시 맞춘다 — 장소 검색이 끝날 때
+             pokemoa:loaded 가 queryStock 을 다시 부르는데, TTL 이 막지 않도록 lastAt 을 비운다. */
+          if (!mapGs25.length) {
+            state.lastAt = 0;
+            bits.push("지도 매장을 새로 그리는 중입니다. 그려지면 재고를 바로 다시 붙입니다.");
+          } else if (!state.matchRetry) {
+            /* 한 번만 다시 맞춰 본다(중계 요청을 반복하지 않도록 재시도는 1회) */
+            state.matchRetry = 1;
+            state.lastAt = 0;
+            bits.push("조회된 GS25 " + unmatched + "곳을 지도 매장과 맞추는 중입니다. 잠시 뒤 다시 표시합니다.");
+            setTimeout(function () { if (isActive() && !state.busy) queryStock(true); }, 2500);
+          } else {
+            state.matchRetry = 0;
+            state.lastAt = 0;
+            bits.push("조회된 GS25 " + unmatched + "곳을 지도 매장과 연결하지 못했습니다. 잠시 뒤 다시 조회해 주세요.");
+          }
         } else if (sessionNeeded) {
           bits.push("GS25 로그인 세션이 없어 재고를 받지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
         } else if (errors.length) {

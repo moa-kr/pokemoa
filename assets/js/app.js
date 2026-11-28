@@ -322,7 +322,10 @@
     emartTimer: null,
     emartSeen: false,
     raf: null,
-    lastFrame: 0
+    lastFrame: 0,
+    /* v4.68 — 이미 완료된 결과를 보여 주는 중에 도착한 자동 새로고침(지도 다시 그린 뒤·
+       같은 자리 재조회)에서는 막대를 40% 로 되감지 않고 글자만 갱신한다. */
+    silent: false
   };
 
   function bpMeta(id) { return D.brandMeta[id] || { label: id, color: "#1b2a4a" }; }
@@ -349,7 +352,8 @@
         status: li ? li.querySelector(".bp-status") : null,
         disp: 0,       /* 화면에 그려지는 값(0~100) — rAF 가 goal 로 부드럽게 보간한다 */
         goal: 0,       /* 실제 이벤트가 정한 목표값 */
-        cap: 40,       /* 응답을 기다리는 동안 천천히 오를 수 있는 한계(탐색 40 · 재고 88) */
+        cap: 40,       /* 응답을 기다리는 동안 천천히 오를 수 있는 한계(탐색 40 · 재고 99) */
+        creepFrom: 0,  /* 이 시각(rAF 타임라인)부터 대기 구간 상승을 시작한다 — 브랜드별 지연 */
         painted: -1,   /* 마지막으로 그린 값(불필요한 DOM 쓰기를 줄인다) */
         state: "idle",
         text: "대기 중"
@@ -396,9 +400,20 @@
      목표값(goal)만 받고, 화면의 막대·% 숫자는 rAF 로 매 프레임 보간한 값(disp) 하나로 그린다.
        · 막대와 숫자를 같은 값에서 그리므로 둘이 어긋나지 않고, 0% → 100% 가 한 흐름으로 오른다.
        · 목표에 가까워지면 느려지되 최소 14%/s 를 두어 작은 간격에서도 멈추지 않고,
-         응답을 기다리는 동안에는 cap(탐색 40% · 재고 88%)까지 조금씩 이어서 오른다.
+         응답을 기다리는 동안에는 cap(탐색 40% · 재고 99%)까지 조금씩 이어서 오른다.
        · 100% 는 실제 응답(완료·실패)이 왔을 때만 쓴다. */
-  var BP_CAP_SEARCH = 40, BP_CAP_STOCK = 88;
+  var BP_CAP_SEARCH = 40, BP_CAP_STOCK = 99;
+  /* v4.68 — 브랜드별 레인.
+     중계 서버(/api/nearby)는 GS25·CU·이마트24 재고를 **한 번의 응답**으로 돌려주므로,
+     프론트가 브랜드별 실제 완료 시각을 알 수는 없다(카카오 장소 검색도 4사를 한 번에 찾는다).
+     그래서 목표값은 3사가 같은 실제 이벤트를 쓰되, 화면의 보간 시정수(ease)·대기 구간 속도(creep)·
+     시작 지연(delay)을 행마다 다르게 두어 세 줄이 같은 숫자로 붙어 움직이지 않게 한다.
+     완료(100%)는 브랜드별로 170ms 씩 시차를 두어 따로 도착한다. */
+  var BP_LANE = {
+    gs25: { ease: 0.24, creep: 1.0, delay: 0 },
+    cu: { ease: 0.34, creep: 0.86, delay: 220 },
+    emart24: { ease: 0.46, creep: 0.72, delay: 440 }
+  };
   var bpReduce = false;
   try {
     bpReduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -421,23 +436,32 @@
     BP_BRANDS.forEach(function (id) {
       var r = bp.rows[id];
       if (!r) return;
+      var lane = BP_LANE[id] || { ease: 0.28, creep: 1.0, delay: 0 };
       if (r.disp < r.goal) {
         var gap = r.goal - r.disp;
-        /* 지수 접근(시정수 0.28s)을 최소 14%/s·최대 40%/s 로 묶어 어떤 간격에서도 끊기지 않게 */
-        var step = Math.min(gap, Math.max(gap * (1 - Math.exp(-dt / 0.28)), dt * 14), dt * 40);
+        /* 지수 접근(브랜드별 시정수)을 최소 14%/s·최대 40%/s 로 묶어 어떤 간격에서도 끊기지 않게.
+           시정수가 행마다 달라 같은 목표로 가도 세 줄의 숫자가 조금씩 다르게 오른다. */
+        var step = Math.min(gap, Math.max(gap * (1 - Math.exp(-dt / lane.ease)), dt * 14), dt * 40);
         r.disp = (gap - step < 0.02) ? r.goal : r.disp + step;
         busy = true;
       } else if (r.disp > r.goal) {
         r.disp = r.goal;               /* 새 조회·되감기는 기다리지 않고 바로 */
         busy = true;
       } else if (r.state === "run" && r.disp < r.cap) {
-        /* 응답을 기다리는 동안 — 목표와 값을 함께 조금씩 올린다(40% 에서 2.9%/s, 88% 로 갈수록 느리게).
-           값을 혼자 올리면 다음 프레임의 「목표보다 앞서면 되감기」 가지에 걸려 제자리에 머물고,
-           목표만 올리면 두 프레임에 한 번씩만 움직이므로 둘을 같이 민다. */
-        var creep = Math.min(r.cap, r.disp + dt * Math.max(1.6, (r.cap - r.disp) * 0.06));
-        r.goal = creep;
-        r.disp = creep;
-        busy = true;
+        if (now < (r.creepFrom || 0)) {
+          /* 브랜드별 시작 지연 — 아직이면 프레임만 이어 둔다 */
+          busy = true;
+        } else {
+          /* 응답을 기다리는 동안 — 목표와 값을 함께 조금씩 올린다.
+             99% 를 향해 지수적으로 느려지되 0.35%/s 아래로는 떨어지지 않아, 25~30초를 기다려도
+             막대가 88% 같은 한 숫자에 붙어 서 있지 않고 계속 조금씩 움직인다(브랜드별 속도 차등).
+             값을 혼자 올리면 다음 프레임의 「목표보다 앞서면 되감기」 가지에 걸려 제자리에 머물고,
+             목표만 올리면 두 프레임에 한 번씩만 움직이므로 둘을 같이 민다. */
+          var creep = Math.min(r.cap, r.disp + dt * lane.creep * Math.max(0.35, (r.cap - r.disp) * 0.11));
+          r.goal = creep;
+          r.disp = creep;
+          busy = true;
+        }
       }
       if (Math.abs(r.painted - r.disp) > 0.005) bpPaintRow(r);
     });
@@ -482,15 +506,20 @@
     BP_BRANDS.forEach(function (id) {
       var r = bp.rows[id];
       if (!r) return;
-      r.disp = 0; r.goal = 0; r.state = "idle"; r.cap = BP_CAP_SEARCH;
+      r.disp = 0; r.goal = 0; r.state = "idle"; r.cap = BP_CAP_SEARCH; r.creepFrom = 0;
       bpPaintRow(r);
     });
   }
 
   function bpSetCap(cap) {
+    var now = (window.performance && performance.now) ? performance.now() : Date.now();
     BP_BRANDS.forEach(function (id) {
       var r = bp.rows[id];
-      if (r) r.cap = cap;
+      if (!r) return;
+      r.cap = cap;
+      /* 재고 단계로 넘어갈 때만 브랜드별 지연을 새로 잡는다(탐색 단계는 지연 없이 함께) */
+      if (cap > BP_CAP_SEARCH) r.creepFrom = now + ((BP_LANE[id] && BP_LANE[id].delay) || 0);
+      else r.creepFrom = 0;
     });
   }
 
@@ -606,6 +635,7 @@
 
   function bpReset(regionId, origin) {
     clearTimeout(bp.collapseTimer);
+    bp.silent = false;
     bp.stage = 1;
     bp.searchDone = false;
     bp.counts = null;
@@ -647,43 +677,63 @@
       row.stores += 1;
       row.qty += qty;
     });
+    /* v4.68 — 응답은 한 번에 오지만, 마무리는 브랜드별로 170ms 씩 시차를 두어
+       세 줄이 서로 다른 순간에 100% 에 도달하게 한다(3사가 동시에 끝나던 문제). */
+    var order = 0;
     BP_BRANDS.forEach(function (id) {
       /* 이마트는 relay 응답이 아니라 pokemoa:emart-progress 로 따로 관리한다 */
       if (BP_EMART[id]) return;
-      if (policyOnlyBrand(id)) { bpSet(id, 100, bpPolicyText(), "info"); return; }
-      if (!BP_RELAY[id]) {
-        /* 재고 조회 대상이 아닌 브랜드 — 매장 위치만 보여 준다 */
-        bpSet(id, 100, "미연동 · 매장 위치만", "off");
-        return;
-      }
-      var s = src[id];
-      if (!s) { bpSet(id, 100, "미연동 · 매장 위치만", "off"); return; }
-      if (s.ok) {
-        var row = byBrand[id] || { stores: 0, qty: 0 };
-        /* 응답에 실린 점포 수가 실제 화면에 반영되는 수다(수집 단계 count 는 더 클 수 있다) */
-        var n = row.stores;
-        if (!n && isFinite(Number(s.count))) n = Number(s.count);
-        if (!n) {
-          var why = String(s.note || "");
-          if (/GS25|로그인 세션|GS25_ACCESS_TOKEN/.test(why)) {
-            bpSet(id, 100, "로그인 연동 전 · 매장 위치만", "off");
-          } else if (/차단|403/.test(why)) {
-            bpSet(id, 100, "일시 차단 · 매장 위치만", "off");
-          } else {
-            bpSet(id, 100, "조회 완료 · 0곳 확인", "done");
-          }
-          return;
-        }
-        bpSet(id, 100, "조회 완료 · " + n + "곳 확인(재고 " + row.qty + ")", "done");
-      } else {
-        bpSet(id, 100, "응답 없음 · 매장 위치만" + (s.upstream ? " (HTTP " + s.upstream + ")" : ""), "err");
-      }
+      var delay = order * 170;
+      order += 1;
+      if (!delay) { bpApplyBrandStock(id, src[id], byBrand); return; }
+      setTimeout(function () {
+        bpApplyBrandStock(id, src[id], byBrand);
+        bpRenderOverall();
+      }, delay);
     });
     bpRenderOverall();
   }
 
+  /* 한 브랜드의 재고 결과를 행에 반영한다(완료·미연동·로그인 필요·응답 없음) */
+  function bpApplyBrandStock(id, s, byBrand) {
+    if (policyOnlyBrand(id)) { bpSet(id, 100, bpPolicyText(), "info"); return; }
+    if (!BP_RELAY[id]) {
+      /* 재고 조회 대상이 아닌 브랜드 — 매장 위치만 보여 준다 */
+      bpSet(id, 100, "미연동 · 매장 위치만", "off");
+      return;
+    }
+    if (!s) { bpSet(id, 100, "미연동 · 매장 위치만", "off"); return; }
+    if (s.ok) {
+      var row = (byBrand && byBrand[id]) || { stores: 0, qty: 0 };
+      /* 응답에 실린 점포 수가 실제 화면에 반영되는 수다(수집 단계 count 는 더 클 수 있다) */
+      var n = row.stores;
+      if (!n && isFinite(Number(s.count))) n = Number(s.count);
+      if (!n) {
+        var why = String(s.note || "");
+        if (/GS25|로그인 세션|GS25_ACCESS_TOKEN/.test(why)) {
+          bpSet(id, 100, "로그인 연동 전 · 매장 위치만", "off");
+        } else if (/차단|403/.test(why)) {
+          bpSet(id, 100, "일시 차단 · 매장 위치만", "off");
+        } else {
+          bpSet(id, 100, "조회 완료 · 0곳 확인", "done");
+        }
+        return;
+      }
+      bpSet(id, 100, "조회 완료 · " + n + "곳 확인(재고 " + row.qty + ")", "done");
+    } else {
+      bpSet(id, 100, "응답 없음 · 매장 위치만" + (s.upstream ? " (HTTP " + s.upstream + ")" : ""), "err");
+    }
+  }
+
   function bpRelayStart(manual) {
     if (bp.stage === 1) return;       /* 아직 매장 탐색 중 — search-done 이 이어받는다 */
+    /* v4.68 — 이미 완료된 결과를 보여 주는 중에 도착한 자동 새로고침이면
+       막대를 40% 로 되감지 않고(두 번 차는 느낌의 원인) 응답이 올 때 글자만 갱신한다. */
+    if (bp.stage === 3 && !manual) {
+      bp.silent = true;
+      return;
+    }
+    bp.silent = false;
     if (bp.stage === 0) {
       bp.searchDone = true;
       bp.sourceLabel = "재고 새로고침";
@@ -730,6 +780,7 @@
 
   document.addEventListener("pokemoa:search-start", function (e) {
     var d = e.detail || {};
+    relay.searchSeq += 1;
     bpReset(d.regionId, d.origin);
     if (d.initial) { bp.quiet = true; return; }
     /* 지도를 드래그해 새 중심으로 다시 찾을 때만 짧게 알려 준다 */
@@ -1194,6 +1245,10 @@
     pending: false,      /* 응답을 기다리는 동안 들어온 새 요청 */
     lastCount: 0,
     lastKey: "",
+    lastAppliedKey: "",   /* 방금 결과를 반영한 좌표 키 — 같은 자리 중복 조회를 막는다 */
+    lastAppliedAt: 0,
+    lastAppliedSeq: -1,    /* 반영할 때의 매장 탐색 번호 — 새 탐색이 없으면 재조회를 건너뛴다 */
+    searchSeq: 0,
     timer: null
   };
 
@@ -1273,6 +1328,17 @@
     var lat = Number(mstate.center.lat).toFixed(4);
     var lng = Number(mstate.center.lng).toFixed(4);
     var key = lat + "," + lng;
+    /* v4.68 — **이미 이번 매장 탐색 결과까지 받아 둔 상태**에서 같은 자리를 또 묻지 않는다.
+       매장 탐색이 끝난 직후 pokemoa:loaded·geo-done 이 부르는 자동 재조회가 방금 끝난 조회를
+       또 돌려, 진행률 막대가 100% 를 향해 가던 중에 40% 로 되감겼다가 다시 차는
+       「두 번 차는」 느낌의 직접 원인이었다(라이브 실측 67% → 40% → 100%).
+       새 매장 탐색(search-start) 뒤에는 번호가 달라지므로 그대로 다시 묻는다 —
+       지도가 새로 그려졌는데 새 응답을 안 받는 일은 없다.
+       사용자가 직접 누른 조회(manual)는 항상 돈다. */
+    if (!manual && relay.lastAppliedKey === key && relay.lastAppliedSeq === relay.searchSeq && relay.lastAppliedSeq >= 0) {
+      relay.pending = false;
+      return;
+    }
     relay.busy = true;
     relay.lastKey = key;
     bpRelayStart(!!manual);
@@ -1304,6 +1370,11 @@
         if (window.PokeMoaFigure && window.PokeMoaFigure.isActive && window.PokeMoaFigure.isActive()) return;
         var n = window.PokeMoaMap.applyRelay(payload);
         relay.lastCount = n;
+        relay.lastAppliedKey = key;
+        relay.lastAppliedAt = Date.now();
+        /* 이 응답을 진행률 패널이 쓸 수 있었는지(= 매장 탐색이 끝난 뒤였는지)를 함께 적어 둔다.
+           탐색이 끝나기 전에 온 응답은 패널이 쓰지 못하므로 재조회를 막지 않는다. */
+        relay.lastAppliedSeq = bp.searchDone ? relay.searchSeq : -1;
         relay.state = "online";
         relayRender();
         hideMapNotice();
@@ -4277,4 +4348,26 @@
     var h = tabOfHash((location.hash || "").replace("#", ""));
     if (h && h !== currentTab) showTab(h, { keepScroll: true });
   });
+
+  /* 검사용 통로 — ?qa=… 로 열었을 때만 진행률 엔진을 노출한다(화면 동작에는 영향 없음).
+     work/qa 의 jsdom 회귀 검사가 실제 이벤트 순서(탐색 → 재고 → 자동 새로고침)를
+     그대로 재현할 수 있게 하려는 것으로, 일반 방문에서는 만들지 않는다. */
+  try {
+    if (/(?:^|[?&])qa=/.test(location.search)) {
+      window.__bpTest = {
+        relayStart: bpRelayStart,
+        relayDone: bpRelayDone,
+        reset: bpReset,
+        state: function () { return bp; },
+        rows: function () {
+          var out = {};
+          BP_BRANDS.forEach(function (id) {
+            var r = bp.rows[id];
+            if (r) out[id] = { disp: r.disp, goal: r.goal, cap: r.cap, state: r.state, text: r.text };
+          });
+          return out;
+        }
+      };
+    }
+  } catch (e) {}
 })();
