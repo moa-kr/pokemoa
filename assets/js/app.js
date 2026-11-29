@@ -672,7 +672,12 @@
       var b = st && st.brand;
       if (!b) return;
       var qty = 0;
-      (st.items || []).forEach(function (it) { qty += Number(it.qty) || 0; });
+      var cardNames = window.PokeMoaCardNames;
+      (st.items || []).forEach(function (it) {
+        /* 카드 용품(카드케이스·슬리브 등)은 카드 재고로 세지 않는다 — 지도·목록과 같은 규칙 */
+        if (cardNames && cardNames.isAccessory && cardNames.isAccessory(it && it.name)) return;
+        qty += Number(it.qty) || 0;
+      });
       var row = byBrand[b] || (byBrand[b] = { stores: 0, qty: 0 });
       row.stores += 1;
       row.qty += qty;

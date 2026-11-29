@@ -1808,8 +1808,37 @@ window.PokeMoaMap = (function () {
     return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
   }
 
+  /* ------------------------------------ 카드가 아닌 액세서리·용품 거르기 */
+  /* 편의점 조회(중계 /api/nearby)는 '포켓몬카드'로 검색한 상품을 그대로 실어 보내므로
+     CU 의 「포켓몬)카드케이스」 같은 **카드 용품**도 카드 재고처럼 섞여 온다.
+     2026-11-29 실측(서울 종로·강남 3km): 인사동메인점·역삼강남점이 「카드케이스 1개」만으로
+     「재고 있음(보유 카드)」 매장이 되어 지도·목록에 카드 보유 매장으로 노출됐다.
+     그래서 상품 이름으로 카드(팩·박스·스타터덱·스페셜 세트·틴…)가 아닌 용품을 걸러 낸다.
+
+     경계 설계 — **카드를 빠뜨리는 쪽이 용품을 카드로 세는 쪽보다 나쁘다.**
+       ① 액세서리 낱말(케이스·슬리브·바인더·매트·토큰…)이 있어도 **실제 카드 상품 낱말**
+          (부스터·확장팩·스타터·하이클래스·스페셜 세트·미니틴…)이 함께 있으면 카드로 남긴다.
+          예: `포켓몬카드 스타터덱` · `포켓몬카드 프리미엄 덱 세트` · `포켓몬카드 하이클래스 팩`
+       ② 어느 쪽 낱말도 없는 이름(`포켓몬)닌자스피너카드` · `포켓몬카드)초전브레이커`)은
+          그대로 카드로 둔다 — 모르는 이름은 건드리지 않는다.
+       ③ `소드&실드` 시리즈처럼 실제 확장팩 이름에 들어가는 낱말(실드)은 액세서리 낱말로
+          쓰지 않는다(`카드 실드 64매` 처럼 수량이 붙은 형태만 용품으로 본다).
+       ④ `덱` 은 카드 상품 낱말로 쓰지 않는다(`덱케이스` 를 카드로 되살리지 않기 위해). */
+  var CARD_PRODUCT_WORDS = /(부스터|확장팩|스타터|구축\s*덱|프리미엄\s*덱|하이클래스|스페셜\s*세트|미니\s*틴|컬렉션\s*박스|덱\s*세트|부스터\s*박스)/i;
+  var CARD_ACCESSORY_WORDS = /(케이스|슬리브|프로텍터|보호\s*필름|바인더|파일|플레이\s*매트|매트|토큰|주사위|다이스|데미지\s*카운터|보관|앨범|스탠드|홀더|디바이더|카드\s*실드|실드\s*\d)/;
+
+  function isCardAccessory(name) {
+    var s = String(name == null ? "" : name);
+    if (!s) return false;
+    if (CARD_PRODUCT_WORDS.test(s)) return false;   /* 실제 카드 상품이면 용품 낱말이 섞여도 카드 */
+    return CARD_ACCESSORY_WORDS.test(s);
+  }
+
   function relayProducts(items) {
-    return (items || []).map(function (it) {
+    /* 카드 용품은 상품 목록에서 뺀다 — 남은 상품이 없으면 그 점포는 '카드 보유'가 아니다 */
+    return (items || []).filter(function (it) {
+      return !isCardAccessory(it && it.name);
+    }).map(function (it) {
       var qty = Number(it.qty);
       if (!isFinite(qty)) qty = 0;
       var state = qty > 0 ? "in" : "soldout";
@@ -1845,7 +1874,9 @@ window.PokeMoaMap = (function () {
       lng: lng,
       street: s.address || "",
       distance: 0,
-      status: s.status === "in_stock" ? "in" : "none",
+      /* 상태는 **거른 뒤 남은 카드 상품**의 수량으로 정한다(중계의 점포 상태를 그대로 쓰면
+         용품만 있는 점포가 '재고 있음'으로 남는다). 남은 카드 상품이 없으면 '없음'이다. */
+      status: total > 0 ? "in" : "none",
       observed: relayTimeLabel(s.updatedAt),
       unit: "개",
       note: "",
@@ -2573,10 +2604,16 @@ window.PokeMoaMap = (function () {
     getVisible: function () { return st.visible.slice(); },
     applyRelay: applyRelay,
     clearRelay: clearRelay,
+    /* 카드 용품 판별기 — 진행률 패널·롯데마트 조회가 같은 규칙을 쓰도록 노출한다 */
+    isCardAccessory: isCardAccessory,
     applyEmart: applyEmart,
     clearEmart: clearEmart,
     refreshEmart: refreshEmart,
     invalidate: function () { if (st.ready && st.map.relayout) { try { st.map.relayout(); } catch (e) {} } }
   };
+  /* 카드 용품 규칙을 전역에도 둔다 — app.js(진행률 패널)·lottemart.js(롯데마트 조회)가 같은 규칙을
+     쓰기 위해서다. lottemart.js 는 이 파일보다 먼저 로드되지만 조회는 화면이 뜬 뒤에 도므로,
+     아래는 실행 시점에 window.PokeMoaCardNames 를 찾아 쓴다. */
+  window.PokeMoaCardNames = { isAccessory: isCardAccessory };
   return API;
 })();

@@ -17,6 +17,11 @@
  *   같은 건물에 롯데마트가 있으면(60~160m) 새 마커를 만들지 않고 그 마커에 `hostRowId` 로 붙여
  *   지도에서는 '롯데마트·토이저러스' 한 곳, 매장 카드에서는 두 점포 재고를 나란히 보여 준다.
  *
+ * · 2026-11-29(v4.69) — 중계 호출(/stores·/stock)이 Cloudflare 502·503·504 나 fetch 실패로
+ *   끊기면 600ms 쉬었다 **한 번만** 다시 부른다(getJson). 429(과다 요청)·4xx·우리 타임아웃
+ *   (12초)은 종전대로 재시도하지 않고, 중계가 스스로 남긴 구조화 오류(upstream_timeout 등)도
+ *   같은 시간이 걸려 같은 답이 오므로 재시도하지 않는다.
+ *
  * · 상품은 검색어 '포켓몬' 결과를 쓰되, 카드(TCG) 상품은 이름으로 골라낸다.
  *   2026-11-26 실측: 도와센터에는 포켓몬 TCG 부스터 상품이 없고 완구·문구·카드용품만
  *   있어, 카드가 0건이면 그 사실을 그대로 적고 포켓몬 상품 재고 수만 함께 알린다.
@@ -63,6 +68,7 @@ window.PokeMoMoaLotte = (function () {
 
   var MAX_AREAS = 2;       /* 좌표 조회에서 함께 볼 시·도 수 상한(경계 지역만 인접 시·도 추가) */
   var AREA_MARGIN_M = 4000; /* 인접 시·도를 함께 볼 여유 — 시·군·구 좌표가 반경보다 이만큼 밖이어도 포함 */
+  var RETRY_DELAY_MS = 600; /* 일시 오류(502/503/504·네트워크) 재시도 전 대기 */
 
   var baseState = { tried: {}, ok: null };   /* 이번 세션에서 확인한 중계 주소 */
   var storeCache = {};                        /* area -> { at, list } */
@@ -87,7 +93,7 @@ window.PokeMoMoaLotte = (function () {
     return out;
   }
 
-  function getJson(url) {
+  function getJsonOnce(url) {
     return new Promise(function (resolve) {
       var ctl = typeof AbortController === "function" ? new AbortController() : null;
       var timer = setTimeout(function () { if (ctl) { try { ctl.abort(); } catch (e) {} } }, TIMEOUT);
@@ -101,10 +107,42 @@ window.PokeMoMoaLotte = (function () {
               done({ ok: res.ok && !!data && data.ok !== false, status: res.status, data: data, text: text });
             });
           })
-          .catch(function (err) { done({ ok: false, status: 0, data: null, error: String((err && err.message) || err) }); });
+          .catch(function (err) {
+            done({
+              ok: false, status: 0, data: null,
+              timedOut: !!(ctl && ctl.signal && ctl.signal.aborted),
+              error: String((err && err.message) || err)
+            });
+          });
       } catch (err) {
         done({ ok: false, status: 0, data: null, error: String((err && err.message) || err) });
       }
+    });
+  }
+
+  function sleep(ms) {
+    return new Promise(function (r) { setTimeout(r, ms); });
+  }
+
+  /* 일시 오류인가 — Cloudflare·게이트웨이가 잠깐 끊은 502/503/504 과 fetch 자체의 실패(네트워크).
+     다만 ① 중계가 스스로 남긴 구조화 오류(예: upstream_timeout — 해외 IP 차단이라
+     다시 불러도 같은 시간이 걸려 같은 답이 온다) ② 우리 타임아웃(TIMEOUT)으로 끊은 요청은
+     재시도하지 않는다(기존 타임아웃 정책을 늘리지 않기 위해). 429·4xx 도 그대로 둔다. */
+  function retryable(res) {
+    if (!res) return false;
+    if (res.status === 502 || res.status === 503 || res.status === 504) {
+      if (res.data && res.data.ok === false && res.data.error) return false;
+      return true;
+    }
+    if (!res.status && !res.timedOut) return true;
+    return false;
+  }
+
+  /* 중계 호출 — 일시 오류면 600ms 쉬었다 한 번만 다시 부른다(사용자가 손대지 않아도 회복). */
+  function getJson(url) {
+    return getJsonOnce(url).then(function (res) {
+      if (!res || res.ok || !retryable(res)) return res;
+      return sleep(RETRY_DELAY_MS).then(function () { return getJsonOnce(url); });
     });
   }
 
@@ -328,7 +366,12 @@ window.PokeMoMoaLotte = (function () {
     });
 
     function finish(total, items) {
-      var cardItems = items.filter(function (it) { return CARD_RE.test(it.name || ""); }).map(function (it) {
+      var rule = window.PokeMoaCardNames;   /* 카드 용품(카드케이스·슬리브 등)은 카드로 세지 않는다 — 지도와 같은 규칙 */
+      var cardItems = items.filter(function (it) {
+        var name = it.name || "";
+        if (!CARD_RE.test(name)) return false;
+        return !(rule && rule.isAccessory && rule.isAccessory(name));
+      }).map(function (it) {
         return { name: it.name, price: it.price, priceText: it.priceText, stock: it.stock, soldOut: !!it.soldOut };
       });
       var stockCount = items.filter(function (it) { return Number(it.stock) > 0; }).length;
