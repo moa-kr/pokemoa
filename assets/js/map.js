@@ -2504,7 +2504,7 @@ window.PokeMoaMap = (function () {
     return '<div class="pm-sdk-note" role="status">' +
       '<strong>지도를 불러오지 못했습니다</strong>' +
       '<p>지도 표시가 안 되는 주소에서는 매장 목록과 위치만 보여 드립니다. ' +
-      '<a href="https://moa-kr.github.io/pokemoa/" target="_blank" rel="noopener">moa-kr.github.io/pokemoa</a>에서 열면 지도가 함께 나옵니다.</p>' +
+      '<a href="https://pokemoa.co.kr/" target="_blank" rel="noopener">pokemoa.co.kr</a>에서 열면 지도가 함께 나옵니다.</p>' +
       '</div>';
   }
 

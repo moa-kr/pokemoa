@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 
 # 포켓몬카드모아 — 비공식 정보 사이트
-Sitemap: https://moa-kr.github.io/pokemoa/sitemap.xml
+Sitemap: https://pokemoa.co.kr/sitemap.xml

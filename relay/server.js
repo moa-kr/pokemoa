@@ -168,7 +168,7 @@
  *     넘으면 HTTP 429 + { code: "rate_limited", retryAfterSec: 90 } 로 돌려보냅니다.
  *   · 기본 좌표 제거: lat·lng 를 주지 않으면 400(lat_lng_required). 예전 기본값은 운영자
  *     자택 근처 좌표였습니다. GS25 세션 만료시각 같은 개인 정보도 응답에서 뺐습니다.
- *   · CORS: `*` 대신 https://moa-kr.github.io · http(s)://localhost · 127.0.0.1 만 허용합니다.
+ *   · CORS: `*` 대신 https://pokemoa.co.kr · https://moa-kr.github.io · http(s)://localhost · 127.0.0.1 만 허용합니다.
  *   · /health: rateLimitedCount · lastRateLimitedAt · errorCount · lastErrorAt · cacheSize 추가
  *     (긴급 감시 스케줄이 이 값을 읽습니다).
  *
@@ -3006,7 +3006,8 @@ function cors(res, req) {
 function isAllowedOrigin(origin) {
   const value = String(origin || '').trim();
   if (!value) return false;
-  if (/^https:\/\/moa-kr\.github\.io$/.test(value)) return true;          /* 운영 사이트 */
+  if (/^https:\/\/moa-kr\.github\.io$/.test(value)) return true;          /* 운영 사이트(구 주소) */
+  if (/^https:\/\/pokemoa\.co\.kr$/.test(value)) return true;            /* 운영 사이트(커스텀 도메인) */
   if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(value)) return true; /* 로컬 확인 */
   return false;
 }

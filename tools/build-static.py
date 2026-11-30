@@ -24,7 +24,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from jsparse import extract  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BASE = "https://moa-kr.github.io/pokemoa"
+BASE = "https://pokemoa.co.kr"
 SITE_NAME = "포켓몬카드모아"
 KREAM_CHECKED = "2026-11-17"      # KREAM 리셀 시세 확인일 — data.js SITE.kreamCheckedAt 과 같아야 한다
 KREAM_CHECKED_KO = "11월 17일"     # 위 날짜의 화면 표기
