@@ -436,3 +436,14 @@ grep -q "pokemoa-relay" server.js 2>/dev/null || { echo "relay 폴더에서 붙�
 - KREAM 시세(미개봉 1박스 · 한글판) — https://kream.co.kr/products/1072895 (슈링크) · https://kream.co.kr/products/1094196 (논슈링크)
 
 포켓몬카드모아는 포켓몬코리아 및 권리자와 무관한 비공식 정보 사이트입니다.
+
+## 2026-11-30 인프라 — Cloudflare Proxy(주황 구름) 켜기
+
+- **왜**: `pokemoa.co.kr` 은 Cloudflare 존에 있으면서 DNS 레코드가 **DNS only(회색 구름)** 라 GitHub Pages(185.199.108~111.153)로 바로 들어갔다. GitHub Pages 는 응답 헤더를 지정할 수 없어 `X-Content-Type-Options`·`Referrer-Policy`·프레임 정책이 아예 없었다. 우리 존의 보안 기능과 응답 헤더를 쓰려고 Proxy 를 켰다.
+- **설정(2026-11-30 22:19 KST)**: SSL/TLS 암호화 모드 **Full**(GitHub Pages 는 https 만 받으므로 Flexible 금지) · `@` A 4개와 `www` CNAME **모두 Proxied** · SSL/TLS → Edge Certificates **Always Use HTTPS 켜짐** · Security → Settings **Bot Fight Mode 켜짐**.
+- **응답 헤더**: GitHub Pages 가 못 주는 헤더는 Rules → **Response Header Transform Rule 「보안 헤더 (GitHub Pages 보강)」**(모든 요청)로 붙였다.
+  - `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Content-Security-Policy: frame-ancestors 'self' https://moa-kr.github.io`.
+  - **X-Frame-Options 는 일부러 넣지 않았다** — 모아 어드민(https://moa-kr.github.io/moa-admin/)이 이 사이트를 390px iframe 으로 띄우는 실제 미리보기를 쓰기 때문. SAMEORIGIN 을 넣으면 그 미리보기가 깨진다. 프레임 허용은 `frame-ancestors` 한 곳에서만 관리한다(스크립트 정책이 아니라서 페이지의 인라인 스크립트·카카오 SDK 는 그대로 동작).
+- **라이브 검증(2026-11-30 22:19~22:24 KST)**: `/`·`/sitemap.xml`·`/ads.txt`·`/robots.txt`·`/assets/js/app.js`·`/sw.js`·`/manifest.webmanifest`·`/privacy.html`·`/terms.html`·`/guides/` 200 · `www` → apex 301 1회 · `http` → `https` 301 1회(루프 없음) · 헤더 3종 응답 확인 · 카카오맵 타일·마커·주변 편의점 4사 목록 정상 · 모아 어드민 모바일 미리보기에서 이 사이트가 iframe 으로 그대로 뜨는 것 확인.
+- **되돌리는 법**: 문제가 보이면 DNS 레코드를 **DNS only** 로 되돌리면 즉시 GitHub Pages 직결로 복귀한다(응답 헤더 규칙은 프록시일 때만 적용).
+- **주의**: GitHub Pages 커스텀 도메인 인증서 자동 갱신은 GitHub 이 처리하지만, 갱신 시점에 526 오류가 보이면 Proxy 를 잠시 끄고 갱신을 기다린다. `sw.js` 는 프록시 캐시(최대 10분) 때문에 새 판 반영이 최대 10분 늦을 수 있다.
