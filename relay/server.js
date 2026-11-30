@@ -197,6 +197,19 @@
  *   · 이 경로만 따로 분당 90회 제한(RELAY_LOTTE_RATE_LIMIT_PER_MIN). 기존 편의점 조회
  *     제한(분당 15회)과 섞지 않습니다. 캐시 적중은 세지 않습니다.
  *
+ * 2026-11-30 개정(v2.4) — 롯데마트 502 원인 점검에서 나온 네 가지
+ *   · 일시 오류 한 번은 스스로 회복합니다. 업스트림이 5xx·429 이거나 연결이 끊기면
+ *     (경험상 '한동안 쉬었다 첫 요청'에서 반쯤 닫힌 keep-alive 연결이 끊기는 일이 잦음)
+ *     전체 4초(RETRY_BUDGET) 안이면 0.5초 쉬고 한 번만 다시 읽습니다. 타임아웃은 다시 읽지 않습니다
+ *     (이미 9초를 기다려 브라우저 12초 예산이 남지 않음).
+ *   · 마지막 정상 매장 목록을 기억해 두었다가 업스트림이 실패하면 그 목록을 `stale:true` 로 계속 줍니다.
+ *     태블릿이 재부팅돼도 남도록 `relay/.lotte-stores.json` 에도 적어 둡니다(7일 지난 목록은 버림).
+ *   · 업스트림이 200 으로 점검 페이지를 주면(매장 0개) 정상으로 캐시하지 않고 `parse_failed` 로 알립니다.
+ *     예전에는 빈 목록을 6시간 캐시해서 그 시·도의 롯데마트가 통째로 사라진 것처럼 보였습니다.
+ *   · 없는(닫힌) 매장 코드는 업스트림까지 가지 않고 `404 market_unknown` 으로 답합니다. 예전에는
+ *     업스트림 500 → `502 upstream_unreachable` 이 되어 고객 화면에 '중계 오류'로 보였습니다.
+ *   · /health 의 `lotte` 에 업스트림 오류·재시도·stale·없는 매장 수를 남겨 다음 점검 때 원인을 바로 봅니다.
+ *
  * 주의: 이 서버는 조회만 합니다. 주문·결제·선점 같은 쓰기 요청은 없습니다
  *       (자기 파일을 바꾸는 /admin/update 만 예외).
  */
@@ -209,7 +222,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const cp = require('node:child_process');
 
-const VERSION = '2.3';
+const VERSION = '2.4';
 const SERVICE = 'pokemoa-relay';
 
 const PORT = Number(process.env.PORT || 3100);
@@ -653,10 +666,27 @@ function sliceTms(stopAt, cap) {
   return Math.max(MIN_SLICE_MS, Math.min(limit, left));
 }
 
-/** 상품명이 포켓몬카드(TCG) 상품인지 — 과자·문구 콜라보와 구분한다 */
+/** 상품명이 포켓몬카드(TCG) 상품인지 — 과자·문구 콜라보·카드 용품과 구분한다 */
+/* 카드 용품 낱말 — 2026-11-29 사용자 확정 규칙을 사이트(map.js `isCardAccessory`)와
+   똑같이 중계에도 둡니다. 예전에는 `/카드/` 만 봐서 `포켓몬)카드케이스` 같은 용품도 카드로
+   통과해, 재고 요청을 쓰고 그 점포를 '카드 보유'로 세웠습니다.
+     · 용품 낱말이 있어도 실제 카드 상품 낱말(부스터·확장팩·하이클래스…)이 함께 있으면 카드로 남긴다
+     · `실드` 는 `카드 실드 64매`처럼 수량이 붙은 형태만 용품으로 본다(소드&실드 시리즈 보호)
+     · `덱` 은 카드 낱말로 쓰지 않는다(덱케이스 를 되살리지 않기 위해) */
+const CARD_PRODUCT_WORDS = /(부스터|확장팩|스타터|구축\s*덱|프리미엄\s*덱|하이클래스|스페셜\s*세트|미니\s*틴|컬렉션\s*박스|덱\s*세트|부스터\s*박스)/i;
+const CARD_ACCESSORY_WORDS = /(케이스|슬리브|프로텍터|보호\s*필름|바인더|파일|플레이\s*매트|매트|토큰|주사위|다이스|데미지\s*카운터|보관|앨범|스탠드|홀더|디바이더|카드\s*실드|실드\s*\d)/;
+
+function isCardAccessory(name) {
+  const s = String(name == null ? '' : name);
+  if (!s) return false;
+  if (CARD_PRODUCT_WORDS.test(s)) return false;   /* 실제 카드 상품이면 용품 낱말이 섞여도 카드 */
+  return CARD_ACCESSORY_WORDS.test(s);
+}
+
 function looksLikeCard(name) {
   const s = String(name || '');
   if (/빼빼로|과자|음료|우유|아이스크림|젤리|초콜릿/.test(s)) return false;
+  if (isCardAccessory(s)) return false;           /* 카드케이스·슬리브·바인더 같은 용품은 카드가 아니다 */
   return /카드|card|tcg|확장팩|부스터|celebration|스타터|덱|이브이|피카츄|리자몽|파트너즈/i.test(s);
 }
 
@@ -2376,10 +2406,11 @@ async function gs25Search(keyword, diag) {
     }
   }
 
-  /* 편의점에서 파는 포켓몬 카드만 — 교통카드(이즐·캐시비)·문구 콜라보는 뺀다. */
+  /* 편의점에서 파는 포켓몬 카드만 — 교통카드(이즐·캐시비)·문구 콜라보·카드 용품은 뺀다. */
   const cards = rows.filter(
     (r) =>
       !/이즐|교통카드|캐시비|빼빼로|과자|음료|우유|아이스크림|젤리|초콜릿/.test(r.name) &&
+      !isCardAccessory(r.name) &&
       (/포켓몬\s*카드|포켓몬.*카드/i.test(r.name) || looksLikeCard(r.name))
   );
 
@@ -3262,11 +3293,19 @@ async function handleAdminUpdate(req, res) {
    한국 IP 에서 도는 이 중계가 필요합니다. 매장 목록 6시간 · 재고 3분 캐시. */
 const LOTTE_BASE = String(process.env.LOTTEMART_BASE_URL || 'https://company.lottemart.com/mobiledowa').replace(/\/+$/, '');
 const LOTTE_TIMEOUT_MS = Number(process.env.LOTTEMART_TIMEOUT_MS || 9000);
-const LOTTE_STORE_TTL_MS = 6 * 60 * 60 * 1000;
-const LOTTE_STOCK_TTL_MS = 3 * 60 * 1000;
+const LOTTE_RETRY_BUDGET_MS = Math.max(0, Number(process.env.LOTTEMART_RETRY_BUDGET_MS || 4000));
+const LOTTE_RETRY_DELAY_MS = Math.max(0, Number(process.env.LOTTEMART_RETRY_DELAY_MS || 500));
+const LOTTE_STORE_TTL_MS = Math.max(500, Number(process.env.LOTTE_STORE_TTL_MS || 6 * 60 * 60 * 1000));
+const LOTTE_STOCK_TTL_MS = Math.max(500, Number(process.env.LOTTE_STOCK_TTL_MS || 3 * 60 * 1000));
+const LOTTE_STALE_MAX_AGE_MS = Math.max(LOTTE_STORE_TTL_MS, Number(process.env.LOTTE_STALE_MAX_AGE_MS || 7 * 24 * 60 * 60 * 1000));
+const LOTTE_STALE_FILE = process.env.LOTTEMART_STALE_FILE === undefined
+  ? path.join(__dirname, '.lotte-stores.json')
+  : String(process.env.LOTTEMART_STALE_FILE || '');
 const LOTTE_AREAS = ['서울', '경기', '인천', '강원', '충북', '충남', '대전', '경북', '경남', '대구', '부산', '울산', '전북', '전남', '광주', '제주'];
 const lotteCache = new Map();
 const lottePending = new Map();
+const lotteLastGood = new Map();   /* 'stores:서울' → { stores, at } — 업스트림 실패 때 돌려줄 마지막 정상 목록 */
+const lotteStats = { upstreamErrors: 0, retries: 0, staleServed: 0, marketUnknown: 0, lastError: '', lastErrorAt: '' };
 
 function lotteArea(value) {
   const text = String(value || '').trim();
@@ -3358,17 +3397,83 @@ function lotteParseStock(html) {
   return { total: total, pages: pagesMatch ? Number(pagesMatch[2]) : (total ? 1 : 0), items: items };
 }
 
-async function lotteFetchText(pathAndQuery) {
-  const res = await fetch(LOTTE_BASE + pathAndQuery, {
-    headers: {
-      'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
-      accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      'accept-language': 'ko-KR,ko;q=0.9',
-      referer: LOTTE_BASE + '/'
-    },
-    redirect: 'follow',
-    signal: AbortSignal.timeout(LOTTE_TIMEOUT_MS)
-  });
+/* ── 오류 코드·진단값 ────────────────────────────────────────────────
+   브라우저에는 502 본문이 Cloudflare 오류 화면으로 바뀌어 보이므로(터널 특성, 2026-11-30 실측),
+   원인은 /health 의 lotte.lastError 에도 남긴다. */
+function lotteErrorCode(err) {
+  const status = Number(err && err.upstreamStatus);
+  if (status) return 'upstream_http_' + status;
+  if (err && err.parseFailed) return 'parse_failed';
+  if (err && err.timedOut) return 'upstream_timeout';
+  return 'upstream_unreachable';
+}
+
+function lotteNoteError(err) {
+  lotteStats.upstreamErrors += 1;
+  lotteStats.lastError = lotteErrorCode(err) + (err && err.message ? ' · ' + String(err.message).slice(0, 120) : '');
+  lotteStats.lastErrorAt = new Date().toISOString();
+}
+
+/* 마지막 정상 매장 목록을 디스크에도 적어 둔다 — 태블릿이 재부팅되면 메모리가 비므로,
+   그 직후 업스트림이 한 번 실패해도 사이트가 '롯데마트 없음'으로 비지 않게 한다. */
+function lotteLoadSnapshot() {
+  if (!LOTTE_STALE_FILE) return;
+  try {
+    const raw = JSON.parse(fs.readFileSync(LOTTE_STALE_FILE, 'utf8'));
+    const now = Date.now();
+    Object.keys(raw || {}).forEach((area) => {
+      const row = raw[area];
+      if (!row || !Array.isArray(row.stores) || !row.stores.length) return;
+      const at = Date.parse(row.at || '');
+      if (!Number.isFinite(at) || now - at > LOTTE_STALE_MAX_AGE_MS) return;
+      if (LOTTE_AREAS.indexOf(area) < 0) return;
+      lotteLastGood.set('stores:' + area, { stores: row.stores, at: new Date(at).toISOString() });
+    });
+    if (lotteLastGood.size) console.log(`[lottemart] 마지막 정상 매장 목록 ${lotteLastGood.size}개 시·도 복원`);
+  } catch (err) {
+    if (err && err.code !== 'ENOENT') console.log('[lottemart] 매장 목록 스냅샷을 읽지 못했습니다: ' + err.message);
+  }
+}
+
+let lotteSaveTimer = null;
+function lotteSaveSnapshot() {
+  if (!LOTTE_STALE_FILE || lotteSaveTimer) return;
+  lotteSaveTimer = setTimeout(() => {
+    lotteSaveTimer = null;
+    try {
+      const out = {};
+      for (const [key, row] of lotteLastGood) out[key.replace(/^stores:/, '')] = { at: row.at, stores: row.stores };
+      fs.writeFileSync(LOTTE_STALE_FILE, JSON.stringify(out), 'utf8');
+    } catch (err) { /* 쓰기 실패는 조용히 넘긴다 — 메모리 목록으로도 동작한다 */ }
+  }, 2000);
+  if (lotteSaveTimer.unref) lotteSaveTimer.unref();
+}
+
+lotteLoadSnapshot();
+
+/* 업스트림 한 번 읽기 — 9초(기본) 안에 응답이 없으면 timedOut 을 달아 던진다. */
+async function lotteFetchTextOnce(pathAndQuery, timeoutMs) {
+  const limit = Number(timeoutMs) > 0 ? Number(timeoutMs) : LOTTE_TIMEOUT_MS;
+  let res;
+  try {
+    res = await fetch(LOTTE_BASE + pathAndQuery, {
+      headers: {
+        'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+        accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'accept-language': 'ko-KR,ko;q=0.9',
+        referer: LOTTE_BASE + '/'
+      },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(limit)
+    });
+  } catch (err) {
+    if (err && (err.name === 'TimeoutError' || err.name === 'AbortError' || /aborted|timeout/i.test(String(err && err.message)))) {
+      const e = new Error('lottemart timeout ' + limit + 'ms');
+      e.timedOut = true;
+      throw e;
+    }
+    throw err;
+  }
   const text = await res.text();
   if (!res.ok) {
     const err = new Error('lottemart HTTP ' + res.status);
@@ -3376,6 +3481,29 @@ async function lotteFetchText(pathAndQuery) {
     throw err;
   }
   return text;
+}
+
+/* 다시 읽을 가치가 있는 오류인가 — 네트워크 끊김·5xx·429 는 일시적이다.
+   타임아웃은 이미 9초를 쓴 뒤라 다시 읽지 않는다(브라우저 12초 예산). */
+function lotteTransient(err) {
+  if (err && err.timedOut) return false;
+  const status = Number(err && err.upstreamStatus);
+  if (!status) return true;
+  return status === 408 || status === 425 || status === 429 || status >= 500;
+}
+
+async function lotteFetchText(pathAndQuery, timeoutMs) {
+  const started = Date.now();
+  try {
+    return await lotteFetchTextOnce(pathAndQuery, timeoutMs);
+  } catch (err) {
+    if (!lotteTransient(err)) throw err;
+    if (Date.now() - started > LOTTE_RETRY_BUDGET_MS) throw err;
+    lotteStats.retries += 1;
+    console.log(`[lottemart] 일시 오류(${lotteErrorCode(err)}) — ${LOTTE_RETRY_DELAY_MS}ms 뒤 한 번만 다시 읽습니다`);
+    await new Promise((r) => setTimeout(r, LOTTE_RETRY_DELAY_MS));
+    return lotteFetchTextOnce(pathAndQuery, timeoutMs);
+  }
 }
 
 function lotteCached(key, ttl) {
@@ -3422,13 +3550,35 @@ function countLotteRate(ip) {
 async function lotteStores(area) {
   const key = 'stores:' + area;
   const hit = lotteCached(key, LOTTE_STORE_TTL_MS);
-  if (hit) return { ok: true, area: area, stores: hit, fetchedAt: new Date().toISOString(), cached: true };
+  const good = lotteLastGood.get(key);
+  if (hit) return { ok: true, area: area, stores: hit, fetchedAt: (good && good.at) || new Date().toISOString(), cached: true };
   if (lottePending.has(key)) return lottePending.get(key);
   const job = (async () => {
-    const html = await lotteFetchText('/inc/asp/search_market_list.asp?p_area=' + encodeURIComponent(lotteUpstreamArea(area)) + '&p_type=1');
-    const stores = lotteParseStores(html);
-    lotteRemember(key, stores);
-    return { ok: true, area: area, stores: stores, fetchedAt: new Date().toISOString(), cached: false };
+    try {
+      const html = await lotteFetchText('/inc/asp/search_market_list.asp?p_area=' + encodeURIComponent(lotteUpstreamArea(area)) + '&p_type=1');
+      const stores = lotteParseStores(html);
+      if (!stores.length) {
+        /* 업스트림이 200 으로 점검·오류 페이지를 주는 경우. 예전에는 이 빈 목록을 6시간 캐시해
+           그 시·도의 롯데마트가 통째로 사라진 것처럼 보였습니다. */
+        const err = new Error('lottemart 매장 목록이 비어 있습니다(점검 페이지이거나 마크업 변경)');
+        err.parseFailed = true;
+        throw err;
+      }
+      const at = new Date().toISOString();
+      lotteRemember(key, stores);
+      lotteLastGood.set(key, { stores: stores, at: at });
+      lotteSaveSnapshot();
+      return { ok: true, area: area, stores: stores, fetchedAt: at, cached: false };
+    } catch (err) {
+      const stale = lotteLastGood.get(key);
+      if (stale && stale.stores && stale.stores.length) {
+        lotteNoteError(err);
+        lotteStats.staleServed += 1;
+        console.log(`[lottemart] ${area} 업스트림 실패(${lotteErrorCode(err)}) — 마지막 정상 목록 ${stale.stores.length}곳으로 응답`);
+        return { ok: true, area: area, stores: stale.stores, fetchedAt: stale.at, cached: true, stale: true, staleReason: lotteErrorCode(err) };
+      }
+      throw err;   /* stale 목록도 없으면 라우트가 502 로 알린다(진단값도 거기서 남김) */
+    }
   })().finally(() => { lottePending.delete(key); });
   lottePending.set(key, job);
   return job;
@@ -3441,6 +3591,13 @@ async function lotteStock(query) {
   const page = Math.min(30, Math.max(1, Math.floor(Number(query.page) || 1)));
   if (!market) return { ok: false, status: 400, error: 'market_required' };
   if (q.replace(/\s/g, '').length < 2) return { ok: false, status: 400, error: 'query_too_short' };
+  /* 닫힌·없는 매장 코드 — 업스트림은 500 을 주고 그것이 502 '중계 오류'로 보였습니다.
+     방금 받아 둔(아직 신선한) 매장 목록에 없으면 업스트림까지 가지 않고 바로 알립니다. */
+  const freshStores = area ? lotteCached('stores:' + area, LOTTE_STORE_TTL_MS) : null;
+  if (freshStores && freshStores.length && !freshStores.some((s) => String(s.code) === market)) {
+    lotteStats.marketUnknown += 1;
+    return { ok: false, status: 404, error: 'market_unknown', area: area, market: market };
+  }
   const key = 'stock:' + [area, market, q, page].join('|');
   const hit = lotteCached(key, LOTTE_STOCK_TTL_MS);
   if (hit) return Object.assign({}, hit, { cached: true });
@@ -3455,9 +3612,27 @@ async function lotteStock(query) {
         '&p_schWord=' + encodeURIComponent(q) +
         (area ? '&p_area=' + encodeURIComponent(lotteUpstreamArea(area)) : '');
     }
-    const html = await lotteFetchText(path);
+    let html;
+    try {
+      html = await lotteFetchText(path);
+    } catch (err) {
+      lotteNoteError(err);
+      const status = Number(err && err.upstreamStatus);
+      /* 업스트림이 404·400 을 주면 그런 매장·페이지가 없는 것입니다(게이트웨이 장애와 구분).
+         500 은 롯데마트 쪽 장애일 수도 있어 그대로 502 로 넘깁니다 — 여기서 '없는 매장'으로
+         단정하면 장애 중에 모든 점포가 사라진 것처럼 보입니다. 없는 매장 코드는 위의
+         신선한 매장 목록 대조에서 이미 걸러집니다. */
+      if (status === 404 || status === 400) {
+        lotteStats.marketUnknown += 1;
+        return { ok: false, status: 404, error: 'market_unknown', area: area, market: market };
+      }
+      throw err;
+    }
     const parsed = lotteParseStock(html);
     if (!parsed.items.length && parsed.total === null) {
+      const err = new Error('lottemart 상품 페이지에서 아무것도 읽지 못했습니다(마크업 변경 의심)');
+      err.parseFailed = true;
+      lotteNoteError(err);
       return { ok: false, status: 502, error: 'parse_failed' };
     }
     const payload = {
@@ -3527,6 +3702,22 @@ const server = http.createServer(async (req, res) => {
         cacheSize: cache.size,
         cacheTtlSec: Math.round(CACHE_MS / 1000),
         inflight: guard.inflight,
+        /* 롯데마트 경로 진단 — 502 가 나면 여기서 원인을 가린다(2026-11-30 v2.4) */
+        lotte: {
+          version: VERSION,
+          storeAreas: lotteLastGood.size,
+          storeCacheTtlSec: Math.round(LOTTE_STORE_TTL_MS / 1000),
+          stockCacheTtlSec: Math.round(LOTTE_STOCK_TTL_MS / 1000),
+          upstreamTimeoutMs: LOTTE_TIMEOUT_MS,
+          upstreamErrors: lotteStats.upstreamErrors,
+          retries: lotteStats.retries,
+          staleServed: lotteStats.staleServed,
+          marketUnknown: lotteStats.marketUnknown,
+          lastError: lotteStats.lastError,
+          lastErrorAt: lotteStats.lastErrorAt,
+          rateLimited: lotteGuard.limitedCount,
+          lastRateLimitedAt: lotteGuard.lastLimitedAt
+        },
         limits: {
           perIpPerMin: RATE_LIMIT_PER_MIN,
           maxConcurrent: MAX_CONCURRENT,
@@ -3897,11 +4088,12 @@ const server = http.createServer(async (req, res) => {
       try {
         const value = await lotteStores(area);
         sendJson(res, 200, value);
-        console.log(`[lottemart] ${area} 매장 ${value.stores.length}곳`);
+        console.log(`[lottemart] ${area} 매장 ${value.stores.length}곳${value.stale ? ' (stale · ' + value.staleReason + ')' : ''}`);
       } catch (err) {
+        lotteNoteError(err);
         sendJson(res, 502, {
           ok: false,
-          error: err && err.upstreamStatus ? 'upstream_http_' + err.upstreamStatus : (/timeout|abort/i.test(String((err && err.message) || '')) ? 'upstream_timeout' : 'upstream_unreachable'),
+          error: lotteErrorCode(err),
           detail: (err && err.message) || ''
         });
       }
@@ -3918,14 +4110,18 @@ const server = http.createServer(async (req, res) => {
         market: url.searchParams.get('market'),
         q: url.searchParams.get('q'),
         page: url.searchParams.get('page')
-      }).catch((err) => ({
-        ok: false,
-        status: 502,
-        error: /timeout|abort/i.test(String((err && err.message) || '')) ? 'upstream_timeout' : 'upstream_unreachable',
-        detail: (err && err.message) || ''
-      }));
+      }).catch((err) => {
+        lotteNoteError(err);
+        return {
+          ok: false,
+          status: 502,
+          error: lotteErrorCode(err),
+          detail: (err && err.message) || ''
+        };
+      });
       if (!value.ok) {
-        sendJson(res, value.status === 400 ? 400 : 502, { ok: false, error: value.error, detail: value.detail || '' });
+        const status = value.status === 400 ? 400 : (value.status === 404 ? 404 : 502);
+        sendJson(res, status, { ok: false, error: value.error, detail: value.detail || '', market: value.market || undefined, area: value.area || undefined });
         return;
       }
       sendJson(res, 200, value);

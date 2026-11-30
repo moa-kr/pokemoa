@@ -22,6 +22,14 @@
  *   (12초)은 종전대로 재시도하지 않고, 중계가 스스로 남긴 구조화 오류(upstream_timeout 등)도
  *   같은 시간이 걸려 같은 답이 오므로 재시도하지 않는다.
  *
+ * · 2026-11-30(v=6) — 롯데마트 502 점검에서 드러난 '한 번의 502 가 오래 남는' 두 곳을 고쳤다.
+ *   ① 점포 목록(/stores)이 실패하거나 빈 목록을 받으면 **캐시하지 않는다** — 예전에는 빈 목록을
+ *     6시간 캐시해, 그 시·도의 롯데마트가 새로고침 전까지 통째로 사라졌다.
+ *   ② 중계 주소 확인(pickBase)이 두 후보 모두 실패하면 이번 세션 내내 null 이라 롯데마트가 비었다.
+ *     이제 45초(BASE_RETRY_MS) 뒤에는 후보를 다시 본다 — 태블릿이 잠깐 끊겼다 돌아와도 스스로 회복.
+ *   참고: 터널(Cloudflare)을 거치는 502 응답은 중계가 쓴 JSON 본문 대신 Cloudflare 오류 화면으로
+ *   바뀌어 오므로(2026-11-30 실측), 본문의 이유(error)에 기대지 않고 상태 코드로 판단한다.
+ *
  * · 상품은 검색어 '포켓몬' 결과를 쓰되, 카드(TCG) 상품은 이름으로 골라낸다.
  *   2026-11-26 실측: 도와센터에는 포켓몬 TCG 부스터 상품이 없고 완구·문구·카드용품만
  *   있어, 카드가 0건이면 그 사실을 그대로 적고 포켓몬 상품 재고 수만 함께 알린다.
@@ -69,6 +77,9 @@ window.PokeMoMoaLotte = (function () {
   var MAX_AREAS = 2;       /* 좌표 조회에서 함께 볼 시·도 수 상한(경계 지역만 인접 시·도 추가) */
   var AREA_MARGIN_M = 4000; /* 인접 시·도를 함께 볼 여유 — 시·군·구 좌표가 반경보다 이만큼 밖이어도 포함 */
   var RETRY_DELAY_MS = 600; /* 일시 오류(502/503/504·네트워크) 재시도 전 대기 */
+  var STORE_TTL_MS = 6 * 60 * 60 * 1000;    /* 도와센터 점포 목록을 믿는 시간 */
+  var STORE_STALE_TTL_MS = 5 * 60 * 1000;   /* 중계가 stale(마지막 정상)로 준 목록·실패 뒤 임시 목록은 5분만 */
+  var BASE_RETRY_MS = 45000;                /* 중계 주소 확인이 모두 실패해도 45초 뒤에는 다시 본다 */
 
   var baseState = { tried: {}, ok: null };   /* 이번 세션에서 확인한 중계 주소 */
   var storeCache = {};                        /* area -> { at, list } */
@@ -147,21 +158,31 @@ window.PokeMoMoaLotte = (function () {
   }
 
   /* 중계 주소를 한 번만 확인한다 — stores 요청 하나로 어느 쪽이 살아 있는지 본다.
-     확인하며 받은 점포 목록은 그대로 캐시에 넣어, 같은 시·도를 다시 부르지 않는다. */
+     확인하며 받은 점포 목록은 그대로 캐시에 넣어, 같은 시·도를 다시 부르지 않는다.
+     2026-11-30(v=6) — 두 후보가 모두 실패하면 이번 세션 내내 null 을 돌려줘 새로고침 전까지
+     롯데마트가 통째로 비었습니다(502 한 번이면 그랬음). 이제는 45초(BASE_RETRY_MS)가 지나면
+     후보를 다시 시도합니다 — 태블릿이 잠깐 끊겼다 돌아와도 사이트가 스스로 회복합니다. */
   function pickBase(area) {
     if (baseState.ok) return Promise.resolve(baseState.ok);
     var list = candidates().filter(function (b) { return !baseState.tried[b]; });
-    if (!list.length) return Promise.resolve(null);
+    if (!list.length) {
+      if (!baseState.failedAt || now() - baseState.failedAt < BASE_RETRY_MS) return Promise.resolve(null);
+      baseState.tried = {};
+      list = candidates();
+      if (!list.length) return Promise.resolve(null);
+    }
     var base = list[0];
     baseState.tried[base] = true;
     return getJson(base + "/stores?area=" + encodeURIComponent(area)).then(function (res) {
       if (res.ok) {
         baseState.ok = base;
+        baseState.failedAt = 0;
         if (res.data && res.data.stores && res.data.stores.length) {
-          storeCache[area] = { at: now(), list: res.data.stores };
+          storeCache[area] = { at: now(), list: res.data.stores, stale: !!res.data.stale };
         }
         return base;
       }
+      baseState.failedAt = now();
       return pickBase(area);
     });
   }
@@ -329,14 +350,23 @@ window.PokeMoMoaLotte = (function () {
     return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
   }
 
-  /* 도와센터 점포 목록 — 6시간 캐시 */
+  /* 도와센터 점포 목록 — 6시간 캐시.
+     2026-11-30(v=6) — 실패·빈 목록을 캐시하지 않습니다. 예전에는 502 한 번에 빈 목록을
+     6시간 캐시해, 그 시·도의 롯데마트가 새로고침 전까지 사라진 것처럼 보였습니다.
+     실패해도 앞서 받아 둔 목록이 있으면 그것을 계속 쓰고(5분 뒤 다시 시도) 반환합니다. */
   function loadStores(base, area) {
     var hit = storeCache[area];
-    if (hit && now() - hit.at < 6 * 60 * 60 * 1000) return Promise.resolve(hit.list);
+    var ttl = hit && hit.stale ? STORE_STALE_TTL_MS : STORE_TTL_MS;
+    if (hit && hit.list && hit.list.length && now() - hit.at < ttl) return Promise.resolve(hit.list);
     return getJson(base + "/stores?area=" + encodeURIComponent(area)).then(function (res) {
-      var list = (res.ok && res.data && res.data.stores) || [];
-      storeCache[area] = { at: now(), list: list };
-      return list;
+      var data = (res && res.data) || {};
+      var list = (res.ok && data.stores) || [];
+      if (list.length) {
+        storeCache[area] = { at: now(), list: list, stale: !!data.stale };
+        return list;
+      }
+      if (hit && hit.list && hit.list.length) { hit.at = now(); hit.stale = true; return hit.list; }
+      return [];
     });
   }
 

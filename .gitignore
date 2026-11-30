@@ -1,2 +1,4 @@
 __pycache__/
 *.pyc
+# 중계가 스스로 적는 롯데마트 마지막 정상 매장 목록(태블릿 전용 캐시) — 저장소에 올리지 않는다
+relay/.lotte-stores.json
