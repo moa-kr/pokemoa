@@ -1,13 +1,13 @@
 /* =========================================================================
- * 포켓몬카드모아 — 롯데마트·토이저러스 점포별 실시간 재고 (2026-11-26 v4.59)
+ * 포켓몬카드모아 — 롯데마트·토이저러스 점포별 실시간 재고 (2026-12-01 v7)
  *
  * · 롯데마트 모바일 도와센터(company.lottemart.com/mobiledowa)는 로그인·토큰 없이
  *   지역·매장·상품명으로 점포별 상품명·가격·재고 수량/품절을 HTML 로 돌려준다.
  *   다만 해외 IP 를 막고(미국 리전 서버에서 타임아웃), 브라우저에서 직접 부르면
  *   CORS 로 막히므로 중계 서버를 거친다.
  *     GET {중계}/api/lottemart/stores?area=서울
- *     GET {중계}/api/lottemart/stock?area=서울&market=2302&q=포켓몬&page=1
- *   중계는 ① 집 태블릿(사용자가 어드민에서 v2.3 으로 올린 경우) ② 회사복지모아
+ *     GET {중계}/api/lottemart/stock?area=서울&market=2302&q=포켓몬   (v2.5 부터 page 생략 = 전체 페이지 합침)
+ *   중계는 ① 집 태블릿 ② 회사복지모아
  *   Render 서버 순서로 시도한다. 둘 다 안 되면 '중계 없음'으로 조용히 끝낸다.
  *
  * · 매장 이름은 도와센터 표기(예: 제타플렉스 잠실점)와 카카오 표기
@@ -22,7 +22,10 @@
  *   (12초)은 종전대로 재시도하지 않고, 중계가 스스로 남긴 구조화 오류(upstream_timeout 등)도
  *   같은 시간이 걸려 같은 답이 오므로 재시도하지 않는다.
  *
- * · 2026-11-30(v=6) — 롯데마트 502 점검에서 드러난 '한 번의 502 가 오래 남는' 두 곳을 고쳤다.
+ * · 2026-12-01(v=7) — 상품 2페이지 이후 누락: 도와센터는 한 장에 20건씩만 주므로
+ *   카드·부스터가 21건째부터 빠졌다. 중계 v2.5 가 전체 페이지를 합쳐 주면(pagesFetched·partial)
+ *   요청은 점포당 한 번으로 끝나고, 옛 중계(Render 폴백)면 여기서 2페이지부터 최대 10장
+ *   (MAX_PAGES)·8초 예산 안에서 이어 받아 합친다(바코드·이름으로 중복 제거).
  *   ① 점포 목록(/stores)이 실패하거나 빈 목록을 받으면 **캐시하지 않는다** — 예전에는 빈 목록을
  *     6시간 캐시해, 그 시·도의 롯데마트가 새로고침 전까지 통째로 사라졌다.
  *   ② 중계 주소 확인(pickBase)이 두 후보 모두 실패하면 이번 세션 내내 null 이라 롯데마트가 비었다.
@@ -48,7 +51,7 @@ window.PokeMoMoaLotte = (function () {
   var TIMEOUT = 12000;
   var MAX_STORES = 6;      /* 한 번에 재고를 조회할 건물 수 상한(같은 건물의 롯데마트·토이저러스는 한 건물) */
   var MAX_STOCK = 10;      /* 재고 요청 상한 — 중계 분당 한도(90) 안에서 여유를 둔다 */
-  var MAX_PAGES = 2;       /* 점포당 상품 페이지(20건) 상한 */
+  var MAX_PAGES = 10;      /* 점포당 상품 페이지(20건) 상한 — 중계 v2.5 와 같은 값. 상한 넘는 점포는 전국에서 드물다 */
   var TOYS = D.toysrusBranches || [];   /* 토이저러스 전국 13곳 — 이름·좌표·같은 건물 롯데마트 코드 */
   var TOY = /^토이저러스/;
   var TOY_HOST_M = 160;    /* 같은 건물로 보는 거리 — 몰·아울렛 안에서 롯데마트와 토이저러스가 떨어진 정도(실측 3~140m) */
@@ -370,33 +373,71 @@ window.PokeMoMoaLotte = (function () {
     });
   }
 
-  /* 점포 재고 — 3분 캐시. page 1 이 20건을 넘으면 page 2 까지만 더 읽는다.
-     캐시 열쇠에 시·도를 넣는다 — 인접 시·도 목록을 함께 보므로 코드가 겹쳐도 섞이지 않게. */
+  /* 점포 재고 — 3분 캐시. 중계 v2.5 는 상품이 20건을 넘으면 page 2·3… 을 스스로 이어 읽어
+     한 응답에 합쳐 주므로(page·pagesFetched·partial) 그래도 요청은 점포당 한 번입니다.
+     옛 중계(회사복지모아 Render 등)가 첫 장만 주면 여기서 MAX_PAGES 까지 이어 받아 합칩니다. */
   function loadStock(base, area, code) {
     var cacheKey = (area || "") + ":" + code;
     var hit = stockCache[cacheKey];
     if (hit && now() - hit.at < 3 * 60 * 1000) return Promise.resolve(hit.val);
-    var url = base + "/stock?market=" + encodeURIComponent(code) +
-      (area ? "&area=" + encodeURIComponent(area) : "") +
-      "&q=" + encodeURIComponent(QUERY) + "&page=1";
-    return getJson(url).then(function (res) {
-      if (!res.ok || !res.data) return { ok: false, items: [], total: 0, error: res.error || "stock-failed" };
+    function urlFor(page) {
+      return base + "/stock?market=" + encodeURIComponent(code) +
+        (area ? "&area=" + encodeURIComponent(area) : "") +
+        "&q=" + encodeURIComponent(QUERY) + (page > 1 ? "&page=" + page : "");
+    }
+    var startedAt = now();
+    var EXTRA_BUDGET_MS = 8000;   /* 옛 중계에서 이어 받을 때 쓰는 예산 — 화면이 오래 기다리지 않게 */
+    return getJson(urlFor(1)).then(function (res) {
+      if (!res.ok || !res.data) return { ok: false, items: [], total: 0, pagesFetched: 0, error: res.error || "stock-failed" };
       var items = res.data.items || [];
       var total = Number(res.data.total) || items.length;
       var pages = Number(res.data.pages) || 1;
-      if (total > items.length && pages > 1) {
-        return getJson(base + "/stock?market=" + encodeURIComponent(code) +
-          (area ? "&area=" + encodeURIComponent(area) : "") +
-          "&q=" + encodeURIComponent(QUERY) + "&page=2").then(function (res2) {
-            if (res2.ok && res2.data && res2.data.items) items = items.concat(res2.data.items);
-            return finish(total, items);
-          });
+      var seen = {};
+      function keyOf(it) { return it.barcode || ((it.name || "") + "|" + (it.spec || "")); }
+      items.forEach(function (it) { seen[keyOf(it)] = 1; });
+      /* 새 중계 — 이미 전체 페이지를 합쳐 왔으니 더 부르지 않는다 */
+      if (res.data.pagesFetched) {
+        return finish(total, items, { pagesFetched: Number(res.data.pagesFetched) || 1, partial: !!res.data.partial, pageError: res.data.pageError || "" });
       }
-      return finish(total, items);
+      /* 옛 중계 — 2페이지부터 MAX_PAGES 까지 이어 받는다. 페이지 수를 못 받았으면(page 1)
+         도와센터 관례(한 장 20건)로 총 건수에서 셈한다. */
+      var pageSize = 20;
+      var pageCount = pages > 1 ? pages : (total > items.length ? Math.ceil(total / pageSize) : 1);
+      var limit = Math.min(pageCount, MAX_PAGES);
+      var pagesFetched = 1;
+      var partial = false;
+      function step(p) {
+        if (p > limit) return Promise.resolve();
+        if (total && items.length >= total) return Promise.resolve();
+        if (now() - startedAt > EXTRA_BUDGET_MS) { partial = true; return Promise.resolve(); }
+        return getJson(urlFor(p)).then(function (res2) {
+          if (!res2.ok || !res2.data) { partial = true; return; }
+          pagesFetched = p;
+          var more = res2.data.items || [];
+          if (!more.length) return;
+          more.forEach(function (it) {
+            var k = keyOf(it);
+            if (seen[k]) return;
+            seen[k] = 1;
+            items.push(it);
+          });
+          return step(p + 1);
+        }).catch(function () { partial = true; });
+      }
+      return step(2).then(function () {
+        /* 상한에서 끝났는데 아직 총 건수에 못 미치면 '일부만 받았다'를 남긴다 */
+        var cut = pageCount > limit && (!total || items.length < total);
+        return finish(total, items, {
+          pagesFetched: pagesFetched,
+          partial: partial || cut,
+          pageError: partial ? "page_partial" : (cut ? "page_cap" : "")
+        });
+      });
     });
 
-    function finish(total, items) {
+    function finish(total, items, meta) {
       var rule = window.PokeMoaCardNames;   /* 카드 용품(카드케이스·슬리브 등)은 카드로 세지 않는다 — 지도와 같은 규칙 */
+      var finalTotal = Math.max(Number(total) || 0, items.length);   /* 옛 중계가 총 건수를 안 줘도 합친 결과로 맞춘다 */
       var cardItems = items.filter(function (it) {
         var name = it.name || "";
         if (!CARD_RE.test(name)) return false;
@@ -409,10 +450,13 @@ window.PokeMoMoaLotte = (function () {
         ok: true,
         items: items,
         cardItems: cardItems,
-        total: total,
-        totalCount: total || items.length,
+        total: finalTotal,
+        totalCount: finalTotal,
         stockCount: stockCount,
         cardStock: cardItems.filter(function (c) { return Number(c.stock) > 0; }).length,
+        pagesFetched: (meta && meta.pagesFetched) || 1,
+        partial: !!(meta && meta.partial),
+        pageError: (meta && meta.pageError) || "",
         at: now()
       };
       stockCache[cacheKey] = { at: now(), val: val };
@@ -627,6 +671,9 @@ window.PokeMoMoaLotte = (function () {
                 stockCount: x.val.stockCount,
                 cardItems: x.val.cardItems,
                 cardStock: x.val.cardStock,
+                pagesFetched: x.val.pagesFetched || 1,
+                partial: !!x.val.partial,
+                pageError: x.val.pageError || "",
                 at: x.val.at
               };
             });

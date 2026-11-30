@@ -210,6 +210,18 @@
  *     업스트림 500 → `502 upstream_unreachable` 이 되어 고객 화면에 '중계 오류'로 보였습니다.
  *   · /health 의 `lotte` 에 업스트림 오류·재시도·stale·없는 매장 수를 남겨 다음 점검 때 원인을 바로 봅니다.
  *
+ * 2026-12-01 개정(v2.5) — 롯데마트 상품 '2페이지 이후' 누락
+ *   · 도와센터 점포 검색은 한 페이지에 상품 20건씩만 주고, 21건째부터는 `더보기 (2/6)` 처럼
+ *     별도 페이지(`/inc/asp/search_product_list.asp?…&page=2`)로 넘깁니다. 예전 중계는 page=1 만
+ *     읽어 상품이 20건을 넘는 점포(대형 매장)에서 카드·부스터가 통째로 빠졌습니다.
+ *   · 이제 `page` 없이(또는 `page=1` 로) 부르면 첫 페이지가 알려 준 전체 페이지 수만큼
+ *     `page=2, 3, …` 를 이어 읽어 **한 응답으로 합쳐** 줍니다. 안전 상한은 10페이지
+ *     (`LOTTE_MAX_PAGES`), 전체 수집 예산은 6초(`LOTTE_PAGES_BUDGET_MS`)입니다.
+ *   · 상한·예산에 걸리거나 뒷페이지가 실패하면 이미 받은 상품을 그대로 주고 `partial:true`
+ *     (`pageError` 에 이유)로 알립니다 — 첫 페이지가 읽혔다면 502 로 통째로 버리지 않습니다.
+ *   · `&page=2` 처럼 2 이상을 명시하면 그 페이지 한 장만 돌려줍니다(예전 클라이언트 호환).
+ *   · 응답에 `pages`(업스트림이 알린 전체 페이지) · `pagesFetched`(실제로 읽은 페이지) · `partial` 추가.
+ *
  * 주의: 이 서버는 조회만 합니다. 주문·결제·선점 같은 쓰기 요청은 없습니다
  *       (자기 파일을 바꾸는 /admin/update 만 예외).
  */
@@ -222,7 +234,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const cp = require('node:child_process');
 
-const VERSION = '2.4';
+const VERSION = '2.5';
 const SERVICE = 'pokemoa-relay';
 
 const PORT = Number(process.env.PORT || 3100);
@@ -3067,7 +3079,7 @@ const HELP_HTML = `<!doctype html><html lang="ko"><meta charset="utf-8">
 <li><code>GET /api/gs25</code> — GS25만 따로(로그인 세션 상태·상품·매장별 수량)</li>
 <li><code>GET /api/gs25-grid?lat=36.0733&amp;lng=129.3947&amp;radius=3000&amp;items=6970834313420,6970834313864</code> — GS25 상품 지정 3km 격자(팜사이즈 원더 피규어)</li>
 <li><code>GET /api/lottemart/stores?area=서울</code> — 롯데마트·토이저러스 매장 목록(도와센터, 6시간 캐시)</li>
-<li><code>GET /api/lottemart/stock?area=서울&amp;market=2302&amp;q=포켓몬</code> — 점포별 상품명·가격·재고 수량/품절(3분 캐시)</li>
+<li><code>GET /api/lottemart/stock?area=서울&amp;market=2302&amp;q=포켓몬</code> — 점포별 상품명·가격·재고 수량/품절(3분 캐시). <b>v2.5</b> 부터 상품이 20건을 넘으면 page 2·3… 을 끝까지 이어 읽어 합쳐 줍니다(상한 10장)</li>
 </ul>
 <p style="color:#5b6b85">조회 전용입니다. 주문·결제·선점 요청은 만들지 않습니다.</p>
 </body></html>`;
@@ -3297,6 +3309,10 @@ const LOTTE_RETRY_BUDGET_MS = Math.max(0, Number(process.env.LOTTEMART_RETRY_BUD
 const LOTTE_RETRY_DELAY_MS = Math.max(0, Number(process.env.LOTTEMART_RETRY_DELAY_MS || 500));
 const LOTTE_STORE_TTL_MS = Math.max(500, Number(process.env.LOTTE_STORE_TTL_MS || 6 * 60 * 60 * 1000));
 const LOTTE_STOCK_TTL_MS = Math.max(500, Number(process.env.LOTTE_STOCK_TTL_MS || 3 * 60 * 1000));
+/* v2.5 — 한 점포에서 이어 읽을 상품 페이지 상한·전체 예산. 도와센터는 20건씩 끊어 주므로
+   상품이 많은 대형 매장(120건이면 6장)까지 읽되, 업스트림·브라우저(12초)를 배려해 묶어 둔다. */
+const LOTTE_MAX_PAGES = Math.min(20, Math.max(1, Math.floor(Number(process.env.LOTTE_MAX_PAGES) || 10)));
+const LOTTE_PAGES_BUDGET_MS = Math.max(0, Number(process.env.LOTTE_PAGES_BUDGET_MS || 6000));
 const LOTTE_STALE_MAX_AGE_MS = Math.max(LOTTE_STORE_TTL_MS, Number(process.env.LOTTE_STALE_MAX_AGE_MS || 7 * 24 * 60 * 60 * 1000));
 const LOTTE_STALE_FILE = process.env.LOTTEMART_STALE_FILE === undefined
   ? path.join(__dirname, '.lotte-stores.json')
@@ -3305,7 +3321,7 @@ const LOTTE_AREAS = ['서울', '경기', '인천', '강원', '충북', '충남',
 const lotteCache = new Map();
 const lottePending = new Map();
 const lotteLastGood = new Map();   /* 'stores:서울' → { stores, at } — 업스트림 실패 때 돌려줄 마지막 정상 목록 */
-const lotteStats = { upstreamErrors: 0, retries: 0, staleServed: 0, marketUnknown: 0, lastError: '', lastErrorAt: '' };
+const lotteStats = { upstreamErrors: 0, retries: 0, staleServed: 0, marketUnknown: 0, stockPageFetches: 0, stockPageFails: 0, stockPartial: 0, lastError: '', lastErrorAt: '' };
 
 function lotteArea(value) {
   const text = String(value || '').trim();
@@ -3584,11 +3600,33 @@ async function lotteStores(area) {
   return job;
 }
 
+/* 상품 페이지 주소 — page 1 은 진입(검색) 페이지, 2 이상은 목록 조각 페이지입니다(v2.5). */
+function lotteStockPath(market, q, page, area) {
+  if (page > 1) {
+    return '/inc/asp/search_product_list.asp?p_market=' + encodeURIComponent(market) +
+      '&p_schWord=' + encodeURIComponent(q) + '&page=' + page;
+  }
+  return '/product/search_product.asp?p_market=' + encodeURIComponent(market) +
+    '&p_schWord=' + encodeURIComponent(q) +
+    (area ? '&p_area=' + encodeURIComponent(lotteUpstreamArea(area)) : '');
+}
+
+/* 여러 페이지를 합칠 때 같은 물건을 두 번 세지 않기 위한 열쇠 — 바코드가 있으면 바코드,
+   없으면 이름+규격입니다(업스트림이 페이지 사이에 같은 상품을 다시 넣는 경우가 있음). */
+function lotteItemKey(item) {
+  if (!item) return '';
+  if (item.barcode) return 'b:' + item.barcode;
+  return 'n:' + String(item.name || '') + '|' + String(item.spec || '');
+}
+
 async function lotteStock(query) {
   const area = lotteArea(query.area);
   const market = /^\d{3,6}$/.test(String(query.market || '').trim()) ? String(query.market).trim() : '';
   const q = String(query.q || '').replace(/\s+/g, ' ').trim().slice(0, 30);
-  const page = Math.min(30, Math.max(1, Math.floor(Number(query.page) || 1)));
+  /* page=2 이상을 명시하면 그 장만, 없거나 1 이면 점포의 전체 페이지를 합쳐 준다(v2.5). */
+  const asked = Math.floor(Number(query.page) || 0);
+  const page = Math.min(30, Math.max(1, asked || 1));
+  const singlePage = asked > 1;
   if (!market) return { ok: false, status: 400, error: 'market_required' };
   if (q.replace(/\s/g, '').length < 2) return { ok: false, status: 400, error: 'query_too_short' };
   /* 닫힌·없는 매장 코드 — 업스트림은 500 을 주고 그것이 502 '중계 오류'로 보였습니다.
@@ -3598,23 +3636,16 @@ async function lotteStock(query) {
     lotteStats.marketUnknown += 1;
     return { ok: false, status: 404, error: 'market_unknown', area: area, market: market };
   }
-  const key = 'stock:' + [area, market, q, page].join('|');
+  const key = 'stock:' + [area, market, q, singlePage ? 'p' + page : 'all'].join('|');
   const hit = lotteCached(key, LOTTE_STOCK_TTL_MS);
   if (hit) return Object.assign({}, hit, { cached: true });
   if (lottePending.has(key)) return lottePending.get(key);
   const job = (async () => {
-    let path;
-    if (page > 1) {
-      path = '/inc/asp/search_product_list.asp?p_market=' + encodeURIComponent(market) +
-        '&p_schWord=' + encodeURIComponent(q) + '&page=' + page;
-    } else {
-      path = '/product/search_product.asp?p_market=' + encodeURIComponent(market) +
-        '&p_schWord=' + encodeURIComponent(q) +
-        (area ? '&p_area=' + encodeURIComponent(lotteUpstreamArea(area)) : '');
-    }
+    const started = Date.now();
+    const startPage = singlePage ? page : 1;
     let html;
     try {
-      html = await lotteFetchText(path);
+      html = await lotteFetchText(lotteStockPath(market, q, startPage, area));
     } catch (err) {
       lotteNoteError(err);
       const status = Number(err && err.upstreamStatus);
@@ -3635,15 +3666,87 @@ async function lotteStock(query) {
       lotteNoteError(err);
       return { ok: false, status: 502, error: 'parse_failed' };
     }
+
+    /* page=2 이상을 직접 지정한 호출 — 예전처럼 그 장만 돌려준다 */
+    if (singlePage) {
+      const one = {
+        ok: true,
+        area: area,
+        market: market,
+        q: q,
+        page: startPage,
+        pages: parsed.pages,
+        pagesFetched: 1,
+        partial: false,
+        total: parsed.total,
+        items: parsed.items,
+        fetchedAt: new Date().toISOString(),
+        cached: false
+      };
+      lotteRemember(key, one);
+      return one;
+    }
+
+    /* v2.5 — 첫 페이지가 알려 준 페이지 수만큼 page=2, 3, … 을 이어 읽어 합친다.
+       상한(LOTTE_MAX_PAGES)·예산(LOTTE_PAGES_BUDGET_MS)을 넘기거나 뒷페이지가 실패하면
+       이미 읽은 상품만 그대로 주고 partial:true 로 알린다(첫 장이 읽혔다면 통째로 버리지 않음). */
+    const items = parsed.items.slice();
+    const seen = new Set();
+    items.forEach((it) => { const k = lotteItemKey(it); if (k) seen.add(k); });
+    const pageSize = parsed.items.length || 20;   /* 한 장에 실린 건수 — 20건씩 끊어 준다 */
+    let pagesReported = Math.max(1, Number(parsed.pages) || 1);
+    if (pagesReported <= 1 && parsed.total && pageSize) {
+      /* '더보기 (n/m)' 표시가 없어도 총 건수로 페이지 수를 셀 수 있다 */
+      pagesReported = Math.ceil(parsed.total / pageSize);
+    }
+    const wanted = Math.min(pagesReported, LOTTE_MAX_PAGES);
+    let pagesFetched = 1;
+    let partial = false;
+    let pageError = '';
+    for (let p = 2; p <= wanted; p += 1) {
+      if (parsed.total !== null && items.length >= parsed.total) break;
+      if (Date.now() - started > LOTTE_PAGES_BUDGET_MS) { partial = true; pageError = 'page_budget'; break; }
+      const remain = Math.max(1500, LOTTE_PAGES_BUDGET_MS - (Date.now() - started));
+      try {
+        const more = lotteParseStock(await lotteFetchText(lotteStockPath(market, q, p, area), Math.min(LOTTE_TIMEOUT_MS, remain)));
+        pagesFetched = p;
+        lotteStats.stockPageFetches += 1;
+        if (!more.items.length) { if (p < wanted) partial = true; break; }
+        more.items.forEach((it) => {
+          const k = lotteItemKey(it);
+          if (k && seen.has(k)) return;
+          if (k) seen.add(k);
+          items.push(it);
+        });
+        if (more.items.length < pageSize) break;   /* 짧은 장이면 마지막 페이지 */
+      } catch (err) {
+        lotteStats.stockPageFails += 1;
+        lotteNoteError(err);
+        pageError = lotteErrorCode(err);
+        partial = true;
+        console.log(`[lottemart] ${market} 상품 ${p}페이지 실패(${pageError}) — ${items.length}건으로 응답`);
+        break;
+      }
+    }
+    if (partial) lotteStats.stockPartial += 1;
+    /* 상한·짧은 장으로 여기서 끝났는데 아직 총 건수에 못 미치면 '일부만 받았다'를 남긴다 */
+    if (!partial && parsed.total !== null && items.length < parsed.total) {
+      partial = true;
+      pageError = pagesReported > wanted ? 'page_cap' : 'page_short';
+      lotteStats.stockPartial += 1;
+    }
     const payload = {
       ok: true,
       area: area,
       market: market,
       q: q,
-      page: page,
-      pages: parsed.pages,
-      total: parsed.total,
-      items: parsed.items,
+      page: 1,
+      pages: pagesReported,
+      pagesFetched: pagesFetched,
+      partial: partial,
+      pageError: pageError || undefined,
+      total: parsed.total === null ? items.length : parsed.total,
+      items: items,
       fetchedAt: new Date().toISOString(),
       cached: false
     };
@@ -3709,6 +3812,11 @@ const server = http.createServer(async (req, res) => {
           storeCacheTtlSec: Math.round(LOTTE_STORE_TTL_MS / 1000),
           stockCacheTtlSec: Math.round(LOTTE_STOCK_TTL_MS / 1000),
           upstreamTimeoutMs: LOTTE_TIMEOUT_MS,
+          maxStockPages: LOTTE_MAX_PAGES,
+          stockPagesBudgetMs: LOTTE_PAGES_BUDGET_MS,
+          stockPageFetches: lotteStats.stockPageFetches,
+          stockPageFails: lotteStats.stockPageFails,
+          stockPartial: lotteStats.stockPartial,
           upstreamErrors: lotteStats.upstreamErrors,
           retries: lotteStats.retries,
           staleServed: lotteStats.staleServed,
