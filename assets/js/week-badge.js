@@ -1,13 +1,14 @@
 /* =========================================================================
- * 포켓몬카드모아 — 상단 「이번 주 일정」 한 줄 뱃지 (v4.72)
+ * 포켓몬카드모아 — 상단 「이번 주 일정」 한 줄 뱃지 (v4.73)
  * 데이터: assets/data/pokemongo.json (포켓몬 GO) · assets/data/collabs.json (공식 콜라보)
  *
  *   날짜는 하나도 박아 두지 않습니다. 오늘(KST) 기준으로 가장 가까운 1~2건을 계산합니다.
  *     · 오늘 시작·오늘 종료하는 일정 → 「오늘」
  *     · 3일 안에 끝나는 진행 중 일정 → 「D-N」 + 「종료」
  *     · 7일 안에 시작하는 예정 일정 → 「D-N」 + 「시작/출시」
- *   후보가 하나도 없으면 가장 가까운 예정 일정 하나를 D-며칠로 보여 주고,
- *   그것도 없으면 띠를 숨깁니다(빈 띠를 남기지 않습니다).
+ *   알약마다 앞에 어느 쪽 일정인지 **GO**(포켓몬 GO) / **카드**(포켓몬 카드·콜라보) 라벨을 붙입니다.
+ *   이번 주(7일 안 시작 · 3일 안 종료)에 드는 일정이 하나도 없으면 띠를 통째로 숨깁니다
+ *   (먼 「다음 일정」으로 대신 채우지 않습니다 — v4.73).
  *   소식(news)·GO패스(pass)는 '일정'이 아니라서 뱃지 후보에서 뺍니다.
  *
  *   누르면 「일정·소식」 탭의 해당 칸(포켓몬 GO / 공식 콜라보)으로 바로 갑니다.
@@ -19,14 +20,12 @@
   var barEl = document.getElementById("weekBar");
   var listEl = document.getElementById("weekBarItems");
   if (!barEl || !listEl) return;
-  var labelEl = document.getElementById("weekBarLabel");
 
   var GO_URL = "assets/data/pokemongo.json";
   var COLLAB_URL = "assets/data/collabs.json";
 
-  var HORIZON = 7;        /* 「이번 주」 = 7일 안 */
+  var HORIZON = 7;        /* 「이번 주」 = 7일 안에 시작 */
   var ONGOING_TAIL = 3;   /* 진행 중 일정은 끝나는 날이 3일 안일 때만 */
-  var FALLBACK_DAYS = 60; /* 이번 주에 아무것도 없을 때 보여 줄 가장 먼 예정 일정 한도 */
   var MAX_ITEMS = 2;
 
   var SKIP_GO_TYPES = { news: 1, pass: 1 };
@@ -62,11 +61,6 @@
     var d = new Date(key + "T00:00:00");
     var head = d.getFullYear() === k.getUTCFullYear() ? "" : d.getFullYear() + "/";
     return head + (d.getMonth() + 1) + "/" + d.getDate() + "(" + DOW[d.getDay()] + ")";
-  }
-  /* 2026-12-01 → 12월 1일 화요일 (읽어 주는 이름) */
-  function dayLabelLong(key) {
-    var d = new Date(key + "T00:00:00");
-    return (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + DOW[d.getDay()] + "요일";
   }
   function escapeHtml(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -119,14 +113,10 @@
       if (day > ONGOING_TAIL) return null;
     }
     if (day < 0) return null;
+    /* 7일 밖 일정은 이번 주가 아니라서 띠에 쓰지 않습니다(먼 「다음 일정」 대체 없음). */
+    if (day > HORIZON) return null;
     /* 콜라보 마감은 대개 「재고 소진 시」라 날짜가 어림값입니다 — 뱃지에는 콜라보 「출시」만 씁니다. */
     if (src === "collab" && kind === "end") return null;
-
-    var inWeek = day <= HORIZON;
-    if (!inWeek) {
-      /* 이번 주 밖 — 예정 일정만, 그것도 너무 먼 것은 뺍니다. */
-      if (kind !== "start" || day > FALLBACK_DAYS) return null;
-    }
 
     var weight = src === "go"
       ? (GO_WEIGHT[item.type] != null ? GO_WEIGHT[item.type] : 2)
@@ -141,7 +131,6 @@
       item: item,
       kind: kind,
       day: day,
-      inWeek: inWeek,
       weight: weight,
       minutes: minutes,
       momentDate: momentDate,
@@ -183,13 +172,16 @@
     var t = c.kind === "start" ? (c.item.startTime || "") : (c.item.endTime || "");
     return dayLabel(c.momentDate) + (t ? " " + t : "");
   }
+  /* 알약 앞 라벨 — 포켓몬 GO / 포켓몬 카드·콜라보를 한눈에 가릅니다. */
+  function kindLabel(c) { return c.src === "collab" ? "카드" : "GO"; }
+  function kindClass(c) { return c.src === "collab" ? "wb-kind-card" : "wb-kind-go"; }
+  function kindName(c) { return c.src === "collab" ? "포켓몬 카드·콜라보" : "포켓몬 GO"; }
   function sectionName(c) {
     return c.src === "collab" ? "일정·소식 공식 콜라보" : "일정·소식 포켓몬 GO";
   }
 
   /* ----------------------------------------------------------- 정렬·선택 */
   function cmp(a, b) {
-    if (a.inWeek !== b.inWeek) return a.inWeek ? -1 : 1;
     if (a.day !== b.day) return a.day - b.day;
     if (a.weight !== b.weight) return a.weight - b.weight;
     if (a.minutes !== b.minutes) return a.minutes - b.minutes;
@@ -215,10 +207,12 @@
     var title = titleOf(c);
     var word = kindWord(c);
     var when = whenText(c);
-    var aria = when + " " + title + " " + word + " — " + sectionName(c) + " 탭으로 이동";
+    /* 화면에는 알약 라벨(GO/카드)로 보이고, 읽어 주는 이름에는 풀어 씁니다. */
+    var aria = kindName(c) + " · " + when + " " + title + " " + word + " — " + sectionName(c) + " 탭으로 이동";
     return '<button type="button" class="week-bar-item" data-week-target="' + escapeHtml(c.src) + '"' +
         ' aria-label="' + escapeHtml(aria) + '"' +
         ' title="' + escapeHtml(aria) + '">' +
+        '<span class="wb-kind ' + kindClass(c) + '" aria-hidden="true">' + escapeHtml(kindLabel(c)) + "</span>" +
         '<span class="wb-dday">' + escapeHtml(ddayLabel(c)) + "</span>" +
         '<span class="wb-text"><b>' + escapeHtml(title) + "</b> " + escapeHtml(word) + "</span>" +
         '<span class="wb-when">' + escapeHtml(when) + "</span>" +
@@ -245,12 +239,13 @@
     }
   }
 
-  function render(items, mode) {
+  /* 이번 주 일정이 없으면(items 가 비면) 띠를 통째로 숨깁니다 — 빈 띠·빈 알약을 남기지 않습니다. */
+  function render(items) {
+    listEl.innerHTML = "";
     if (!items.length) {
       barEl.hidden = true;
       return;
     }
-    if (labelEl) labelEl.textContent = mode === "next" ? "다음 일정" : "이번 주 일정";
     listEl.innerHTML = items.map(itemHtml).join("");
     Array.prototype.forEach.call(listEl.querySelectorAll("[data-week-target]"), function (btn) {
       btn.addEventListener("click", function () {
@@ -275,7 +270,7 @@
 
   Promise.all([getJson(GO_URL), getJson(COLLAB_URL)]).then(function (res) {
     var go = res[0], collab = res[1];
-    if (!go && !collab) return; /* 둘 다 못 읽으면 띠를 그리지 않습니다. */
+    if (!go && !collab) return; /* 둘 다 못 읽으면 띠를 그리지 않습니다(처음부터 hidden). */
     var list = [];
     ((go && go.items) || []).forEach(function (it) {
       var c = buildCandidate("go", it);
@@ -285,9 +280,7 @@
       var c = buildCandidate("collab", it);
       if (c) list.push(c);
     });
-    /* 이번 주(7일) 안에 드는 것만 먼저 — 없으면 가장 가까운 예정 일정을 「다음 일정」으로. */
-    var inWeek = list.filter(function (c) { return c.inWeek; });
-    if (inWeek.length) render(pick(inWeek), "week");
-    else render(pick(list), "next");
+    /* 후보 자체가 이번 주(7일 안 시작 · 3일 안 종료) 일정만이라, 없으면 그대로 숨김. */
+    render(pick(list));
   });
 })();
