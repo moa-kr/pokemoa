@@ -2078,11 +2078,8 @@ body.figure-mode .map-brief-toggle { display: none; }
   .contact-form { gap: 8px; }
   .contact-form textarea { min-height: 92px; }
 }
-@media (max-width: 359px) {
-  /* 320px 급 화면에서도 문의 진입점은 유지한다 — 글자만 조금 줄인다 */
-  .header-actions .btn.header-inquiry { display: inline-flex; padding: 7px 9px; font-size: 12.5px; }
-  .header-actions .btn.header-inquiry::before { display: none; }
-}
+/* 320px 급 화면에서도 문의 진입점은 유지한다 — 글자·여백 축소는 아래
+   「상단 헤더 한 줄 정리」(v4.76) 한 곳에서 359px 이하 블록으로 모았습니다. */
 
 .dex-modal-card { display: flex; gap: 16px; align-items: flex-start; }
 .dex-modal-art {
@@ -3871,12 +3868,6 @@ button.pop-link { font: inherit; color: inherit; cursor: pointer; }
 @media (max-width: 359px) {
   .nav-btn { font-size: 9.5px; gap: 2px; }
 }
-@media (min-width: 680px) and (max-width: 1119px) {
-  .main-nav { gap: 2px; }
-  .nav-btn { padding: 9px 9px; font-size: 12.5px; }
-  .header-date { display: none; }
-}
-
 /* KREAM 체결표 — 모바일에서는 카드 칼럼 안에 요약해 가로 스크롤을 없앰 */
 .kream-m-only { display: none; }
 @media (max-width: 679px) {
@@ -3891,26 +3882,16 @@ button.pop-link { font: inherit; color: inherit; cursor: pointer; }
   .kream-sub { font-size: 10px; }
 }
 
-/* 상단 내비게이션 5탭 — 1600px 미만에서는 날짜 표기를 접고 간격을 줄여 한 줄 유지 */
-@media (min-width: 680px) and (max-width: 1599px) {
-  .nav-btn { padding: 9px 11px; font-size: 13.5px; }
-  .header-date { display: none; }
-}
-@media (min-width: 680px) and (max-width: 1023px) {
-  .nav-btn { padding: 8px 7px; font-size: 12px; letter-spacing: -0.02em; }
-  .header-actions { gap: 4px; margin-left: 2px; }
-  .header-actions .btn-sm { padding: 8px 8px; font-size: 11.5px; }
-}
+/* =========================================================================
+   상단 헤더 한 줄 정리 (v4.76 · 2026-12-01)
+   헤더 한 줄은 [브랜드] [5탭] [문의하기 · 재고 제보] 입니다. 폭이 좁아지면
+   ① 탭 간격 → ② 버튼 패딩 순으로 양보하고, 그래도 다 서지 않는 680~799px 에서만
+   배치를 바꿉니다(세로 = 두 줄, 가로 = 헤더 버튼 접기).
+   어느 폭에서도 documentElement.scrollWidth ≤ clientWidth — 320 · 360 · 390 · 768 · 1440 실측.
+   (680px 미만은 위에서 5탭이 하단 바로 내려가 헤더에는 브랜드·두 버튼만 남습니다.)
+   ========================================================================= */
 
-/* 「📲 앱 설치」 (2026-11-25) — 헤더 한 줄에 함께 넣기 위한 간격 보정
-   1024~1119px: 탭이 가장 넓어지는 구간이라 ≤1023px 와 같은 값으로 탭 간격만 좁혀
-                설치 아이콘(38px)이 한 줄에 들어가게 합니다.
-   1600px~   : 날짜 표기가 다시 나오고 오른쪽에 설치·문의·제보가 나란히 서므로,
-                탭 간격과 날짜를 한 줄로 정리해 헤더가 넘치지 않게 합니다. */
-@media (min-width: 1024px) and (max-width: 1119px) {
-  .nav-btn { padding: 8px 7px; font-size: 12px; letter-spacing: -0.02em; }
-  .header-actions { gap: 6px; margin-left: 4px; }
-}
+/* 1600px 이상 — 「데이터 기준」 날짜까지 한 줄에 */
 @media (min-width: 1600px) {
   .main-nav { gap: 2px; }
   .nav-btn { padding: 9px 10px; font-size: 13px; }
@@ -3918,18 +3899,93 @@ button.pop-link { font: inherit; color: inherit; cursor: pointer; }
   .header-date { white-space: nowrap; }
 }
 
-/* 태블릿 폭(680~959px) — 상단 5탭과 우측 버튼이 한 줄에 들어가도록 더 좁게 */
-@media (min-width: 680px) and (max-width: 959px) {
+/* 1024~1599px — 날짜 배지를 접고 탭 간격을 줄여 한 줄 유지 */
+@media (min-width: 1024px) and (max-width: 1599px) {
+  .nav-btn { padding: 9px 11px; font-size: 13.5px; }
+  .header-date { display: none; }
+}
+
+/* 1024~1119px — 탭이 가장 넓어지는 구간: 「📲 앱 설치」 아이콘(38px)까지 한 줄에 */
+@media (min-width: 1024px) and (max-width: 1119px) {
+  .main-nav { gap: 2px; }
+  .nav-btn { padding: 8px 7px; font-size: 12px; letter-spacing: -0.02em; }
+  .header-actions { gap: 6px; margin-left: 4px; }
+}
+
+/* 960~1023px — 탭을 한 단계 더 좁게, 버튼 패딩도 조금 */
+@media (min-width: 960px) and (max-width: 1023px) {
+  .main-nav { gap: 2px; }
+  .nav-btn { padding: 8px 7px; font-size: 12px; letter-spacing: -0.02em; }
+  .header-actions { gap: 4px; margin-left: 2px; }
+  .header-actions .btn-sm { padding: 8px 8px; font-size: 11.5px; }
+}
+
+/* 800~959px — 브랜드 글자를 한 단계 줄이고 탭·버튼을 더 좁게 */
+@media (min-width: 800px) and (max-width: 959px) {
   .header-inner { gap: 10px; }
+  .main-nav { gap: 2px; }
   .nav-btn { padding: 8px 4px; font-size: 11px; letter-spacing: -0.03em; }
   .header-actions { gap: 4px; margin-left: 0; }
   .header-actions .btn-sm { padding: 7px 7px; font-size: 11px; }
   .brand-text strong { font-size: 16px; }
 }
 
-/* 680~729px — 상단 버튼 두 개까지 넣으면 넘치므로 헤더 버튼만 접고(푸터·탭 하단에 그대로 있음) 탭을 유지 */
-@media (min-width: 680px) and (max-width: 729px) {
-  .header-actions .btn-sm { display: none; }
+/* 680~799px 세로 — 브랜드·5탭·두 버튼이 한 줄에 서지 않는다: [브랜드 + 버튼] / [5탭] 두 줄 */
+@media (min-width: 680px) and (max-width: 799px) and (orientation: portrait) {
+  .header-inner {
+    height: auto;
+    min-height: 64px;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 6px 10px;
+    padding-top: 6px;
+    padding-bottom: 8px;
+  }
+  .brand { order: 1; }
+  .header-actions { order: 2; margin-left: auto; gap: 6px; }
+  .main-nav {
+    order: 3;
+    flex: 1 0 100%;
+    margin-left: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--moa-tab-count, 5), minmax(0, 1fr));
+    gap: 4px;
+  }
+  .nav-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 6px;
+    font-size: 12px;
+    letter-spacing: -0.01em;
+  }
+  .brand-text strong { font-size: 16px; }
+  .header-actions .btn.btn-sm { padding: 8px 12px; font-size: 12px; }
+  .header-actions .btn.header-inquiry { padding: 8px 12px; font-size: 12px; min-height: 34px; gap: 5px; }
+}
+
+/* 680~799px 가로 — 화면 높이가 짧아 두 줄은 부담: 한 줄로 두고 헤더 버튼만 접습니다.
+   문의·제보는 푸터와 「동네에서 찾기」 탭 안 CTA 에 그대로 있습니다. */
+@media (min-width: 680px) and (max-width: 799px) and (orientation: landscape) {
+  .header-inner { gap: 10px; }
+  .brand-text strong { font-size: 16px; }
+  .nav-btn { padding: 8px 4px; font-size: 11px; letter-spacing: -0.03em; }
+  .header-actions { display: none; }
+}
+
+/* 320px 대(≤359px) — 헤더 좌우 여백과 두 버튼의 글자·여백을 줄여 한 줄 유지 */
+@media (max-width: 359px) {
+  .header-inner { gap: 6px; padding-left: 12px; padding-right: 12px; }
+  .header-actions { gap: 4px; margin-left: 2px; }
+  .header-actions .btn.btn-sm { padding: 7px 8px; font-size: 11.5px; }
+  .header-actions .btn.header-inquiry { display: inline-flex; padding: 6px 8px; font-size: 11.5px; min-height: 32px; }
+  .header-actions .btn.header-inquiry::before { display: none; }
+}
+
+/* 초소형(≤319px · 갤럭시 폴드 커버 280px 등) — 재고 제보를 접고 문의하기만 남김 */
+@media (max-width: 319px) {
+  .header-actions .btn.btn-dark { display: none; }
 }
 
 /* =========================================================================
