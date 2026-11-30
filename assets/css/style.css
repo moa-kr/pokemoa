@@ -333,6 +333,88 @@ button { font: inherit; color: inherit; cursor: pointer; }
    데이터 기준일 안내는 아래 푸터(footerDataDate)에 그대로 남아 있습니다. */
 .header-date { display: none; }
 
+/* --------------------------------------------- 상단 「이번 주 일정」 띠 (v4.72)
+   헤더 바로 아래, 탭 패널 위에 붙는 한 줄 띠입니다. 내용은 assets/js/week-badge.js 가
+   오늘(KST) 기준으로 골라 그리며(날짜 하드코딩 없음), 일정이 없으면 띠 전체가 hidden.
+   폰 폭에서는 라벨·일정 칩을 인라인으로 흘려 2줄 이하로 접히게 하고 날짜·시각은 숨깁니다. */
+.week-bar {
+  background: linear-gradient(90deg, #fff7cd 0%, #fffdf5 58%, #ffffff 100%);
+  border-bottom: 1px solid #f1e4b4;
+}
+.week-bar-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.week-bar-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 3px 9px 3px 7px;
+  border-radius: 999px;
+  background: rgba(255, 203, 5, 0.3);
+  color: #7a5b00;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.week-bar-label i { font-style: normal; font-size: 12.5px; line-height: 1; }
+.week-bar-items {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.week-bar-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 8px 4px 5px;
+  border: 1px solid #eadfb4;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: border-color 0.15s, background 0.15s;
+}
+.week-bar-item:hover { border-color: var(--yellow); background: #fffbee; }
+.wb-dday {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--yellow-soft);
+  color: #6f5300;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.wb-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.wb-text b { font-weight: 800; color: var(--ink); }
+.wb-when { flex-shrink: 0; color: var(--muted); font-size: 11.5px; font-weight: 600; }
+.wb-go { flex-shrink: 0; color: var(--muted-2); font-size: 13px; line-height: 1; }
+@media (max-width: 679px) {
+  .week-bar-inner { display: block; padding-top: 7px; padding-bottom: 7px; }
+  .week-bar-label { vertical-align: middle; margin-right: 4px; padding: 2px 8px 2px 6px; font-size: 11px; }
+  .week-bar-label i { font-size: 11.5px; }
+  .week-bar-items { display: inline; }
+  .week-bar-item { vertical-align: middle; margin: 2px 4px 2px 0; padding: 3px 7px 3px 4px; gap: 5px; font-size: 12px; }
+  .wb-dday { padding: 1px 5px; font-size: 10px; }
+  .wb-text { max-width: 58vw; }
+  .wb-when { display: none; }
+}
+
 /* --------------------------------------------------------------- 히어로 */
 .hero {
   position: relative;

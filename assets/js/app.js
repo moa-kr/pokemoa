@@ -159,6 +159,13 @@
     el.addEventListener("click", onTabClick);
   });
 
+  /* 상단 「이번 주 일정」 띠(week-badge.js)처럼 페이지 바깥 모듈이 탭을 열 수 있게 창구를 둡니다.
+     탭 버튼을 흔들어 클릭하는 대신 이 함수를 써서 주소(#)·스크롤·지도 초기화를 그대로 거칩니다. */
+  window.PokeMoaTabs = {
+    show: function (name) { showTab(name); },
+    current: function () { return currentTab; }
+  };
+
   /* --------------------------------------------------------------- 지도 */
   /* 실제 지도 엔진(map.js) 연동: 로딩 상태 · 배지 · 매장 목록 · 내 위치 */
   var mapShell = $("#mapShell");
@@ -4208,6 +4215,15 @@
     });
 
     apply();
+
+    /* 이번 주 일정 띠(week-badge.js)가 「포켓몬 GO」·「공식 콜라보」 칸을 바로 열 수 있게 창구를 둡니다. */
+    window.PokeMoaScheduleTabs = {
+      open: function (main, inner) {
+        if (main && MAIN_PANELS[main]) state.main = main;
+        if (inner && INNER_PANELS[inner]) state.inner = inner;
+        apply();
+      }
+    };
 
     /* 주소의 #issues · #releases 로 들어오면 카드 대분류의 해당 칸을 연다. */
     var hash = (location.hash || "").replace("#", "");
