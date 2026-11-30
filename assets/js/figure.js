@@ -518,6 +518,23 @@
     state.reopenEl = null;
   }
 
+  /* 어드민 설정(site-config)이 화면에 적용됐는지. 로더 스크립트가 아예 없는 배포라면
+     null 이라 기본값을 그대로 쓴다(예전과 같은 동작). */
+  function configLoaded() {
+    var api = window.MoaSiteConfig;
+    return !!(api && api.config);
+  }
+
+  /* 첫 진입에서 설정이 아직 도착하지 않았는데 기본값으로 먼저 띄우면, 설정이 도착하는 순간
+     (팝업 꺼짐·다른 문구) 팝업이 깜빡이며 사라진다 — 2026-12-01 사용자 신고
+     ('최초 접속하면 팝업이 잠깐 떴다가 없어지는 것 같다'). 포케모아의 팝업은 지금 어드민에서
+     꺼져 있어(figurePopup.enabled=false) 기본값으로 먼저 띄우면 반드시 사라지는 팝업이 된다.
+     그래서 로더가 있으면 그 값이 적용된 뒤에만 띄우고(기본값 선반영 없음), 로더 스크립트가
+     아예 없는 배포에서만 예전처럼 기본값으로 띄운다. */
+  function setupPopupWhenConfigReady(force) {
+    if (!window.MoaSiteConfig || configLoaded() || isPreviewFrame()) setupPopupFromConfig(force);
+  }
+
   /* 어드민 설정이 바뀔 때마다(저장본·미리보기 draft) 팝업과 다시 보기 버튼을 그 값에 맞춘다.
      - 꺼짐·기간 밖 : 팝업과 버튼을 모두 없앤다.
      - 미리보기     : 편집 중인 설정을 그대로 보여 주려고 항상 연다.
@@ -1225,7 +1242,7 @@
 
     /* 안내 팝업 — 어드민 설정(figurePopup)을 기다렸다가 그 값대로 띄운다.
        설정은 로더가 늦게 받아올 수 있어(공개 API 2.5초) 받는 즉시 다시 맞춘다. */
-    setupPopupFromConfig(true);
+    setupPopupWhenConfigReady(true);
     document.addEventListener("moa:site-config-applied", function () { setupPopupFromConfig(false); });
     document.addEventListener("moa:preview-applied", function () { setupPopupFromConfig(true); });
   }

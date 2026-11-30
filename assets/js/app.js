@@ -60,9 +60,10 @@
     frames.forEach(function (f) { io.observe(f); });
   })();
 
-  /* ------------------------------- 지도 머리글 「숨기기 ▲ / 자세히 보기 ▼」(v4.62 → v4.65)
-     v4.65 — 기본값을 펼침으로 바꾸고(사용자가 실제 모바일 화면에서 요청), 「숨기기」를 누른
-     선택만 localStorage 에 남겨 다시 열어도 접힌 채로 시작한다. 첫 페인트 전 처리는
+  /* ------------------------------- 지도 머리글 「숨기기 ▲ / 자세히 보기 ▼」(v4.62 → v4.65 → v4.77)
+     v4.77 — 기본값을 접힘으로 바꿨다(2026-12-01 사용자 요청: 처음엔 숨김 + 설명글 줄바꿈 정리).
+     index.html 의 상세(#mapBriefDetail)는 hidden 으로 시작하고, 「자세히 보기」로 펼친 선택만
+     localStorage 에 남겨 다시 열어도 펼친 채로 시작한다. 첫 페인트 전 처리는
      index.html 의 작은 인라인 스크립트가 맡고, 여기서는 이후 토글·기억을 맡는다. */
   (function mapBriefToggleInit() {
     var btn = $("#mapBriefToggle");
@@ -70,13 +71,13 @@
     if (!btn || !detail) return;
     var label = btn.querySelector(".map-brief-toggle-label");
     var icon = btn.querySelector("i");
-    var KEY = "pokemoa.mapBriefHidden";
-    function storedHidden() {
+    var KEY = "pokemoa.mapBriefOpen";
+    function storedOpen() {
       try { return window.localStorage.getItem(KEY) === "1"; } catch (e) { return false; }
     }
-    function remember(hidden) {
+    function remember(open) {
       try {
-        if (hidden) window.localStorage.setItem(KEY, "1");
+        if (open) window.localStorage.setItem(KEY, "1");
         else window.localStorage.removeItem(KEY);
       } catch (e) {}
     }
@@ -90,10 +91,10 @@
     btn.addEventListener("click", function () {
       var open = detail.hasAttribute("hidden");
       apply(open);
-      remember(!open);
+      remember(open);
       trackEvent(open ? "map_brief_open" : "map_brief_close", { place: "map_head" });
     });
-    apply(!storedHidden());
+    apply(storedOpen());
   })();
 
   /* --------------------------------------------------------------- 탭 */
