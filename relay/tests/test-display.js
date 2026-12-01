@@ -25,6 +25,7 @@ const parts = [
   grab('relayTimeLabel'),
   grab('toRelayStore'),
   grab('stockedProducts'),
+  grab('relayStackTail'),
   grab('productTagsHtml')
 ].join('\n');
 const consts = src.match(/  var CARD_PRODUCT_WORDS = [^\n]+\n  var CARD_ACCESSORY_WORDS = [^\n]+\n/)[0];
@@ -105,6 +106,35 @@ check('일부 미조회 표시(relayPartial)', partial.relayPartial === true);
 const tags = sandbox.productTagsHtml(em, 'pm-card-products', true);
 check('카드 태그에 수량 비공개', /수량 비공개/.test(tags), tags.slice(0, 160));
 check('카드 태그에 1개', /1개/.test(tags));
+
+/* ⑥ 말풍선 꼬리표 — 일반 팩이 있으면 'N팩'만, 비공개 종수는 붙이지 않는다 */
+check('혼합(팩 1 + 비공개 1) 말풍선은 " · 1팩"만',
+  sandbox.relayStackTail(em) === ' · 1팩', JSON.stringify(sandbox.relayStackTail(em)));
+check('혼합 매장 말풍선에 "비공개" 없음',
+  !/비공개/.test(sandbox.relayStackTail(em)), sandbox.relayStackTail(em));
+
+const hiddenOnly = sandbox.toRelayStore({
+  id: 'H1', brand: 'emart24', name: '비공개만점', lat: 37.5, lng: 127,
+  checked: true, items: [
+    { name: '포켓몬카드)30주년셀레브레이션', code: '8800286275732', unit: 'pack', state: 'undisclosed', qty: null, qtyHidden: true, label: '재고 있음 (수량 비공개)' }
+  ]
+});
+check('비공개만 있는 매장 말풍선은 " · 수량 비공개"',
+  sandbox.relayStackTail(hiddenOnly) === ' · 수량 비공개', JSON.stringify(sandbox.relayStackTail(hiddenOnly)));
+check('박스 2 + 낱팩 3 말풍선은 " · 3팩"',
+  sandbox.relayStackTail(box) === ' · 3팩', JSON.stringify(sandbox.relayStackTail(box)));
+
+const boxOnly = sandbox.toRelayStore({
+  id: 'B2', brand: 'gs25', name: '박스만점', lat: 37.5, lng: 127,
+  checked: true, items: [
+    { name: '포켓몬카드)스톰에메랄다(박스)', code: '8800286279693', unit: 'box', state: 'in', qty: 2 },
+    { name: '포켓몬카드)30주년셀레브레이션', code: '8800286275732', unit: 'pack', state: 'undisclosed', qty: null, qtyHidden: true, label: '재고 있음 (수량 비공개)' }
+  ]
+});
+check('박스만 + 비공개 말풍선은 " · 박스 2개"',
+  sandbox.relayStackTail(boxOnly) === ' · 박스 2개', JSON.stringify(sandbox.relayStackTail(boxOnly)));
+check('재고 있는 상품이 없으면 꼬리표 없음',
+  sandbox.relayStackTail({}) === '', JSON.stringify(sandbox.relayStackTail({})));
 
 console.log('\n결과: ' + (failures ? failures + '개 실패' : '모두 통과'));
 process.exit(failures ? 1 : 0);

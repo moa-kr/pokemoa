@@ -581,6 +581,19 @@ window.PokeMoaMap = (function () {
     return n;
   }
 
+  /* 말풍선 재고 꼬리표 — 일반 낱팩이 있으면 팩 수만 적고, 없으면 박스 수, 둘 다 없으면
+     '수량 비공개'. 같은 매장에 수량 비공개 상품이 섞여 있어도 팩이 있으면 '비공개 N종'은
+     붙이지 않는다(상세 카드·목록에서 종수는 그대로 보인다 — 말풍선은 한눈에 읽히게). */
+  function relayStackTail(s) {
+    var q = s.relayQty || 0;
+    var boxQ = s.relayBoxQty || 0;
+    var hiddenN = s.relayHidden || 0;
+    if (q) return " · " + q + "팩";
+    if (boxQ) return " · 박스 " + boxQ + "개";
+    if (hiddenN) return " · 수량 비공개";
+    return "";
+  }
+
   function pillHtml(s) {
     var b = D.brandMeta[s.brand] || { short: "?", color: "#1b2a4a", ink: "#ffffff" };
     var brandVar = '--brand:' + b.color + ';--brand-ink:' + (b.ink || "#ffffff");
@@ -593,15 +606,9 @@ window.PokeMoaMap = (function () {
           '<i class="pm-dot is-in"></i>' + b.short + "</span>"
         : '<span class="pm-pill is-dot status-' + s.status + compactPolicy + '"></span>';
     } else if (s.status === "in" && s.relay) {
-      /* 실제 조회 확인 — 브랜드 색 + 초록 점. 낱팩 합계만 '개'로 적고,
-         수량 비공개(9999)는 9,999팩이 아니라 '수량 비공개'로 적는다. */
-      var q = s.relayQty || 0;
-      var boxQ = s.relayBoxQty || 0;
-      var hiddenN = s.relayHidden || 0;
-      var tail = q ? " · " + q + "팩" : "";
-      if (!q && !boxQ && hiddenN) tail = " · 수량 비공개";
-      else if (hiddenN) tail += " · 비공개 " + hiddenN + "종";
-      else if (!q && boxQ) tail = " · 박스 " + boxQ + "개";
+      /* 실제 조회 확인 — 브랜드 색 + 초록 점. 낱팩이 있으면 'N팩'만, 없으면 박스 수, 그것도 없으면
+         수량 비공개(9999)를 9,999팩으로 세지 않고 '수량 비공개'로 적는다(relayStackTail). */
+      var tail = relayStackTail(s);
       html = '<span class="pm-pill status-in is-relay' + (s.relayPartial ? " is-partial" : "") + '" style="' + brandVar + '">' +
         '<i class="pm-dot is-in"></i>' +
         "<b>" + b.short + "</b><span>재고 있음" + tail + "</span></span>";
