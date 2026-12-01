@@ -1037,6 +1037,9 @@ function medianOf(list) {
   return arr[Math.floor(arr.length / 2)];
 }
 
+/* 모듈을 읽을 때 한 번 적재한다 — /health·/api/skus 가 첫 호출부터 같은 값을 보여 주도록. */
+loadSkuRegistry();
+
 /** 레지스트리 요약 — /health·응답 meta 용 */
 function skuSummary() {
   loadSkuRegistry();
@@ -1405,7 +1408,10 @@ async function collectEmart24(lat, lng, keyword, diag, ctx) {
     try {
       rows = await emart24StockOne(sku.code, bizNos, diag, sliceTms(stopAt, 6000));
     } catch (err) {
-      failedCodes.add(sku.code);
+      /* 400·404 는 '그 상품을 모른다'는 뜻이라 미조회로 세지 않는다(취급 안 함 = 0).
+         그 밖의 오류(5xx·시간 초과·차단)만 미조회로 남겨 「없음」과 구분한다. */
+      const status = err && err.upstreamStatus;
+      if (status !== 400 && status !== 404) failedCodes.add(sku.code);
       return;
     }
     rowCount += rows.length;
