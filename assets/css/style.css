@@ -2680,23 +2680,6 @@ body.figure-mode .map-brief-toggle { display: none; }
 .store-more[aria-expanded="true"]::after { content: "⌃"; }
 .store-more:hover { border-color: var(--navy); background: #eef3fb; }
 
-.radius-btn.is-disabled,
-.radius-btn:disabled {
-  opacity: 0.42;
-  cursor: not-allowed;
-  text-decoration: line-through;
-}
-.radius-note {
-  font-size: 11px;
-  font-weight: 700;
-  color: #8a6d1f;
-  background: #fff7dd;
-  border: 1px solid #f2e2ab;
-  border-radius: 999px;
-  padding: 3px 9px;
-  white-space: nowrap;
-}
-
 .timeline-now-label {
   margin: 0 0 8px;
   font-size: 11.5px;
@@ -2749,7 +2732,6 @@ body.figure-mode .map-brief-toggle { display: none; }
 .cal-past-toggle:hover { border-color: #cbd5e5; background: #f7f9fc; }
 
 @media (max-width: 679px) {
-  .radius-note { order: 9; }
   .store-more { padding: 10px; font-size: 12px; }
 }
 

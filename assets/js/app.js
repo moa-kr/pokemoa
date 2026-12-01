@@ -1180,18 +1180,9 @@
 
   document.addEventListener("pokemoa:loading", function (e) { renderLoading(e.detail); });
 
-  function syncRadiusUI(allow20, radius) {
-    var r20 = $("#radius20");
-    var note = $("#radiusNote");
-    if (r20) {
-      r20.disabled = !allow20;
-      r20.classList.toggle("is-disabled", !allow20);
-      r20.setAttribute("aria-disabled", allow20 ? "false" : "true");
-      r20.title = allow20
-        ? "넓은 반경으로 주변 매장을 최대 100곳까지 봅니다"
-        : "도심은 5km까지 지원합니다";
-    }
-    if (note) note.hidden = !!allow20;
+  /* 반경 버튼은 1km·3km 둘뿐입니다(2026-12-01 — 쓰지 않는 5km·20km 를 화면에서 걷어냄).
+     지도 상태에서 온 반경을 버튼 상태에 그대로 비춥니다. */
+  function syncRadiusUI(radius) {
     if (typeof radius === "number") {
       filterState.radius = radius;
       $$(".radius-btn").forEach(function (b) {
@@ -1203,7 +1194,7 @@
 
   document.addEventListener("pokemoa:data", function (e) {
     var d = e.detail || {};
-    syncRadiusUI(d.allow20, d.radius);
+    syncRadiusUI(d.radius);
     renderBadge(d.badge);
     if (d.badge && d.badge.text && mapStatusText) {
       mapStatusText.title = d.error ? "마지막 실시간 조회 오류: " + d.error : "";
@@ -1576,7 +1567,7 @@
         }
       } else {
         var r = regionById(target.regionId);
-        name = r ? (r.name + (r.allow20 ? "" : " (도심 5km까지)")) : "";
+        name = r ? r.name : "";
         selectRegion(target.regionId);
       }
       if (name) {
@@ -1744,8 +1735,7 @@
       if (item.kind === "region") {
         var r = item.region;
         li.setAttribute("data-region", r.id);
-        li.innerHTML = "<strong>" + r.name + "</strong><span>" +
-          (r.allow20 ? "20km까지" : "도심 · 5km까지") + "</span>";
+        li.innerHTML = "<strong>" + r.name + "</strong>";
       } else {
         var p = item.place;
         li.setAttribute("data-place", p.name);
@@ -1880,7 +1870,7 @@
      다음에 열 때 기본값(서울 광화문)이 아니라 그 자리에서 바로 조회한다.
      저장이 막힌 브라우저(시크릿 모드·저장소 차단)에서는 조용히 넘어간다. */
   var LAST_KEY = "pokemoa.lastLocation";
-  var LAST_RADII = [1000, 3000, 5000, 20000];
+  var LAST_RADII = [1000, 3000];
   var LAST_MODES = ["region", "gps", "search", "drag"];
 
   function lastMeters(aLat, aLng, bLat, bLng) {
@@ -1892,11 +1882,10 @@
     return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
   }
 
-  /* 반경 — 화면에서 고를 수 있는 1·3·5·20km 만 쓰고, 도심(allow20 false)은 5km까지 */
-  function lastRadiusValue(value, allow20) {
+  /* 반경 — 화면에서 고를 수 있는 1·3km 만 쓰고, 그 밖의 값(예전 5·20km 저장값)은 3km 로 되돌린다. */
+  function lastRadiusValue(value) {
     var n = Number(value);
     if (!isFinite(n) || LAST_RADII.indexOf(n) < 0) n = 3000;
-    if (allow20 === false && n > 5000) n = 5000;
     return n;
   }
 
@@ -1936,7 +1925,7 @@
       mode: mode,
       lat: lat,
       lng: lng,
-      radius: lastRadiusValue(rec.radius, r ? r.allow20 !== false : true),
+      radius: lastRadiusValue(rec.radius),
       province: typeof rec.province === "string" ? rec.province : (r ? r.province : ""),
       regionId: r ? r.id : "",
       label: label,
@@ -2003,7 +1992,7 @@
     if (!rec) return;
     var mstate = window.PokeMoaMap && window.PokeMoaMap.getState ? window.PokeMoaMap.getState() : null;
     var value = typeof radius === "number" ? radius : (mstate && typeof mstate.radius === "number" ? mstate.radius : rec.radius);
-    var next = lastRadiusValue(value, mstate && typeof mstate.allow20 === "boolean" ? mstate.allow20 : true);
+    var next = lastRadiusValue(value);
     if (next === rec.radius) return;
     rec.radius = next;
     lastSave(rec);
@@ -2120,12 +2109,12 @@
     var qr = q.radius ? Number(q.radius) : NaN;
     if (q.region) {
       var r = regionById(q.region);
-      if (r) return { source: "url", mode: "region", regionId: r.id, radius: lastRadiusValue(qr, r.allow20 !== false) };
+      if (r) return { source: "url", mode: "region", regionId: r.id, radius: lastRadiusValue(qr) };
     }
     if (q.lat && q.lng) {
       var qlat = Number(q.lat), qlng = Number(q.lng);
       if (isFinite(qlat) && isFinite(qlng) && qlat >= -90 && qlat <= 90 && qlng >= -180 && qlng <= 180) {
-        return { source: "url", mode: "search", lat: qlat, lng: qlng, radius: lastRadiusValue(qr, true), label: String(q.label || "").slice(0, 60) };
+        return { source: "url", mode: "search", lat: qlat, lng: qlng, radius: lastRadiusValue(qr), label: String(q.label || "").slice(0, 60) };
       }
     }
     /* 📌 고정한 지역이 있으면 마지막 검색 위치보다 먼저 쓴다 */
@@ -2172,7 +2161,7 @@
       }
     }
 
-    filterState.radius = lastRadiusValue(intent.radius, region ? region.allow20 !== false : true);
+    filterState.radius = lastRadiusValue(intent.radius);
     $$(".radius-btn").forEach(function (b) {
       b.classList.toggle("is-active", Number(b.getAttribute("data-radius")) === filterState.radius);
     });

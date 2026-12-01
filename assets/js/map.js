@@ -461,7 +461,7 @@ window.PokeMoaMap = (function () {
       return meters(st.center, { lat: r.lat, lng: r.lng }) < METRO_RADIUS_M;
     });
     st.allow20 = !st.metro;
-    if (!st.allow20 && st.radius > 5000) st.radius = 5000;
+    if (st.radius > 3000) st.radius = 3000;   /* 반경 버튼은 1km·3km 뿐(5·20km 제거) */
     resetStateForNewCenter();
     /* 반경 원이 곧 '검색 중심' 표시 — 새 중심으로 옮겨 어디를 기준으로 찾는지 보이게 한다 */
     if (st.ring) {
@@ -2310,7 +2310,8 @@ window.PokeMoaMap = (function () {
   }
 
   function setRadius(radius) {
-    if (radius > 5000 && !allow20()) radius = 5000;
+    if (!(radius > 0)) radius = 3000;
+    if (radius > 3000) radius = 3000;   /* 반경 버튼은 1km·3km 뿐 */
     var before = st.radius;
     st.radius = radius;
     if (st.ring) st.ring.setRadius(radius);
@@ -2371,7 +2372,7 @@ window.PokeMoaMap = (function () {
     st.origin = "region";
     st.allow20 = r.allow20 !== false;
     st.metro = !st.allow20;
-    if (!st.allow20 && st.radius > 5000) st.radius = 5000;
+    if (st.radius > 3000) st.radius = 3000;   /* 반경 버튼은 1km·3km 뿐(5·20km 제거) */
     st.center = { lat: r.lat, lng: r.lng };
     resetStateForNewCenter();
     if (st.ready) {
@@ -2396,7 +2397,7 @@ window.PokeMoaMap = (function () {
       return meters(st.center, { lat: r.lat, lng: r.lng }) < METRO_RADIUS_M;
     });
     st.allow20 = !st.metro;
-    if (!st.allow20 && st.radius > 5000) st.radius = 5000;
+    if (st.radius > 3000) st.radius = 3000;   /* 반경 버튼은 1km·3km 뿐(5·20km 제거) */
     resetStateForNewCenter();
     if (st.ready) {
       st.loading.tiles = false;
@@ -2450,7 +2451,7 @@ window.PokeMoaMap = (function () {
         return meters(st.center, { lat: r.lat, lng: r.lng }) < METRO_RADIUS_M;
       });
       st.allow20 = !st.metro;
-      if (!st.allow20 && st.radius > 5000) st.radius = 5000;
+      if (st.radius > 3000) st.radius = 3000;   /* 반경 버튼은 1km·3km 뿐(5·20km 제거) */
       st.fetchedRadius = st.radius;
       st.fetchedBand = radiusBand(st.radius);
       st.regionId = "";
@@ -2524,7 +2525,7 @@ window.PokeMoaMap = (function () {
   function applyStart(start) {
     if (!start || typeof start !== "object") return null;
     var radius = Number(start.radius);
-    if (isFinite(radius) && radius >= 500 && radius <= 50000) st.radius = radius;
+    if (isFinite(radius) && radius >= 500 && radius <= 3000) st.radius = radius;
     if (start.mode === "point") {
       var plat = Number(start.lat), plng = Number(start.lng);
       if (!isFinite(plat) || !isFinite(plng) || plat < -90 || plat > 90 || plng < -180 || plng > 180) return null;
@@ -2538,7 +2539,7 @@ window.PokeMoaMap = (function () {
         return meters(st.center, { lat: r.lat, lng: r.lng }) < METRO_RADIUS_M;
       });
       st.allow20 = !st.metro;
-      if (!st.allow20 && st.radius > 5000) st.radius = 5000;
+      if (st.radius > 3000) st.radius = 3000;   /* 반경 버튼은 1km·3km 뿐(5·20km 제거) */
       return { mode: "point", lat: plat, lng: plng, origin: origin };
     }
     var r = findRegion(start.regionId);
@@ -2547,7 +2548,7 @@ window.PokeMoaMap = (function () {
     st.origin = "region";
     st.allow20 = r.allow20 !== false;
     st.metro = !st.allow20;
-    if (!st.allow20 && st.radius > 5000) st.radius = 5000;
+    if (st.radius > 3000) st.radius = 3000;   /* 반경 버튼은 1km·3km 뿐(5·20km 제거) */
     st.center = { lat: r.lat, lng: r.lng };
     return { mode: "region", regionId: r.id };
   }

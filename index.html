@@ -46,7 +46,7 @@
 <meta name="apple-mobile-web-app-title" content="포켓몬카드모아">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/img/icons/apple-touch-icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23101f3c'/%3E%3Crect x='7' y='7' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05'/%3E%3Crect x='17.5' y='7' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05' opacity='.7'/%3E%3Crect x='7' y='17.5' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05' opacity='.7'/%3E%3Crect x='17.5' y='17.5' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/style.css?v=172">
+<link rel="stylesheet" href="assets/css/style.css?v=173">
 <!-- 카카오맵 JavaScript SDK — autoload=false로 불러 두고 map.js가 kakao.maps.load()로 초기화합니다.
      JavaScript 키 도메인에는 https://moa-kr.github.io 만 등록되어 있어, 그 밖의 주소(미등록 프리뷰)에서는
      지도 대신 내장 좌표 스냅샷 안내가 표시됩니다. -->
@@ -625,8 +625,6 @@
         <div class="radius-group" role="group" aria-label="반경 필터">
           <button type="button" class="radius-btn" data-radius="1000">1km</button>
           <button type="button" class="radius-btn is-active" data-radius="3000">3km</button>
-          <button type="button" class="radius-btn" data-radius="5000" data-feature="radius5km">5km</button>
-          <button type="button" class="radius-btn" data-radius="20000" id="radius20" data-feature="radius20km">20km</button>
         </div>
         <!-- v4.80 — 「📌 이 지역 고정」을 반경 필터 바로 옆으로 옮겨 모바일에서 1km|3km·필터 초기화와
              한 줄에 나란히 놓는다(모바일은 order 로 맨 앞). 기능은 app.js pinSync 가 그대로 맡는다. -->
@@ -635,7 +633,6 @@
           <input type="checkbox" id="pinLocation">
           <span><span aria-hidden="true">📌</span> 이 지역 고정</span>
         </label>
-        <span class="radius-note" id="radiusNote" hidden>도심은 5km까지 지원</span>
         <button type="button" class="btn btn-ghost btn-sm toolbar-spacer" id="filterReset" data-copy="mapFilterReset">필터 초기화</button>
         <span class="toolbar-count" id="mapCount">표시 중 <b>0</b>곳</span>
       </div>
@@ -1840,8 +1837,8 @@
 <script src="assets/js/data.js?v=146"></script>
 <script src="assets/js/emart.js?v=141"></script>
 <script src="assets/js/lottemart.js?v=7"></script>
-<script src="assets/js/map.js?v=150"></script>
-<script src="assets/js/app.js?v=164"></script>
+<script src="assets/js/map.js?v=151"></script>
+<script src="assets/js/app.js?v=165"></script>
 <!-- GS25 팜사이즈 원더 피규어 — 안내 팝업·상품 전환·주변 GS25 재고 조회 (data.js 의 figure) -->
 <script src="assets/js/figure.js?v=145"></script>
 <!-- 공식 콜라보 — assets/data/collabs.json 을 읽어 일정·소식 > 공식 콜라보 칸을 그립니다. -->
@@ -1853,7 +1850,7 @@
 <script src="assets/js/week-badge.js?v=2" defer></script>
 <!-- 모아 어드민(moa-kr/moa-admin)이 커밋하는 assets/config/site-config.json 을 화면에 적용합니다.
      공지 바·팝업·탭/섹션 순서와 노출·문구가 이 파일 값으로 바뀝니다. -->
-<script src="assets/js/site-config-loader.js?v=141" defer
+<script src="assets/js/site-config-loader.js?v=142" defer
         data-config="assets/config/site-config.json"
         data-config-api="https://bokjimoa.onrender.com/api/site-config?site=pokemoa"
         data-track-site="pokemoa"

@@ -53,9 +53,10 @@
    기본 링크 이동을 막고 { type: “moa-preview-focus”, target:{ kind, key|id } } 를 부모(어드민)에
    보냅니다. 어드민은 해당 탭을 열고 그 입력칸으로 스크롤·포커스합니다.
    v4.2 — 기능 스위치(features)
-   site-config.json 의 features 값이 false 인 요소를 숨깁니다. 요소는 data-feature="플래그"
-   로 표시해 둡니다(포케모아: 반경 버튼 5km·20km). 지금 고른 반경이 꺼진 반경이면 3km 로
-   되돌리고, 저장소에 남은 꺼진 반경 값도 3km 로 고쳐 둡니다.
+   site-config.json 의 features[플래그] 가 false 인 요소를 숨깁니다. 요소는 data-feature="플래그"
+   로 표시해 둡니다. v4.5(2026-12-01) 부터 포케모아의 반경 버튼은 1km·3km 둘뿐이라
+   features.radius5km·radius20km 키가 내려와도 더 숨길 버튼이 없습니다(무시·오류 없음).
+   예전에 저장된 5km·20km 반경은 3km 로 되돌리고, 저장소에 남은 값도 3km 로 고쳐 둡니다.
    v4.1 — 방문 통계 수집기
    화면을 떠날 때(탭 전환·숨김·페이지 이탈) 이전 화면의 체류 초·경로·탭과 유입 도메인·
    기기·OS 를 복지모아 서버(/api/analytics/collect)로 보냅니다. IP·쿠키·이메일 같은
@@ -66,7 +67,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "4.4";
+  const VERSION = "4.5";
   const STYLE_ID = "moa-site-config-style";
   const DISMISS_PREFIX = "moa:popup:";
   const TAB_SELECTOR = "[data-tab],[data-nav]";
@@ -586,11 +587,11 @@
 
   /* ───────────── 기능 스위치(features) ─────────────
      features[플래그] 가 false 면 data-feature="플래그" 요소를 숨긴다. 값이 없으면 켜짐(true). */
-  const RADIUS_FEATURES = [
-    { flag: "radius5km", radius: 5000 },
-    { flag: "radius20km", radius: 20000 }
-  ];
   const RADIUS_FALLBACK = 3000;
+  /* 2026-12-01 — 포케모아 반경 버튼은 1km·3km 만 씁니다(쓰지 않는 5km·20km 를 화면에서 삭제).
+     그래서 features.radius5km·radius20km 키가 설정에 남아 있어도 더 보이거나 숨을 버튼이 없고,
+     예전 방문의 저장소·공유 링크에 남은 5km·20km 반경만 3km 로 되돌린다. */
+  const RETIRED_RADII = [5000, 20000];
 
   function featureOn(cfg, flag) {
     const features = cfg && cfg.features && typeof cfg.features === "object" ? cfg.features : null;
@@ -629,8 +630,9 @@
     });
   }
 
-  /* 꺼진 반경이 선택돼 있으면 3km 로 되돌린다.
-     사이트 핸들러(버튼 클릭)를 먼저 쓰고, 반응하지 않으면 지도·표시를 직접 맞춘다. */
+  /* 반경이 더 이상 쓰지 않는 값(5km·20km)이면 3km 로 되돌린다.
+     사이트 핸들러(버튼 클릭)를 먼저 쓰고, 반응하지 않으면 지도·표시를 직접 맞춘다.
+     화면에 3km 버튼이 없더라도(다른 화면) 지도·저장소는 직접 맞춘다. */
   function fallbackRadius(offRadii) {
     const radius = currentRadius();
     if (radius == null || !offRadii.some((r) => radius >= r)) return;
@@ -648,7 +650,7 @@
     forgetStoredRadius(offRadii);
   }
 
-  /* 예전 화면·직접 저장한 반경 값이 꺼진 반경이면 3km 로 고친다(km·m 표기 모두). */
+  /* 예전 화면·직접 저장한 반경 값이 5km·20km 면 3km 로 고친다(km·m 표기 모두). */
   function forgetStoredRadius(offRadii) {
     try {
       const keys = [];
@@ -673,17 +675,9 @@
       const flag = el.getAttribute("data-feature");
       if (flag) setFeatureElement(el, featureOn(cfg, flag));
     });
-    const offRadii = RADIUS_FEATURES.filter((item) => !featureOn(cfg, item.flag)).map((item) => item.radius);
-    // 20km 버튼이 꺼지면 ‘도심은 5km까지 지원’ 안내도 의미가 없어 함께 숨긴다.
-    // (사이트의 syncRadiusUI 가 hidden 을 다시 풀어도 숨겨지도록 class 로도 표시한다.)
-    const note = document.getElementById("radiusNote");
-    if (note) {
-      const hideNote = offRadii.indexOf(20000) >= 0;
-      note.classList.toggle(HIDDEN_CLASS, hideNote);
-      if (hideNote) note.hidden = true;
-    }
-    if (!offRadii.length) return;
-    fallbackRadius(offRadii);
+    // 5km·20km 반경은 화면에서 걷어냈습니다 — 설정 키가 와도 쓸 버튼이 없고,
+    // 예전 저장값·공유 링크(?r=20000)가 남아 있으면 3km 로 되돌립니다.
+    fallbackRadius(RETIRED_RADII);
   }
 
   function apply(cfg, options) {
