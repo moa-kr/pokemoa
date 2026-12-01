@@ -13,6 +13,38 @@
     if (typeof window.gtag === "function") window.gtag("event", name, params || {});
   }
 
+  /* ------------------------------------------------- 구매처 로고 (v4.79)
+     외부 이미지·핫링크 없이 인라인 SVG 로 그립니다(깨질 일 없고 다크·라이트·폰 폭 모두 같습니다).
+     배지 배경은 브랜드 컬러(--logo / --brand), 글자는 --logo-ink / --brand-ink 를 따릅니다.
+     글자만으로 된 표식(G·S·L 등)은 SVG text 로 그려 시스템 폰트가 달라도 모양이 유지됩니다. */
+  function logoLetter(ch, size) {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><text x="12" y="12.8" ' +
+      'text-anchor="middle" font-size="' + (size || 15) + '" fill="currentColor">' + ch + "</text></svg>";
+  }
+  var STORE_LOGOS = {
+    pokemonstore: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.4" fill="#fff"/><path d="M2.6 12a9.4 9.4 0 0 1 18.8 0z" fill="#ee1515"/><rect x="2.6" y="11.1" width="18.8" height="1.9" fill="#1b2b4b"/><circle cx="12" cy="12" r="3.3" fill="#fff" stroke="#1b2b4b" stroke-width="1.8"/><circle cx="12" cy="12" r="1.1" fill="#1b2b4b"/></svg>',
+    naver: logoLetter("N"),
+    gmarket: logoLetter("G"),
+    ssg: logoLetter("S"),
+    tcgbox: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9.8" y="7.6" width="10.4" height="13.8" rx="2" fill="currentColor" opacity=".45"/><rect x="4" y="3.8" width="10.4" height="14.2" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>',
+    lotteon: logoLetter("L"),
+    toysrus: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.4l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9L3.5 9.6l5.9-.8z" fill="currentColor"/></svg>',
+    cvs: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="8.6" cy="8.6" r="3.5" fill="#00a0e9"/><circle cx="15.4" cy="8.6" r="3.5" fill="#652d90"/><circle cx="8.6" cy="15.4" r="3.5" fill="#008061"/><circle cx="15.4" cy="15.4" r="3.5" fill="#ea002c"/></svg>'
+  };
+  function storeLogoHtml(id, fallback) {
+    return STORE_LOGOS[id] || escapeHtml(fallback == null ? "" : String(fallback));
+  }
+  /* 마크업에 미리 둔 글자 배지를 SVG 로 바꿔 끼웁니다(JS 가 없으면 글자 배지로 남습니다). */
+  function paintStoreLogos(root) {
+    $$("[data-logo]", root || document).forEach(function (el) {
+      if (el.getAttribute("data-logo-done") === "1") return;
+      var svg = STORE_LOGOS[el.getAttribute("data-logo")];
+      if (!svg) return;
+      el.innerHTML = svg;
+      el.setAttribute("data-logo-done", "1");
+    });
+  }
+
   /* ------------------------------------------------------------ 공통 UI */
   var toastEl = $("#toast");
   var toastTimer = null;
@@ -3268,7 +3300,7 @@
         : '<span class="store-sub">' + escapeHtml(st.sub || "검색 바로가기") + "</span>";
       return '<a class="store-shortcut" href="' + st.url + '" target="_blank" rel="noopener" data-store="' + st.id + '"' +
         ' aria-label="' + escapeHtml((st.label && st.label.indexOf(st.short || "") === 0 ? st.label : (st.short || "") + " · " + (st.label || "")) + " (새 창)") + '">' +
-        '<span class="store-badge" style="--brand:' + (st.brand || "#e9eef7") + ';--brand-ink:' + (st.brandInk || "#10203c") + '">' + escapeHtml(st.initial || "") + "</span>" +
+        '<span class="store-badge" style="--brand:' + (st.brand || "#e9eef7") + ';--brand-ink:' + (st.brandInk || "#10203c") + '">' + storeLogoHtml(st.id, st.initial) + "</span>" +
         '<span class="store-shortcut-body"><strong class="store-shortcut-name">' + escapeHtml(st.short || "") + "</strong>" + line + "</span>" +
         '<span class="store-go" aria-hidden="true">↗</span>' +
         "</a>";
@@ -3319,6 +3351,9 @@
   var trendStats = $("#trendStats");
   var kreamLiveLink = $("#kreamLiveLink");
   var issueList = $("#issueList");
+  var issuePastList = $("#issuePastList");
+  var issuePastToggle = $("#issuePastToggle");
+  var issueEmpty = $("#issueEmpty");
   var releaseGrid = $("#releaseGrid");
 
   var popForm = $("#popForm");
@@ -3508,23 +3543,97 @@
   }
 
   /* ------------------------------------------------------- 카드 이슈 */
+  /* v4.79 — 지난 소식은 접어 둡니다(2026-12-01 사용자 요청 「지나간 소식은 숨김 처리 해줘」).
+     「지난 소식」 = ① 꼬리표가 「마감」인 소식, ② 소식 날짜(date, 보도·공지 기준일)가 오늘(KST)보다 앞선 소식.
+     진행 중·예정 소식만 위 목록에 남기고, 지난 소식은 아래 접힌 목록(#issuePastList)에 모아
+     「지난 소식 보기 (N건)」 버튼으로만 펼칩니다. 지난 소식이 하나도 없으면 버튼 자체를 감춥니다. */
+  function issueCardHtml(it) {
+    var links = (it.links || []).map(function (l) {
+      return '<a href="' + l.url + '" target="_blank" rel="noopener" data-issue-out="' + escapeHtml(it.tag) + '">' + escapeHtml(l.label) + ' ↗</a>';
+    }).join("");
+    return '<li class="issue-item is-' + (it.kind || "etc") + '">' +
+      '<div class="issue-side"><span class="issue-date">' + escapeHtml(it.date) + '</span>' +
+        '<span class="issue-tag">' + escapeHtml(it.tag) + '</span></div>' +
+      '<div class="issue-body"><h3>' + escapeHtml(it.title) + '</h3>' +
+        '<p>' + escapeHtml(it.body) + '</p>' +
+        '<div class="issue-links">' + links + '</div></div>' +
+    '</li>';
+  }
+
+  /* 소식이 지났는지 — 오늘(KST) 날짜와 견줍니다. 날짜가 없는 소식은 지난 것으로 보지 않습니다. */
+  function isPastIssue(it, todayKey) {
+    if (!it) return false;
+    if (String(it.tag || "").trim() === "마감") return true;
+    var date = String(it.date || "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+    return date < todayKey;
+  }
+
   function renderIssues() {
     if (!issueList) return;
     var items = D.cardIssues || [];
-    issueList.innerHTML = items.map(function (it) {
-      var links = (it.links || []).map(function (l) {
-        return '<a href="' + l.url + '" target="_blank" rel="noopener" data-issue-out="' + escapeHtml(it.tag) + '">' + escapeHtml(l.label) + ' ↗</a>';
-      }).join("");
-      return '<li class="issue-item is-' + (it.kind || "etc") + '">' +
-        '<div class="issue-side"><span class="issue-date">' + escapeHtml(it.date) + '</span>' +
-          '<span class="issue-tag">' + escapeHtml(it.tag) + '</span></div>' +
-        '<div class="issue-body"><h3>' + escapeHtml(it.title) + '</h3>' +
-          '<p>' + escapeHtml(it.body) + '</p>' +
-          '<div class="issue-links">' + links + '</div></div>' +
-      '</li>';
-    }).join("");
+    var todayKey = fmtYmd(kstNow());
+    var live = [];
+    var past = [];
+    items.forEach(function (it) { (isPastIssue(it, todayKey) ? past : live).push(it); });
+
+    issueList.innerHTML = live.map(issueCardHtml).join("");
+    if (issuePastList) issuePastList.innerHTML = past.map(issueCardHtml).join("");
+
+    /* 접힌 목록 · 안내문 · 버튼 상태 */
+    if (issuePastList) {
+      var opened = !issuePastList.hasAttribute("hidden");
+      issuePastList.hidden = !opened || !past.length;
+    }
+    if (issueEmpty) {
+      var showEmpty = live.length === 0 && past.length > 0;
+      issueEmpty.hidden = !showEmpty;
+      if (showEmpty) {
+        /* 가장 최근 소식 날짜를 함께 알려 주어, 목록이 빈 이유가 「안 뜼」이 아니라 「다 지남」임을 보이게 합니다. */
+        var newest = past.reduce(function (acc, it) {
+          var d = String(it.date || "").slice(0, 10);
+          return d > acc ? d : acc;
+        }, "");
+        var when = /^\d{4}-\d{2}-\d{2}$/.test(newest)
+          ? Number(newest.slice(5, 7)) + "월 " + Number(newest.slice(8, 10)) + "일"
+          : "";
+        issueEmpty.textContent = "지금은 진행 중인 소식이 없습니다. " +
+          (when ? "가장 최근 소식은 " + when + " · " : "") +
+          "지난 소식 " + past.length + "건은 아래 「지난 소식 보기」에서 확인할 수 있습니다.";
+      }
+    }
+    if (issuePastToggle) {
+      issuePastToggle.hidden = past.length === 0;
+      var expanded = !!(issuePastList && !issuePastList.hasAttribute("hidden"));
+      issuePastToggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+      issuePastToggle.textContent = issuePastLabel(expanded, past.length);
+    }
+
     $$("[data-issue-out]", issueList).forEach(function (a) {
       a.addEventListener("click", function () { trackEvent("issue_outbound", { tag: a.getAttribute("data-issue-out") }); });
+    });
+    if (issuePastList) {
+      $$("[data-issue-out]", issuePastList).forEach(function (a) {
+        a.addEventListener("click", function () { trackEvent("issue_outbound", { tag: a.getAttribute("data-issue-out") }); });
+      });
+    }
+  }
+
+  /* 접힌 지난 소식 버튼의 문구·상태 — 처음 그릴 때와 눌렸을 때 같은 규칙을 씁니다. */
+  function issuePastLabel(expanded, count) {
+    return (expanded ? "지난 소식 접기" : "지난 소식 보기") + (count ? " (" + count + "건)" : "");
+  }
+
+  /* 지난 소식 보기/접기 — 지난 목록은 처음부터 접힌 채로 시작합니다(들어올 때마다 펼침을 기억하지 않음). */
+  if (issuePastToggle && issuePastList) {
+    issuePastToggle.addEventListener("click", function () {
+      var open = issuePastList.hasAttribute("hidden");
+      if (open) issuePastList.removeAttribute("hidden");
+      else issuePastList.setAttribute("hidden", "");
+      var count = issuePastList.children.length;
+      issuePastToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      issuePastToggle.textContent = issuePastLabel(open, count);
+      trackEvent("issue_past_toggle", { open: open, count: count });
     });
   }
 
@@ -4333,6 +4442,7 @@
   runCalc();
   renderBoxPicker();
   renderBoxBoard();
+  paintStoreLogos();          /* v4.79 — 마크업에 둔 구매처 로고 배지를 SVG 로 교체 */
   renderIssues();
   renderReleases();
   initPop();
@@ -4370,6 +4480,230 @@
     var h = tabOfHash((location.hash || "").replace("#", ""));
     if (h && h !== currentTab) showTab(h, { keepScroll: true });
   });
+
+  /* ================================================= 탭 안 빠른 이동 메뉴 (v4.79)
+     「정가 구매처」·「도감·시세」 탭 위에 붙박이로 서는 칩 바(.quick-nav).
+       ① 칩을 누르면 그 섹션으로 부드럽게 이동한다 — 스티키 헤더 + 칩 바 높이만큼 위를 비운다.
+       ② 스크롤하면 지금 보고 있는 섹션의 칩이 켜지고, 켜진 칩은 가로 스크롤 안에서 가운데로 온다.
+       ③ 어드민에서 섹션을 꺼 두었거나 마크업에서 사라진 섹션의 칩은 감춘다.
+       ④ 섹션 순서는 어드민 설정(site-config-loader)이 바꿀 수 있으므로 칩도 화면의 실제 순서를 따른다.
+       ⑤ 헤더 높이(공지 배너가 붙으면 커짐)를 재서 --moa-header-h 에 넣어, 칩 바가 헤더 바로
+          아래에 붙게 한다. 섹션의 scroll-margin-top 도 같은 값으로 맞춰 제목이 가리지 않게 한다. */
+  (function quickNavInit() {
+    var navs = $$(".quick-nav");
+    if (!navs.length) return;
+    var header = $(".site-header");
+    var reduceMotion = false;
+    try { reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
+    var groups = [];
+    var spyRaf = null;
+    var lockedUntil = 0;
+
+    function headerHeight() {
+      var h = header && header.getBoundingClientRect ? Math.round(header.getBoundingClientRect().height) : 0;
+      return h > 0 ? h : 64;
+    }
+    function navHeight(g) {
+      var h = g.nav && g.nav.getBoundingClientRect ? Math.round(g.nav.getBoundingClientRect().height) : 0;
+      return h > 0 ? h : 46;
+    }
+    /* 어드민이 끈 섹션(로더가 붙이는 class)과 마크업에서 빠진 섹션은 칩도 감춥니다. */
+    function isOff(el) {
+      if (!el) return true;
+      if (el.hidden || el.classList.contains("moa-hidden-by-config")) return true;
+      var cs = null;
+      try { cs = window.getComputedStyle ? window.getComputedStyle(el) : null; } catch (e) { cs = null; }
+      return !!(cs && cs.display === "none");
+    }
+    function visibleItems(g) {
+      return g.items.filter(function (it) {
+        return it.target && !it.chip.hidden && !isOff(it.target);
+      });
+    }
+    function syncHeaderVar() {
+      document.documentElement.style.setProperty("--moa-header-h", headerHeight() + "px");
+    }
+    /* 섹션 제목이 헤더·칩 바에 가리지 않게 스크롤 여백을 맞춥니다(앵커로 들어올 때도 동일). */
+    function applyOffsets() {
+      groups.forEach(function (g) {
+        var top = headerHeight() + navHeight(g) + 12;
+        g.items.forEach(function (it) {
+          if (!it.target || !it.target.style) return;
+          it.target.style.scrollMarginTop = top + "px";
+        });
+      });
+    }
+    function setActive(g, chip) {
+      if (g.active === chip) return;
+      g.active = chip;
+      g.items.forEach(function (it) {
+        var on = it.chip === chip;
+        it.chip.classList.toggle("is-active", on);
+        if (on) it.chip.setAttribute("aria-current", "true");
+        else it.chip.removeAttribute("aria-current");
+      });
+      /* 켜진 칩이 가로 스크롤 밖에 있으면 가운데로 — 세로 스크롤은 건드리지 않습니다. */
+      if (chip && g.list && g.list.clientWidth) {
+        var left = chip.offsetLeft - (g.list.clientWidth - chip.offsetWidth) / 2;
+        left = Math.max(0, Math.round(left));
+        if (g.list.scrollTo) {
+          try { g.list.scrollTo({ left: left, behavior: reduceMotion ? "auto" : "smooth" }); } catch (e) { g.list.scrollLeft = left; }
+        } else {
+          g.list.scrollLeft = left;
+        }
+      }
+    }
+    function jumpTo(g, it) {
+      setActive(g, it.chip);
+      lockedUntil = Date.now() + 900;   /* 부드러운 이동 중에는 스크롤 감지를 잠시 쉽니다 */
+      applyOffsets();
+      try {
+        it.target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      } catch (e) {
+        try { it.target.scrollIntoView(); } catch (e2) {}
+      }
+      trackEvent("quick_nav", { panel: g.panel && g.panel.id ? g.panel.id.replace("panel-", "") : "", target: it.id });
+    }
+    /* 칩 순서를 화면의 실제 섹션 순서에 맞춥니다(어드민이 섹션 순서를 바꿔도 메뉴가 따라감). */
+    function sortChips(g) {
+      if (!g.list) return;
+      g.items
+        .filter(function (it) { return it.target; })
+        .slice()
+        .sort(function (a, b) {
+          var pos = a.target.compareDocumentPosition(b.target);
+          if (pos & 4) return -1;   /* b 가 a 뒤 → a 먼저 */
+          if (pos & 2) return 1;
+          return 0;
+        })
+        .forEach(function (it) { try { g.list.appendChild(it.chip); } catch (e) {} });
+    }
+    function syncChips(g) {
+      g.items.forEach(function (it) {
+        it.chip.hidden = !it.target || isOff(it.target);
+      });
+    }
+    function updateSpy() {
+      if (Date.now() < lockedUntil) return;
+      var headTop = headerHeight();
+      groups.forEach(function (g) {
+        if (!g.panel || g.panel.hidden) return;
+        var line = headTop + navHeight(g) + 16;
+        var best = null;
+        visibleItems(g).forEach(function (it) {
+          var r = it.target.getBoundingClientRect ? it.target.getBoundingClientRect() : null;
+          /* 이동 직후에는 섹션 윗면이 선보다 조금 아래(스크롤 여백·서브픽셀)에 서므로 24px 여유를 둔다. */
+          if (r && r.top - line <= 24) best = it;
+        });
+        setActive(g, best ? best.chip : null);
+      });
+    }
+    function onScroll() {
+      if (spyRaf) return;
+      spyRaf = (window.requestAnimationFrame || function (fn) { return setTimeout(fn, 32); })(function () {
+        spyRaf = null;
+        updateSpy();
+      });
+    }
+    function refresh() {
+      syncHeaderVar();
+      groups.forEach(function (g) { syncChips(g); sortChips(g); });
+      applyOffsets();
+      updateSpy();
+    }
+
+    groups = navs.map(function (nav) {
+      var g = { nav: nav, panel: nav.parentNode, list: $(".quick-nav-list", nav), items: [], active: null };
+      g.items = $$(".quick-nav-chip", nav).map(function (chip) {
+        var id = chip.getAttribute("data-quick-target");
+        return { chip: chip, id: id, target: id ? document.getElementById(id) : null };
+      });
+      g.items.forEach(function (it) {
+        if (!it.target) { it.chip.hidden = true; return; }
+        it.chip.addEventListener("click", function () { jumpTo(g, it); });
+      });
+      return g;
+    });
+
+    refresh();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", refresh);
+    /* 어드민 설정이 도착하면 섹션 순서·노출이 바뀌므로 칩도 다시 맞춥니다. */
+    document.addEventListener("moa:site-config-applied", refresh);
+    document.addEventListener("moa:preview-applied", refresh);
+    /* 탭을 바꾸면 새 패널 기준으로 다시 감지합니다(탭 클릭 처리 뒤에 돌도록 한 박자 뒤). */
+    $$(".nav-btn").forEach(function (b) {
+      b.addEventListener("click", function () { setTimeout(updateSpy, 120); });
+    });
+    /* 공지 배너·팝업처럼 헤더 높이를 바꾸는 변화도 따라갑니다. */
+    if (window.ResizeObserver && header) {
+      try { new ResizeObserver(refresh).observe(header); } catch (e) {}
+    }
+  })();
+
+  /* ---------------------------------------------- 긴 설명글 2줄 접기 (v4.79)
+     「정가 구매처」 탭 머리글·구역 설명(data-lead-clamp)이 모바일에서 3줄 이상이 되면 2줄로 접고
+     「더 보기」로 펼칩니다. 문구는 어드민이 바꿀 수 있어(data-copy) 길이를 미리 알 수 없으므로,
+     실제로 그려 본 뒤 그 줄 수를 넘칠 때만 버튼을 보입니다(짧은 문구에는 버튼이 안 생김). */
+  (function leadClampInit() {
+    var targets = $$("[data-lead-clamp]");
+    if (!targets.length) return;
+    var raf = null;
+    function limitOf(el) {
+      var n = parseInt(el.getAttribute("data-lead-clamp"), 10);
+      return n > 0 ? n : 2;
+    }
+    function buttonFor(el) {
+      var next = el.nextElementSibling;
+      if (next && next.classList && next.classList.contains("lead-more")) return next;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "lead-more";
+      btn.textContent = "더 보기";
+      btn.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+      el.parentNode.insertBefore(btn, el.nextSibling);
+      btn.addEventListener("click", function () {
+        var open = el.classList.toggle("is-open");
+        btn.textContent = open ? "접기" : "더 보기";
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        trackEvent("lead_more", { key: el.getAttribute("data-copy") || el.getAttribute("data-copy-html") || "", open: open });
+      });
+      return btn;
+    }
+    function apply() {
+      targets.forEach(function (el) {
+        var btn = buttonFor(el);
+        el.style.setProperty("-webkit-line-clamp", String(limitOf(el)));
+        var lim = limitOf(el);
+        var open = el.classList.contains("is-open");
+        /* 잠금을 풀었을 때 높이를 재어 정말 넘치는지 확인하고, 넘칠 때만 다시 잠근다. */
+        el.classList.remove("is-clamped");
+        var cs = null;
+        try { cs = window.getComputedStyle ? window.getComputedStyle(el) : null; } catch (e) { cs = null; }
+        var full = el.scrollHeight;
+        var lh = cs ? parseFloat(cs.lineHeight) : NaN;
+        if (!(lh > 0)) lh = cs ? parseFloat(cs.fontSize) * 1.6 || 22 : 22;
+        var over = full - lh * lim > 2;
+        if (over) el.classList.add("is-clamped");
+        btn.hidden = !(over || open);
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        if (!over && open) {
+          el.classList.remove("is-open");
+          btn.textContent = "더 보기";
+          btn.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+    function schedule() {
+      if (raf) return;
+      raf = (window.requestAnimationFrame || function (fn) { return setTimeout(fn, 40); })(function () { raf = null; apply(); });
+    }
+    apply();
+    window.addEventListener("resize", schedule);
+    document.addEventListener("moa:site-config-applied", schedule);
+    document.addEventListener("moa:preview-applied", schedule);
+  })();
 
   /* 검사용 통로 — ?qa=… 로 열었을 때만 진행률 엔진을 노출한다(화면 동작에는 영향 없음).
      work/qa 의 jsdom 회귀 검사가 실제 이벤트 순서(탐색 → 재고 → 자동 새로고침)를

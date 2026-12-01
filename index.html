@@ -46,7 +46,7 @@
 <meta name="apple-mobile-web-app-title" content="포켓몬카드모아">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/img/icons/apple-touch-icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23101f3c'/%3E%3Crect x='7' y='7' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05'/%3E%3Crect x='17.5' y='7' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05' opacity='.7'/%3E%3Crect x='7' y='17.5' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05' opacity='.7'/%3E%3Crect x='17.5' y='17.5' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/style.css?v=170">
+<link rel="stylesheet" href="assets/css/style.css?v=171">
 <!-- 카카오맵 JavaScript SDK — autoload=false로 불러 두고 map.js가 kakao.maps.load()로 초기화합니다.
      JavaScript 키 도메인에는 https://moa-kr.github.io 만 등록되어 있어, 그 밖의 주소(미등록 프리뷰)에서는
      지도 대신 내장 좌표 스냅샷 안내가 표시됩니다. -->
@@ -189,7 +189,7 @@
         <div>
           <span class="hero-tag" data-copy-html="heroTag"><b>30th</b> 2026 MEGA 확장팩 · 30주년 기념</span>
           <h1 id="home-title" data-copy-html="heroTitle">30th CELEBRATION,<br><em>정가</em>로 만나는 방법</h1>
-          <p class="hero-sub" data-copy="heroDescription">포켓몬 카드 정가 구매처와 추첨 일정, 입고 기록, 편의점 4사 재고와 취급 카드까지 한 화면에 모았습니다. 리셀가에 흔들리지 않도록 기준 가격부터 확인하세요.</p>
+          <p class="hero-sub" data-copy="heroDescription" data-lead-clamp="2">정가·입고 기록·편의점 재고·취급 카드까지 한 화면에. 리셀가보다 기준 가격부터 확인하세요.</p>
 
           <div class="price-row">
             <div class="price-box"><span data-copy="heroPrice1Label">1팩 (카드 6장)</span><strong>3,500원</strong></div>
@@ -206,6 +206,22 @@
     </div>
 
   </div>
+
+  <!-- ---------------------------------------------- 탭 안 빠른 이동 (v4.79)
+       긴 「정가 구매처」 탭 위에 붙는 칩 바입니다. 누르면 그 섹션으로 부드럽게 이동하고,
+       스크롤하면 지금 보고 있는 섹션의 칩이 켜집니다(app.js quickNavInit).
+       칩은 data-quick-target 으로 섹션 id 를 가리키며, 순서·표시는 화면에 맞춰 다시 정렬됩니다. -->
+  <nav class="quick-nav" id="homeQuickNav" aria-label="정가 구매처 탭 빠른 이동">
+    <div class="wrap quick-nav-inner">
+      <span class="quick-nav-label">바로가기</span>
+      <div class="quick-nav-list" role="group" aria-label="정가 구매처 항목">
+        <button type="button" class="quick-nav-chip" data-quick-target="figurePromo"><span class="qn-ico" aria-hidden="true">🎁</span>GS25 피규어</button>
+        <button type="button" class="quick-nav-chip" data-quick-target="channels"><span class="qn-ico" aria-hidden="true">🛒</span>30th 정가 채널</button>
+        <button type="button" class="quick-nav-chip" data-quick-target="boxStores"><span class="qn-ico" aria-hidden="true">📦</span>다른 박스 정가</button>
+        <button type="button" class="quick-nav-chip" data-quick-target="offlineStores"><span class="qn-ico" aria-hidden="true">🏬</span>오프라인·자판기</button>
+      </div>
+    </div>
+  </nav>
 
   <!-- ---------------------------------------------- GS25 팜사이즈 원더 피규어 -->
   <div class="wrap" data-section="figure">
@@ -238,7 +254,7 @@
         <div>
           <span class="eyebrow" data-copy="pricingEyebrow">정가 구매처 현황</span>
           <h2 id="channels-title" data-section-title>70,000원에 살 수 있는 곳, 채널별 조건까지</h2>
-          <p data-copy-html="pricingDesc">정가는 모든 채널이 같지만 배송비·판매 단위·추첨 여부가 다릅니다. 결제 전에 총액과 팩당 단가를 확인하세요. 가격은 확인 시점 기준입니다.</p>
+          <p data-copy-html="pricingDesc" data-lead-clamp="2">정가는 같아도 배송비·판매 단위가 다릅니다. 결제 전 총액과 팩당 단가만 확인하세요.</p>
         </div>
         <a class="head-link" href="#boxStores" data-copy="pricingLink">다른 박스 정가 구매처 →</a>
       </div>
@@ -250,12 +266,11 @@
             <span class="channel-kind official">공식 스토어</span>
             <span class="channel-badge">추첨 판매</span>
           </div>
-          <h3 class="channel-name">포켓몬스토어 온라인</h3>
+          <h3 class="channel-name"><span class="ch-logo" data-logo="pokemonstore" style="--logo:#ffcb05;--logo-ink:#3a2c00" aria-hidden="true"><b>P</b></span><span class="ch-name-text">포켓몬스토어 온라인</span></h3>
           <div class="channel-price"><strong>70,000원</strong><span>무료배송 · 1박스(20팩) 단위만</span></div>
           <ul class="channel-features">
-            <li>1인 1계정 1회 응모 · 응모 순서는 결과와 무관</li>
-            <li>쿠폰·적립금 사용 불가, 월별 뱃지 이벤트 제외</li>
-            <li>당첨 후 기한 내 결제하지 않으면 당첨 무효</li>
+            <li>1인 1계정 1회 응모 · 순서는 결과와 무관</li>
+            <li>당첨 후 기한 내 결제하지 않으면 무효</li>
           </ul>
           <div class="channel-links">
             <a href="https://www.pokemonstore.co.kr/pages/pokemoncardgame30th/product/m6a/index.html" target="_blank" rel="noopener">30th CELEBRATION 상품 페이지</a>
@@ -268,12 +283,11 @@
             <span class="channel-kind online">온라인몰</span>
             <span class="channel-badge">정가 + 배송비</span>
           </div>
-          <h3 class="channel-name">SSG 공식인증샵</h3>
+          <h3 class="channel-name"><span class="ch-logo" data-logo="ssg" style="--logo:#1f2430;--logo-ink:#ffffff" aria-hidden="true"><b>S</b></span><span class="ch-name-text">SSG 공식인증샵</span></h3>
           <div class="channel-price"><strong>70,000원</strong><span>배송비 3,000원 별도 (제주·도서산간 +3,000원)</span></div>
           <ul class="channel-features">
-            <li>판매자: 포켓몬카드게임공식인증샵(게임피아)</li>
-            <li>CJ대한통운 택배 · 리뷰 평점 5.0</li>
-            <li>박스 1개 기준 총 결제액 73,000원</li>
+            <li>판매자 게임피아 · 박스 총 73,000원</li>
+            <li>제주·도서산간 배송비 +3,000원</li>
           </ul>
           <div class="channel-links">
             <a href="https://www.ssg.com/item/itemView.ssg?itemId=1000881834004" target="_blank" rel="noopener">SSG 상품 페이지 (30th 1박스)</a>
@@ -285,12 +299,11 @@
             <span class="channel-kind online">온라인몰</span>
             <span class="channel-badge">정가 + 배송비</span>
           </div>
-          <h3 class="channel-name">G마켓 공식인증샵</h3>
+          <h3 class="channel-name"><span class="ch-logo" data-logo="gmarket" style="--logo:#0f6ef2;--logo-ink:#ffffff" aria-hidden="true"><b>G</b></span><span class="ch-name-text">G마켓 공식인증샵</span></h3>
           <div class="channel-price"><strong>70,000원</strong><span>배송비 3,000원 · 낱팩 옵션 상품 별도</span></div>
           <ul class="channel-features">
-            <li>판매자: 게임피아(주) · 포켓몬 카드 공식 인증샵</li>
-            <li>1팩·2팩·3팩·5팩·10팩·15팩 등 옵션 상품 운영</li>
-            <li>상담 평일 10:00~17:00 (토·일·공휴일 휴무)</li>
+            <li>낱팩 1·2·3·5·10·15팩 옵션</li>
+            <li>상담 평일 10:00~17:00</li>
           </ul>
           <div class="channel-links">
             <a href="https://item.gmarket.co.kr/Item?goodscode=4856436280" target="_blank" rel="noopener">G마켓 상품 페이지 (30th 1박스)</a>
@@ -302,12 +315,11 @@
             <span class="channel-kind">전문 카드샵</span>
             <span class="channel-badge">정가 · 품절 잦음</span>
           </div>
-          <h3 class="channel-name">티씨지박스 (TCGBOX)</h3>
+          <h3 class="channel-name"><span class="ch-logo" data-logo="tcgbox" style="--logo:#7c4dff;--logo-ink:#ffffff" aria-hidden="true"><b>T</b></span><span class="ch-name-text">티씨지박스 (TCGBOX)</span></h3>
           <div class="channel-price"><strong>70,000원</strong><span>정가 판매 · 재고 변동 빠름</span></div>
           <ul class="channel-features">
-            <li>온라인 전문 카드샵 · 싱글카드 16,000장 이상 보유</li>
-            <li>인기 세트는 예약 오픈 직후 마감되는 편</li>
-            <li>상담 070-8262-0805 · 평일 10:00~17:00</li>
+            <li>정가 판매 · 인기 세트는 금방 마감</li>
+            <li>상담 070-8262-0805</li>
           </ul>
           <div class="channel-links">
             <a href="https://tcgbox.co.kr/product/mega-%ED%99%95%EC%9E%A5%ED%8C%A9-30th-celebration-1box/22970/" target="_blank" rel="noopener">티씨지박스 상품 페이지 (30th 1BOX)</a>
@@ -319,12 +331,11 @@
             <span class="channel-kind">오프라인</span>
             <span class="channel-badge">정가 채널</span>
           </div>
-          <h3 class="channel-name">토이저러스 · 롯데마트</h3>
+          <h3 class="channel-name"><span class="ch-logo" data-logo="toysrus" style="--logo:#c8102e;--logo-ink:#ffffff" aria-hidden="true"><b>T</b></span><span class="ch-name-text">토이저러스 · 롯데마트</span></h3>
           <div class="channel-price"><strong>70,000원</strong><span>매장 표기 정가 · 지점별 입고 상이</span></div>
           <ul class="channel-features">
-            <li>완구코너·토이저러스 매장에서 정가 판매</li>
-            <li>포켓몬 카드 자판기가 함께 있는 매장이 많음</li>
-            <li>수·목 오전 진열 빈도가 높다는 후기 다수(공식 아님)</li>
+            <li>완구코너·매장 정가 · 지점별 입고 상이</li>
+            <li>수·목 오전 진열 후기 많음(공식 아님)</li>
           </ul>
           <div class="channel-links">
             <a href="https://www.lotteon.com/search/search/search.ecn?render=search&amp;platform=pc&amp;q=%ED%8F%AC%EC%BC%93%EB%AA%AC%EC%B9%B4%EB%93%9C" target="_blank" rel="noopener">롯데ON 포켓몬카드 검색</a>
@@ -336,13 +347,11 @@
             <span class="channel-kind">오프라인</span>
             <span class="channel-badge">낱팩 3,500원</span>
           </div>
-          <h3 class="channel-name">편의점 4사 (GS25·CU·세븐일레븐·이마트24)</h3>
+          <h3 class="channel-name"><span class="ch-logo" data-logo="cvs" style="--logo:#ffffff;--logo-ink:#10203c" aria-hidden="true"><b>4</b></span><span class="ch-name-text">편의점 4사 (GS25·CU·세븐일레븐·이마트24)</span></h3>
           <div class="channel-price"><strong>3,500원</strong><span>낱팩 정가 · 매장별 입고·수량 차이</span></div>
           <ul class="channel-features">
-            <li>세븐일레븐 10/1 판매 시작, 1~5일 1차 물량 80% 소진</li>
-            <li>GS25 10/6부터 점포당 발주 수량 제한</li>
-            <li>CU 10/7 예약 발주 → 10/24부터 매장 입고</li>
-            <li>이마트24는 점포별 취급·발주 차이가 커서 앱에서 매장 확인</li>
+            <li>낱팩 3,500원 · 점포별 입고·수량 차이</li>
+            <li>GS25는 10/6부터 점포당 발주 제한</li>
           </ul>
           <div class="channel-links">
             <a href="https://homesearch.cu.co.kr/front/Search.jsp?qt=%ED%8F%AC%EC%BC%93%EB%AA%AC%EC%B9%B4%EB%93%9C" target="_blank" rel="noopener">CU 상품 검색</a>
@@ -363,7 +372,7 @@
         <div>
           <span class="eyebrow" data-copy="boxesEyebrow">다른 확장팩 · 박스 정가 구매처</span>
           <h2 id="box-stores-title" data-section-title>30th 말고 다른 박스, 정가로 사는 곳</h2>
-          <p data-copy-html="boxesDesc">30th CELEBRATION을 뺀 8개 박스의 <b>공식 정가·구성</b>과 <b>KREAM 참고 시세</b>를 박스별로 모았습니다. 위 칩에서 박스를 고르면 아래 구매처 목록이 그 박스 기준으로 바뀝니다. 금액은 공식 정가와 KREAM 시세이고, 실제 재고·결제 금액은 판매처 페이지에서 확인하세요.</p>
+          <p data-copy-html="boxesDesc" data-lead-clamp="2">30th를 뺀 8개 박스의 <b>정가·구성</b>과 <b>KREAM 시세</b>입니다. 위 칩에서 박스를 고르면 구매처가 바뀝니다.</p>
         </div>
         <a class="head-link" href="#channels" data-copy="boxesLink">30th CELEBRATION 구매처 →</a>
       </div>
@@ -383,7 +392,7 @@
         <div>
           <span class="eyebrow" data-copy="offlineEyebrow">오프라인 · 자판기</span>
           <h2 id="offline-stores-title" data-section-title>이마트·롯데마트·홈플러스·토이저러스·아트박스·자판기·카드샵에서 정가로 사는 곳</h2>
-          <p data-copy-html="offlineDesc">온라인 재고가 없어도 오프라인에서 정가로 살 수 있는 채널입니다. 매장·자판기의 <b>재고는 어떤 채널도 공개하지 않아</b> 표시하지 않으니, 방문 전 매장 문의로 확인하세요.</p>
+          <p data-copy-html="offlineDesc" data-lead-clamp="2">온라인 재고가 없어도 매장에서 정가로 살 수 있습니다. 재고는 공개되지 않아 방문 전 확인하세요.</p>
         </div>
         <a class="head-link" href="#map" data-tab="map" data-copy="offlineLink">지도에서 오프라인 위치 보기 →</a>
       </div>
@@ -449,109 +458,6 @@
       </aside>
 
       <p class="src-note mt-16">출처: 포켓몬코리아 <a href="https://www.pokemonkorea.co.kr/card_vending_machine" target="_blank" rel="noopener">자판기 안내</a>(전국 178곳) · <a href="https://www.pokemonkorea.co.kr/pokemon_cardshop" target="_blank" rel="noopener">공식 카드샵 목록</a>(16곳) 11월 확인, 아트박스 매장·재고 조회 <a href="https://www.poom.co.kr" target="_blank" rel="noopener">POOM</a>. 이마트·롯데마트·홈플러스 위치는 「동네에서 찾기」 지도에서 카카오 장소 검색으로, 토이저러스는 확인한 전국 13곳 좌표로 보여 줍니다(같은 건물 롯데마트는 ‘토이저러스 함께’). 재고·운영 여부는 시점·매장에 따라 달라지므로 방문 전 확인하세요.</p>
-    </section>
-
-
-    <!-- --------------------------------------------------- 카드팩 트렌드 -->
-    <section class="section" id="trendSection" aria-labelledby="trend-title" data-section="trend">
-      <div class="section-head">
-        <div>
-          <span class="eyebrow" data-copy="trendEyebrow">인기 카드팩 트렌드</span>
-          <h2 id="trend-title" data-section-title>지금 가장 많이 찾는 4개 세트</h2>
-          <p data-copy-html="trendDesc">정가와 구성, 주목 카드만 짧게 정리했습니다. 세트마다 팩 수와 카드 매수가 달라 팩당 단가로 비교해야 합니다.</p>
-        </div>
-        <a class="head-link" href="#cards" data-tab="guide" data-copy="trendLink">수록 카드 도감 →</a>
-      </div>
-
-      <div class="trend-grid">
-        <a class="trend-card is-hot" href="#setSummary" data-tab="guide" data-goto-set="m6a">
-          <div class="trend-head"><span class="trend-tag" data-copy="trendTag1">현재 최고 수요</span><span class="trend-code">M6a · MEGA</span></div>
-          <h3>30th CELEBRATION</h3>
-          <div class="trend-price">
-            <div>1팩<strong>3,500원</strong></div>
-            <div>1박스<strong>70,000원</strong></div>
-          </div>
-          <p class="trend-config">1팩 6장 / 1박스 20팩 · 2026-09-16 발매</p>
-          <div class="trend-tags"><span class="chip chip-yellow">FUR 뮤 ex·뮤츠 ex</span><span class="chip">피카츄 30종</span><span class="chip">복각 30종</span></div>
-          <p class="trend-note">팩마다 30주년 피카츄 1장·기본 에너지 1장이 확정 봉입됩니다. 전 카드가 포일입니다.</p>
-          <span class="trend-go" data-copy="trendGo">정가·시세·수록 카드 보기 →</span>
-        </a>
-
-        <a class="trend-card" href="#setSummary" data-tab="guide" data-goto-set="sv9">
-          <div class="trend-head"><span class="trend-tag" data-copy="trendTag2">가성비</span><span class="trend-code">SV9</span></div>
-          <h3>배틀파트너즈</h3>
-          <div class="trend-price">
-            <div>1팩<strong>1,000원</strong></div>
-            <div>1상자<strong>30,000원</strong></div>
-          </div>
-          <p class="trend-config">1팩 5장 / 1상자 30팩 · 2025-03-21 발매</p>
-          <div class="trend-tags"><span class="chip">N의 조로아크 ex</span><span class="chip">릴리에의 삐삐 ex</span></div>
-          <p class="trend-note">낱팩 부담이 가장 적어 입문용으로 많이 선택되는 세트입니다.</p>
-          <span class="trend-go" data-copy="trendGo">정가·시세·수록 카드 보기 →</span>
-        </a>
-
-        <a class="trend-card" href="#setSummary" data-tab="guide" data-goto-set="m5">
-          <div class="trend-head"><span class="trend-tag" data-copy="trendTag3">최신 MEGA</span><span class="trend-code">M5</span></div>
-          <h3>어비스아이</h3>
-          <div class="trend-price">
-            <div>1팩<strong>1,500원</strong></div>
-            <div>1상자<strong>45,000원</strong></div>
-          </div>
-          <p class="trend-config">1팩 5장 / 1상자 30팩 · 2026-06-26 발매</p>
-          <div class="trend-tags"><span class="chip">메가다크라이 ex</span><span class="chip">MUR 1종</span></div>
-          <p class="trend-note">2026년 6월 가격 조정 이후 발매된 세트로 상자 정가가 45,000원입니다.</p>
-          <span class="trend-go" data-copy="trendGo">정가·시세·수록 카드 보기 →</span>
-        </a>
-
-        <a class="trend-card" href="#setSummary" data-tab="guide" data-goto-set="sv11b">
-          <div class="trend-head"><span class="trend-tag" data-copy="trendTag4">고가 카드</span><span class="trend-code">SV11B</span></div>
-          <h3>블랙볼트</h3>
-          <div class="trend-price">
-            <div>1팩<strong>2,000원</strong></div>
-            <div>1박스<strong>40,000원</strong></div>
-          </div>
-          <p class="trend-config">1팩 7장 / 1박스 20팩 · 2025-08-01 발매</p>
-          <div class="trend-tags"><span class="chip">제크로무 ex BWR</span><span class="chip">N의 방안 SAR</span></div>
-          <p class="trend-note">BWR 제크로무 ex가 세트 최고가 카드로 꼽힙니다.</p>
-          <span class="trend-go" data-copy="trendGo">정가·시세·수록 카드 보기 →</span>
-        </a>
-      </div>
-    </section>
-
-    <!-- --------------------------------------------------- 오늘의 체크 -->
-    <section class="section" id="tipSection" aria-labelledby="tip-title" data-section="tips">
-      <div class="section-head">
-        <div>
-          <span class="eyebrow" data-copy="tipsEyebrow">오늘의 체크 포인트</span>
-          <h2 id="tip-title" data-section-title>헛걸음을 줄이는 세 가지 순서</h2>
-        </div>
-      </div>
-      <div class="tip-grid">
-        <div class="tip-card">
-          <span class="tip-num">1</span>
-          <div>
-            <h4 data-copy="tip1Title">공지부터 확인</h4>
-            <p data-copy="tip1Body">추첨·재입고는 포켓몬 카드 게임 공지와 포켓몬스토어 30주년 페이지가 가장 빠릅니다. 응모 기간과 결제 기한은 다른 날짜입니다.</p>
-          </div>
-        </div>
-        <div class="tip-card">
-          <span class="tip-num">2</span>
-          <div>
-            <h4 data-copy="tip2Title">앱 재고 → 전화</h4>
-            <p data-copy="tip2Body">편의점 4사 앱 재고는 전산값입니다. 방문 직전 앱으로 보고, 박스 단위 판매 여부는 매장에 전화로 확인하세요.</p>
-          </div>
-        </div>
-        <div class="tip-card">
-          <span class="tip-num">3</span>
-          <div>
-            <h4 data-copy="tip3Title">팩당 단가로 판단</h4>
-            <p data-copy="tip3Body">리셀 박스는 팩당 단가로 환산해 정가 3,500원과 비교하세요. KREAM 슈링크 박스 76,000원은 팩당 3,800원입니다.</p>
-          </div>
-        </div>
-      </div>
-      <div class="mt-16">
-        <button type="button" class="btn btn-dark" data-tab="map" data-copy="tipsCta">내 주변 매장 지도 열기</button>
-      </div>
     </section>
 
     <!-- 쿠팡파트너스 슬롯 — 「정가 구매처」 탭 (v4.45: 5개 탭 공통 3열 · 모바일 3개 한 줄) -->
@@ -1077,6 +983,12 @@
         <a class="head-link" href="https://www.pokemonkorea.co.kr/" target="_blank" rel="noopener" data-copy="issuesLink">포켓몬코리아 소식 ↗</a>
       </div>
       <ol class="issue-list" id="issueList"></ol>
+      <!-- v4.79 — 오늘(KST) 이전 날짜이거나 「마감」으로 끝난 소식은 접어 둡니다(app.js renderIssues). -->
+      <p class="issue-empty" id="issueEmpty" hidden>지금은 진행 중인 소식이 없습니다. 지난 소식은 아래에서 볼 수 있습니다.</p>
+      <div class="issue-past-wrap">
+        <button type="button" class="dex-more issue-past-toggle" id="issuePastToggle" aria-expanded="false" aria-controls="issuePastList" hidden>지난 소식 보기</button>
+      </div>
+      <ol class="issue-list is-past" id="issuePastList" hidden></ol>
     </section>
 
 <section class="section" id="releaseSection" aria-labelledby="releases-title" data-section="releases">
@@ -1232,8 +1144,26 @@
     <div class="map-page-head">
       <span class="eyebrow" data-copy="guideEyebrow">도감 · 시세</span>
       <h1 id="guide-title" data-copy="guideTitle">세트별 정가와 리셀 시세 검색</h1>
-      <p data-copy-html="guideLead">세트·박스 이름으로 검색하면 그 세트의 <b>공식 정가(팩·박스)</b>와 <b>리셀 시세 검색 바로가기(KREAM · 번개장터 · PriceCharting)</b>가 함께 나옵니다. 위 <b>환율</b> 아래 계산기에서는 일본·미국 직구 카드값을 원화로 바꾸고 면세 한도·관부가세까지 바로 계산할 수 있습니다. 위의 <b>PSA 거래 내역 조회</b>에서는 PSA 경매 낙찰가와 샵·즉구가를, 그 아래 <b>리셀 · 해외 실거래 시세</b>에서는 크림·스니커덩크·eBay까지 이어서 열 수 있습니다. 아래 세트 칩으로 골라 수록 카드 도감과 정가·리셀 비교표를 볼 수도 있습니다.</p>
+      <p data-copy-html="guideLead" data-lead-clamp="2">세트 이름으로 <b>정가·리셀 시세</b>를 찾고, <b>PSA 거래가·환율 계산기·카드 도감</b>까지 이어서 봅니다.</p>
     </div>
+  </div>
+
+  <!-- ---------------------------------------------- 탭 안 빠른 이동 (v4.79) -->
+  <nav class="quick-nav" id="guideQuickNav" aria-label="도감·시세 탭 빠른 이동">
+    <div class="wrap quick-nav-inner">
+      <span class="quick-nav-label">바로가기</span>
+      <div class="quick-nav-list" role="group" aria-label="도감·시세 항목">
+        <button type="button" class="quick-nav-chip" data-quick-target="fxWidget"><span class="qn-ico" aria-hidden="true">💱</span>환율·직구 계산기</button>
+        <button type="button" class="quick-nav-chip" data-quick-target="marketTools"><span class="qn-ico" aria-hidden="true">🏷️</span>PSA 거래가</button>
+        <button type="button" class="quick-nav-chip" data-quick-target="resellLinks"><span class="qn-ico" aria-hidden="true">🌐</span>리셀·해외 시세</button>
+        <button type="button" class="quick-nav-chip" data-quick-target="setSearchForm"><span class="qn-ico" aria-hidden="true">📊</span>세트 정가·시세</button>
+        <button type="button" class="quick-nav-chip" data-quick-target="cards"><span class="qn-ico" aria-hidden="true">🃏</span>카드 도감</button>
+        <button type="button" class="quick-nav-chip" data-quick-target="faqSection"><span class="qn-ico" aria-hidden="true">❓</span>자주 묻는 질문</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="wrap">
 
     <!-- 실시간 환율 (USD · JPY) — 무료 공개 API 실시간 호출 -->
     <section class="fx-widget" id="fxWidget" aria-labelledby="fxTitle" data-section="rates">
@@ -1909,7 +1839,7 @@
 <script src="assets/js/emart.js?v=141"></script>
 <script src="assets/js/lottemart.js?v=7"></script>
 <script src="assets/js/map.js?v=150"></script>
-<script src="assets/js/app.js?v=163"></script>
+<script src="assets/js/app.js?v=164"></script>
 <!-- GS25 팜사이즈 원더 피규어 — 안내 팝업·상품 전환·주변 GS25 재고 조회 (data.js 의 figure) -->
 <script src="assets/js/figure.js?v=145"></script>
 <!-- 공식 콜라보 — assets/data/collabs.json 을 읽어 일정·소식 > 공식 콜라보 칸을 그립니다. -->

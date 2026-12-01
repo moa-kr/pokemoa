@@ -391,6 +391,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   transition: border-color 0.15s, background 0.15s;
 }
 .week-bar-item:hover { border-color: var(--yellow); background: #fffbee; }
+
 /* GO / 카드 구분 라벨 — 알약 맨 앞, D-day 배지(노랑)와 색이 겹치지 않게 GO=파랑 · 카드=네이비 */
 .wb-kind {
   flex-shrink: 0;
@@ -434,6 +435,90 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .wb-kind { padding: 0 3px; font-size: 8px; }
   .wb-dday { padding: 1px 4px; font-size: 9px; }
   .wb-text { max-width: 44vw; }
+}
+
+/* =========================================================================
+ * v4.79 — 탭 안 빠른 이동 메뉴 (.quick-nav, 2026-12-01)
+ * 「정가 구매처」·「도감·시세」처럼 긴 탭의 위쪽에 붙박이로 서는 칩 바입니다.
+ *   · 누르면 그 섹션으로 부드럽게 이동(app.js quickNavInit) — 헤더·칩 바 높이만큼 위를 비웁니다.
+ *   · 스크롤하면 지금 보고 있는 섹션의 칩이 켜집니다(.is-active).
+ *   · 폰 폭은 한 줄 가로 스크롤(넘침 없음), 720px 이상은 한 줄에 모두 펼칩니다.
+ *   · 붙박이 위치는 app.js 가 잰 헤더 높이(--moa-header-h)를 따릅니다(공지 배너로 헤더가
+ *     높아진 날에도 칩 바가 헤더 밑에 깔리지 않습니다).
+ * ====================================================================== */
+.quick-nav {
+  position: sticky;
+  top: var(--moa-header-h, 64px);
+  z-index: 60;
+  background: #fff;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 8px 16px -14px rgba(16, 31, 60, 0.55);
+}
+.quick-nav-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.quick-nav-label {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  padding-right: 2px;
+}
+.quick-nav-list {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 2px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 94%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0, #000 94%, transparent 100%);
+}
+.quick-nav-list::-webkit-scrollbar { display: none; }
+.quick-nav-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink-2);
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.quick-nav-chip .qn-ico { font-style: normal; font-size: 12px; line-height: 1; }
+.quick-nav-chip:hover { border-color: var(--navy); }
+.quick-nav-chip.is-active { background: var(--navy); border-color: var(--navy); color: #fff; }
+.quick-nav-chip[hidden] { display: none; }
+@media (min-width: 720px) {
+  .quick-nav-inner { gap: 12px; min-height: 50px; }
+  .quick-nav-list {
+    flex-wrap: wrap;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+@media (max-width: 359px) {
+  .quick-nav-label { display: none; }
+  .quick-nav-chip { padding: 6px 10px; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quick-nav-chip { transition: none; }
 }
 
 /* --------------------------------------------------------------- 히어로 */
@@ -544,7 +629,28 @@ button { font: inherit; color: inherit; cursor: pointer; }
   border-radius: 999px;
   padding: 3px 9px;
 }
-.channel-name { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
+.channel-name { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; margin: 0; display: flex; align-items: center; gap: 9px; }
+.ch-name-text { min-width: 0; }
+/* v4.79 — 구매처 로고 배지 (외부 이미지 없이 인라인 SVG, 브랜드 색 + 글자 폴백) */
+.ch-logo {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  background: var(--logo, #eef3fb);
+  color: var(--logo-ink, #10203c);
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(16, 31, 60, 0.07), 0 1px 2px rgba(16, 31, 60, 0.12);
+}
+.ch-logo b { font-size: 12.5px; font-weight: 900; line-height: 1; }
+.ch-logo svg, .store-badge svg { width: 100%; height: 100%; display: block; }
+.ch-logo svg text, .store-badge svg text {
+  font-family: var(--font);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
 .channel-price { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .channel-price strong { font-size: 24px; letter-spacing: -0.03em; }
 .channel-price span { font-size: 12.5px; color: var(--muted); }
@@ -591,70 +697,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .channel-links a:hover { border-color: var(--navy); background: var(--paper); }
 .channel-links a::after { content: "↗"; font-size: 11px; color: var(--muted); }
-
-/* ----------------------------------------------------------- 카드팩 트렌드 */
-.trend-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
-.trend-card {
-  position: relative;
-  overflow: hidden;
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 18px;
-  box-shadow: var(--shadow-sm);
-}
-.trend-card.is-hot { border-color: var(--yellow); box-shadow: 0 10px 30px rgba(255, 203, 5, 0.18); }
-.trend-card::before {
-  content: "";
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 5px;
-  background: linear-gradient(90deg, var(--yellow), var(--yellow-2));
-}
-.trend-card:not(.is-hot)::before { background: linear-gradient(90deg, #dbe3f0, #eef1f7); }
-.trend-head { display: flex; align-items: center; gap: 8px; }
-.trend-tag {
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--muted);
-}
-.trend-card.is-hot .trend-tag { background: var(--navy); color: var(--yellow); }
-.trend-head .trend-code { font-size: 11px; color: var(--muted-2); font-weight: 700; margin-left: auto; }
-.trend-card h3 { margin: 10px 0 2px; font-size: 18px; letter-spacing: -0.02em; }
-.trend-price { display: flex; gap: 16px; margin: 10px 0 6px; }
-.trend-price div { font-size: 12px; color: var(--muted); }
-.trend-price strong { display: block; font-size: 16px; color: var(--ink); letter-spacing: -0.01em; }
-.trend-config { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
-.trend-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.trend-note { font-size: 12.5px; color: var(--ink-2); margin: 0; padding-top: 10px; border-top: 1px dashed var(--line); }
-
-/* ------------------------------------------------------------ 체크 포인트 */
-.tip-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
-.tip-card {
-  display: flex;
-  gap: 14px;
-  padding: 16px;
-  border-radius: 14px;
-  background: #fff;
-  border: 1px solid var(--line);
-}
-.tip-num {
-  flex-shrink: 0;
-  width: 30px; height: 30px;
-  border-radius: 9px;
-  background: var(--navy);
-  color: var(--yellow);
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  font-size: 13px;
-}
-.tip-card h4 { margin: 0 0 3px; font-size: 14.5px; }
-.tip-card p { margin: 0; font-size: 12.8px; color: var(--muted); line-height: 1.55; }
 
 /* ------------------------------------------------------------- 제휴 슬롯 */
 .affiliate {
@@ -2166,8 +2208,6 @@ body.figure-mode .map-brief-toggle { display: none; }
   .hero { padding: 40px 36px 36px; }
   .hero h1 { font-size: 38px; }
   .channel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .trend-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .tip-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .dex-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .map-shortcuts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .status-guide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2184,7 +2224,6 @@ body.figure-mode .map-brief-toggle { display: none; }
 }
 @media (min-width: 980px) {
   .channel-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .trend-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .dex-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .map-body { grid-template-columns: minmax(0, 1fr) 366px; }
   .map-shell { height: 540px; }
@@ -3229,16 +3268,6 @@ body.figure-mode .map-brief-toggle { display: none; }
 .art-rr { background: linear-gradient(150deg, #e0f4ec, #c4e7db 55%, #ebf7f1); }
 .art-deck { background: linear-gradient(150deg, #f6ecd8, #e5d6b9 55%, #f8f1e2); }
 
-.trend-card { display: block; transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s; }
-.trend-card:hover { transform: translateY(-2px); border-color: var(--navy); }
-.trend-go {
-  display: block;
-  margin-top: 10px;
-  font-size: 11.5px;
-  font-weight: 800;
-  color: var(--navy);
-}
-
 @media (min-width: 720px) {
   .set-picker { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
   .ss-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -3795,6 +3824,51 @@ body.figure-mode .map-brief-toggle { display: none; }
 .issue-body p { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.65; }
 .issue-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
 .issue-links a { font-size: 11.5px; font-weight: 800; color: var(--blue); }
+/* v4.79 — 지난 소식(오늘 이전 날짜·마감)은 접어 두고, 필요할 때만 펼칩니다(app.js renderIssues). */
+.issue-empty {
+  margin: 0 0 4px;
+  padding: 14px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  background: #fff;
+  font-size: 12.8px;
+  color: var(--muted);
+  text-align: center;
+}
+.issue-list.is-past { gap: 10px; }
+.issue-list.is-past .issue-item { background: #fbfcfe; box-shadow: none; opacity: 0.92; }
+.issue-list.is-past .issue-body h3 { font-size: 14px; }
+.issue-past-wrap { display: flex; justify-content: center; margin-top: 12px; }
+.issue-past-wrap[hidden] { display: none; }
+.issue-past-toggle { min-width: 196px; }
+
+/* v4.79 — 긴 설명글 2줄 접기 (머리글·구역 설명) — 넘칠 때만 「더 보기」 버튼이 붙습니다(app.js). */
+.is-clamped {
+  /* 모바일에서 「도감·시세」 머리글 문단을 display:block 으로 되살리는 규칙보다 세야
+     줄 수 제한이 걸립니다 — 이 한 줄만 display 에 !important 를 씁니다. */
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.lead-more {
+  margin-top: 7px;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--navy);
+}
+.lead-more[hidden] { display: none; }
+.lead-more:hover { border-color: var(--navy); background: var(--paper); }
+.hero .lead-more {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.38);
+  color: #fff;
+}
+.hero .lead-more:hover { background: rgba(255, 255, 255, 0.24); border-color: rgba(255, 255, 255, 0.6); }
+.hero .hero-sub { margin-bottom: 0; }
 
 /* ------------------------------------------------------ 신규 팩 발매 */
 .release-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
