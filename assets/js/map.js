@@ -576,7 +576,7 @@ window.PokeMoaMap = (function () {
   function stockProductCount(s) {
     var n = 0;
     (s.products || []).forEach(function (p) {
-      if (p.state === "in" || p.state === "low") n += 1;
+      if (p.state === "in" || p.state === "low" || p.state === "undisclosed") n += 1;
     });
     return n;
   }
@@ -593,11 +593,18 @@ window.PokeMoaMap = (function () {
           '<i class="pm-dot is-in"></i>' + b.short + "</span>"
         : '<span class="pm-pill is-dot status-' + s.status + compactPolicy + '"></span>';
     } else if (s.status === "in" && s.relay) {
-      /* 실제 조회에서 수량 1개 이상 확인 — 브랜드 색 + 초록 점으로 "재고 있음"을 한눈에 */
+      /* 실제 조회 확인 — 브랜드 색 + 초록 점. 낱팩 합계만 '개'로 적고,
+         수량 비공개(9999)는 9,999팩이 아니라 '수량 비공개'로 적는다. */
       var q = s.relayQty || 0;
-      html = '<span class="pm-pill status-in is-relay" style="' + brandVar + '">' +
+      var boxQ = s.relayBoxQty || 0;
+      var hiddenN = s.relayHidden || 0;
+      var tail = q ? " · " + q + "팩" : "";
+      if (!q && !boxQ && hiddenN) tail = " · 수량 비공개";
+      else if (hiddenN) tail += " · 비공개 " + hiddenN + "종";
+      else if (!q && boxQ) tail = " · 박스 " + boxQ + "개";
+      html = '<span class="pm-pill status-in is-relay' + (s.relayPartial ? " is-partial" : "") + '" style="' + brandVar + '">' +
         '<i class="pm-dot is-in"></i>' +
-        "<b>" + b.short + "</b><span>재고 있음" + (q ? " · " + q + "개" : "") + "</span></span>";
+        "<b>" + b.short + "</b><span>재고 있음" + tail + "</span></span>";
     } else if (s.status === "in") {
       var n = stockProductCount(s);
       html = '<span class="pm-pill status-in" style="' + brandVar + '">' +
@@ -631,6 +638,11 @@ window.PokeMoaMap = (function () {
       var eTail = s.emartClosed ? " · 휴무" : (s.emartOutside ? " · 영업시간 외" : "");
       html = '<span class="pm-pill status-' + s.status + ' is-emart" style="' + brandVar + '">' +
         eDot + "<b>" + b.short + "</b><span>" + s.emartLabel + eTail + "</span></span>";
+    } else if (s.relay && s.relayPartial) {
+      /* 일부 상품을 못 물었다 — '없음'으로 단정하지 않고 '일부 미조회'로 구분한다 */
+      html = '<span class="pm-pill status-check is-relay-partial" style="--brand:' + b.color + '">' +
+        '<i class="pm-dot is-hollow"></i>' +
+        "<span>" + b.short + " · 일부 미조회</span></span>";
     } else if (s.relay) {
       /* 실제 조회가 성공했고 재고 0으로 확인 — 차분한 회색 '없음' */
       html = '<span class="pm-pill status-none is-relay-none" style="--brand:' + b.color + '">' +
@@ -877,7 +889,10 @@ window.PokeMoaMap = (function () {
     if (s.brand === "mart" || s.brand === "artbox") return "매장 확인 (방문·문의)";
     /* 세븐일레븐은 재고를 확인하지 않는다 — '미조회'가 아니라 위치 안내로 표기 */
     if (isPolicyBrand(s.brand)) return "위치 안내";
-    if (s.relay) return statusLabel(s.status);
+    if (s.relay) {
+      if (s.relayPartial) return s.status === "in" ? "재고 있음 · 일부 미조회" : "일부 미조회";
+      return statusLabel(s.status);
+    }
     if (s.status === "none") return "미조회";
     return statusLabel(s.status);
   }
@@ -944,8 +959,10 @@ window.PokeMoaMap = (function () {
      그래서 모든 카드가 0개인 매장은 태그 줄 없이 상태 배지만 남는다. */
   function stockedProducts(s) {
     return (s.products || []).filter(function (p) {
+      if (p.state === "undisclosed") return true;      /* 수량 비공개 = 재고 있음 */
+      if (p.qtyHidden) return true;
       var q = Number(p.qty);
-      if (isFinite(q)) return q > 0;
+      if (isFinite(q) && p.qty !== null) return q > 0;
       return p.state === "in" || p.state === "low";
     });
   }
@@ -1154,7 +1171,9 @@ window.PokeMoaMap = (function () {
         : (isPolicyBrand(s.brand)
           ? '<span class="chip chip-policy">' + POLICY_NOTICE + "</span>"
           : (s.relay
-            ? '<span class="chip chip-relay">실시간 재고</span>'
+            ? '<span class="chip chip-relay">실시간 재고</span>' +
+              (s.relayHidden ? '<span class="chip chip-undisclosed">수량 비공개 ' + s.relayHidden + '종</span>' : "") +
+              (s.relayPartial ? '<span class="chip chip-check">일부 미조회</span>' : "")
             : '<span class="chip chip-check">수량 미확인</span>'))) +
       (s.observed ? '<span class="chip">' + s.observed + "</span>" : "") +
       (s.phone ? '<span class="chip">' + escapeHtml(s.phone) + "</span>" : "") +
@@ -1165,7 +1184,11 @@ window.PokeMoaMap = (function () {
         : (isPolicyBrand(s.brand)
           ? '<p class="pm-card-note">세븐일레븐은 앱에서만 재고를 확인할 수 있습니다. 매장 위치·상호는 카카오맵 장소 정보이고, <b>재고는 세븐일레븐 앱</b>에서 확인해 주세요.</p>'
           : (s.relay
-            ? '<p class="pm-card-note">편의점 앱에서 <b>실시간으로 조회한 실제 재고</b>입니다(조회 ' + escapeHtml(s.observed) + '). 수량은 조회 시점 기준이므로 방문 전 매장 전화로 한 번 더 확인하세요.</p>'
+            ? '<p class="pm-card-note">편의점 앱에서 <b>실시간으로 조회한 실제 재고</b>입니다(조회 ' + escapeHtml(s.observed) + '). ' +
+              (s.skuCount ? '카드 ' + s.skuCount + '종을 전부 물었습니다. ' : '') +
+              (s.relayHidden ? '<b>수량 비공개</b>는 매장이 수량을 공개하지 않는 상품(예: 이마트24 30주년)이라 재고가 있다는 뜻이며, 9,999팩으로 세지 않습니다. ' : '') +
+              (s.relayPartial ? '일부 상품은 조회하지 못해 <b>「일부 미조회」</b>로 표시했습니다 — 「없음」으로 단정하지 않습니다. ' : '') +
+              '수량은 조회 시점 기준이므로 방문 전 매장 전화로 한 번 더 확인하세요.</p>'
             : '<p class="pm-card-note">매장 위치·상호는 카카오맵 장소 정보입니다. 이 매장은 <b>재고 수량을 확인하지 못해</b> 「미조회」로 표시합니다. 조회가 되면 실제 재고가 자동으로 채워지고, 그 전에는 방문 전 앱·매장 전화로 확인하세요.</p>'))) +
       '<a class="btn btn-sm btn-dark pm-card-link" target="_blank" rel="noopener" href="' + navLink + '">네이버 지도에서 보기</a>';
     el.card.querySelector(".pm-card-close").addEventListener("click", function (e) {
@@ -1898,21 +1921,30 @@ window.PokeMoaMap = (function () {
   }
 
   function relayProducts(items) {
-    /* 카드 용품은 상품 목록에서 뺀다 — 남은 상품이 없으면 그 점포는 '카드 보유'가 아니다 */
+    /* 카드 용품은 상품 목록에서 뺀다 — 남은 상품이 없으면 그 점포는 '카드 보유'가 아니다.
+       중계 v2.6 은 상품마다 unit(pack|box) · state(in|undisclosed|out|unknown) · qtyHidden 을 준다.
+       undisclosed = 이마트24 BIZQTY 9999 — 수량이 아니라 '재고 있음(수량 비공개)' 표식이므로
+       절대 9,999개로 읽지 않는다. */
     return (items || []).filter(function (it) {
       return !isCardAccessory(it && it.name);
     }).map(function (it) {
-      var qty = Number(it.qty);
-      if (!isFinite(qty)) qty = 0;
-      var state = qty > 0 ? "in" : "soldout";
+      var hidden = !!(it && (it.qtyHidden || it.state === "undisclosed" || Number(it.qty) >= 9999));
+      var qty = (it && it.qty !== null && it.qty !== undefined) ? Number(it.qty) : NaN;
+      if (!isFinite(qty) || hidden) qty = null;
+      var state = it && it.state ? it.state : (qty > 0 ? "in" : "soldout");
+      if (hidden) state = "undisclosed";
+      else if (state === "out") state = "soldout";
+      else if (state === "unknown") state = "check";
+      else if (state === "in" && !(qty > 0)) state = "soldout";
       return {
         id: String(it.code || it.name || ""),
         name: String(it.name || it.code || ""),
         short: String(it.name || it.code || ""),
-        unit: "개",
+        unit: it && it.unit === "box" ? "box" : "pack",
         qty: qty,
+        qtyHidden: hidden,
         state: state,
-        stateLabel: qty > 0 ? qty + "개" : "0개"
+        stateLabel: hidden ? "수량 비공개" : (qty > 0 ? qty + "개" : state === "check" ? "미조회" : "0개")
       };
     });
   }
@@ -1925,8 +1957,15 @@ window.PokeMoaMap = (function () {
     if (!isFinite(lat) || !isFinite(lng)) return null;
     var meta = D.brandMeta[brand] || { label: RELAY_LABEL[brand] || brand };
     var products = relayProducts(s.items);
-    var total = 0;
-    products.forEach(function (p) { total += p.qty; });
+    /* 낱팩과 박스는 섞지 않는다 — '재고 있음 · N팩'은 낱팩 합계이고, 박스는 따로 적는다. */
+    var total = 0, boxTotal = 0, hiddenN = 0, unknownN = 0;
+    products.forEach(function (p) {
+      if (p.state === "undisclosed") { hiddenN += 1; return; }
+      if (p.state === "check") { unknownN += 1; return; }
+      if (!(Number(p.qty) > 0)) return;
+      if (p.unit === "box") boxTotal += Number(p.qty);
+      else total += Number(p.qty);
+    });
     return {
       id: "relay-" + (s.id || brand + ":" + (s.name || "") + ":" + lat + ":" + lng),
       brand: brand,
@@ -1937,15 +1976,23 @@ window.PokeMoaMap = (function () {
       lng: lng,
       street: s.address || "",
       distance: 0,
-      /* 상태는 **거른 뒤 남은 카드 상품**의 수량으로 정한다(중계의 점포 상태를 그대로 쓰면
-         용품만 있는 점포가 '재고 있음'으로 남는다). 남은 카드 상품이 없으면 '없음'이다. */
-      status: total > 0 ? "in" : "none",
+      /* 상태는 **거른 뒤 남은 카드 상품**으로 정한다(중계의 점포 상태를 그대로 쓰면
+         용품만 있는 점포가 '재고 있음'으로 남는다). 비공개(9999)도 '재고 있음'이다.
+         남은 카드 상품이 없고 일부를 못 물었으면 '일부 미조회'로 구분한다. */
+      status: total > 0 || boxTotal > 0 || hiddenN > 0 ? "in" : (s.partial || unknownN ? "check" : "none"),
       observed: relayTimeLabel(s.updatedAt),
       unit: "개",
       note: "",
       products: products,
       relay: true,
       relayQty: total,
+      relayBoxQty: boxTotal,
+      relayHidden: hiddenN,
+      relayUnknown: unknownN,
+      relayPartial: !!(s.partial || unknownN),
+      uncheckedSkus: Number(s.uncheckedSkus) || 0,
+      skuCount: Number(s.skuCount) || 0,
+      checked: s.checked !== false,
       source: "relay"
     };
   }
@@ -2040,6 +2087,13 @@ window.PokeMoaMap = (function () {
         twin.products = r.products;
         twin.relay = true;
         twin.relayQty = r.relayQty;
+        twin.relayBoxQty = r.relayBoxQty;
+        twin.relayHidden = r.relayHidden;
+        twin.relayUnknown = r.relayUnknown;
+        twin.relayPartial = r.relayPartial;
+        twin.uncheckedSkus = r.uncheckedSkus;
+        twin.skuCount = r.skuCount;
+        twin.checked = r.checked;
         twin.source = "relay";
         if (r.street) twin.street = r.street;
       } else if (!twin) {
@@ -2070,6 +2124,13 @@ window.PokeMoaMap = (function () {
         s.street = s.relayBase.street;
         s.relay = false;
         delete s.relayQty;
+        delete s.relayBoxQty;
+        delete s.relayHidden;
+        delete s.relayUnknown;
+        delete s.relayPartial;
+        delete s.uncheckedSkus;
+        delete s.skuCount;
+        delete s.checked;
         s.source = s.relayBase.source || "live";
         delete s.relayBase;
         return true;

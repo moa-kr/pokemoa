@@ -222,6 +222,22 @@
  *   · `&page=2` 처럼 2 이상을 명시하면 그 페이지 한 장만 돌려줍니다(예전 클라이언트 호환).
  *   · 응답에 `pages`(업스트림이 알린 전체 페이지) · `pagesFetched`(실제로 읽은 페이지) · `partial` 추가.
  *
+ * 2026-12-02 개정(v2.6) — 3사 카드 전종 조회 · 9999 수량 비공개 · 미조회 구분
+ *   · 공용 SKU 레지스트리를 도입했습니다(relay/pokemon-skus.json + server.js 안에 같은 내용 내장).
+ *     GS25 41종 · CU 34종 · 이마트24 60종(바코드 공유분 + 매장 전용 30주년·크림슨헤이즈·나이트원더러)을
+ *     unit(pack|box)으로 나눠 담았고, 박스는 낱팩 합계에 더하지 않습니다.
+ *   · 이마트24: 본점 카탈로그 검색(POST /stock/stock/search, MAX_PRODUCTS=5) 대신 레지스트리 바코드로
+ *     `bizNoArr` 일괄 조회를 전 상품에 겁니다. 이제 30주년셀레브레이션처럼 본점 카탈로그에 없는
+ *     매장 전용 상품도 잡히고, BIZQTY>=9999 는 수량이 아니라 '재고 있음(수량 비공개)' 표식으로 다룹니다
+ *     (qty:null · state:"undisclosed" — 낱팩 합계에서 빠짐).
+ *   · GS25: GS25_MAX_ITEMS(3종) 제한을 없애고 카드 전종을 격자 조회합니다. 요청 폭증은
+ *     (좌표 100m · 상품) 단위 8분 캐시 + 마감 기반 동시성(기본 6 → 최대 12)으로 막습니다.
+ *   · CU: 5종 제한을 없애고 카드 전종을 조회합니다. `distanceLimitYn:"Y"` 가 같은 결과를 5배 빠르게
+ *     주는 것을 실측(2026-12-02)해 그 값을 쓰고, 동시성을 8→14 로 조절합니다.
+ *   · 시간 안에 다 못 물은 상품은 「없음」으로 단정하지 않고 점포에 partial·uncheckedSkus 를 붙여
+ *     사이트가 「일부 미조회」로 구분 표시하게 했습니다. sources.*.coverage 에 진행률을 남깁니다.
+ *   · 새 진단 경로 `GET /api/skus` — 레지스트리 내용과 체인별 종수를 그대로 보여 줍니다.
+ *
  * 주의: 이 서버는 조회만 합니다. 주문·결제·선점 같은 쓰기 요청은 없습니다
  *       (자기 파일을 바꾸는 /admin/update 만 예외).
  */
@@ -234,7 +250,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const cp = require('node:child_process');
 
-const VERSION = '2.5';
+const VERSION = '2.6';
 const SERVICE = 'pokemoa-relay';
 
 const PORT = Number(process.env.PORT || 3100);
@@ -324,6 +340,28 @@ const FIGURE_ITEMS = [
 ];
 const EMART24_MAX_PAGES = Number(process.env.EMART24_MAX_PAGES || 12); // 검색어당 최대 페이지
 const EMART24_QUERY_BUDGET = Number(process.env.EMART24_QUERY_BUDGET || 36); // 이마트24 점포 요청 총량
+
+/* ── v2.6 — SKU 레지스트리 · 전종 조회 설정 ──
+   9999 이상은 수량이 아니라 '재고 있음(수량 비공개)' 표식입니다(이마트24 실측). */
+const UNDISCLOSED_QTY = (() => {
+  const n = Number(process.env.RELAY_UNDISCLOSED_QTY || 9999);
+  return Number.isFinite(n) && n > 0 ? Math.trunc(n) : 9999;
+})();
+const SKU_REGISTRY_FILE = path.join(__dirname, 'pokemon-skus.json');
+const EMART24_STOCK_CONCURRENCY = envClamp('EMART24_STOCK_CONCURRENCY', 4, 1, 8);
+const EMART24_SKU_LIMIT = envClamp('EMART24_SKU_LIMIT', 90, 1, 200);
+const GS25_SKU_CONCURRENCY = envClamp('GS25_SKU_CONCURRENCY', 6, 1, 8);
+const GS25_SKU_MAX_CONCURRENCY = envClamp('GS25_SKU_MAX_CONCURRENCY', 12, 1, 20);
+const GS25_SKU_CACHE_MS = envClamp('GS25_SKU_CACHE_MS', 480000, 30000, 3600000);
+const GS25_SKU_CACHE_MAX = envClamp('GS25_SKU_CACHE_MAX', 1200, 60, 20000);
+const CU_SKU_CONCURRENCY = envClamp('CU_SKU_CONCURRENCY', 12, 1, 20);
+const CU_SKU_MAX_CONCURRENCY = envClamp('CU_SKU_MAX_CONCURRENCY', 20, 1, 24);
+const CU_SKU_CACHE_MS = envClamp('CU_SKU_CACHE_MS', 480000, 30000, 3600000);
+const CU_SKU_CACHE_MAX = envClamp('CU_SKU_CACHE_MAX', 1000, 60, 20000);
+/* CU `/api/store` 는 distanceLimitYn:"Y" 일 때 같은 점포·수량을 1.4초 만에 줍니다(7초 → 1.4초).
+   2026-12-02 시청·홍대·서면·포항·강남 6종 대조에서 값이 완전히 같았습니다. */
+const CU_DISTANCE_LIMIT = String(process.env.CU_DISTANCE_LIMIT || 'Y').toUpperCase() !== 'N';
+
 
 /* v1.8 — 응답 시간 예산. 전체 마감(27초) 안에서 체인은 23초까지만 새 요청을 시작하고,
    마감 1.2초 전부터는 정리에 들어간다. 프론트엔드 요청 타임아웃은 32초다. */
@@ -702,6 +740,316 @@ function looksLikeCard(name) {
   return /카드|card|tcg|확장팩|부스터|celebration|스타터|덱|이브이|피카츄|리자몽|파트너즈/i.test(s);
 }
 
+/* --------------------------------------------------- 공용 SKU 레지스트리 (v2.6)
+   브랜드별로 '무엇을 물어볼지'의 단일 출처입니다. relay/pokemon-skus.json 이 있으면 그것을,
+   없으면 server.js 안에 내장한 같은 내용(SKU_REGISTRY_BUILTIN)을 씁니다.
+   태블릿의 자가 업데이트(/admin/update)는 server.js 한 파일만 바꾸므로, JSON 없이도
+   전종 조회가 그대로 동작해야 합니다. */
+const SKU_REGISTRY_BUILTIN = [
+  {"code":"8800286279549","name":"포켓몬)어비스아이카드","unit":"pack","priority":1,"brands":["cu","emart24"]},
+  {"code":"8809945337583","name":"포켓몬)크림슨헤이즈카드","names":{"emart24":"포켓몬카드)크림슨헤이즈"},"unit":"pack","priority":1,"brands":["cu","emart24"]},
+  {"code":"8800286275732","name":"포켓몬카드)30주년메가확장팩","names":{"cu":"포켓몬)30주년기념카드","emart24":"포켓몬카드)30주년셀레브레이션"},"unit":"pack","priority":1,"brands":["cu","emart24","gs25"]},
+  {"code":"8809945338085","name":"포켓몬카드)나이트원더러","names":{"cu":"포켓몬)나이트원더러카드"},"unit":"pack","priority":1,"brands":["cu","emart24","gs25"]},
+  {"code":"8800286279143","name":"포켓몬카드)니힐제로","names":{"cu":"포켓몬)니힐제로카드"},"unit":"pack","priority":1,"brands":["cu","emart24","gs25"]},
+  {"code":"8800286279372","name":"포켓몬카드)닌자스피너","names":{"cu":"포켓몬)닌자스피너카드"},"unit":"pack","priority":1,"brands":["cu","emart24","gs25"]},
+  {"code":"8800286278085","name":"포켓몬카드)메가브레이브","names":{"cu":"포켓몬)메가브레이브"},"unit":"pack","priority":1,"brands":["cu","emart24","gs25"]},
+  {"code":"8800286278115","name":"포켓몬카드)메가심포니아","names":{"cu":"포켓몬)메가심포니아"},"unit":"pack","priority":1,"brands":["cu","emart24","gs25"]},
+  {"code":"8800286279709","name":"포켓몬카드)스톰에메랄다","names":{"cu":"포켓몬)스톰에메랄다카드"},"unit":"pack","priority":1,"brands":["cu","emart24","gs25"]},
+  {"code":"8800286278535","name":"포켓몬카드)인페르노X","names":{"cu":"포켓몬)인페르노X카드"},"unit":"pack","priority":1,"brands":["cu","emart24","gs25"]},
+  {"code":"8809945338207","name":"포켓몬카드)초전브레이커","unit":"pack","priority":1,"brands":["emart24","gs25"]},
+  {"code":"8800286278689","name":"포켓몬카드)메가드림EX","names":{"cu":"포켓몬)MEGA드림ex카드"},"unit":"box","priority":1,"brands":["cu","emart24","gs25"]},
+  {"code":"8800286279273","name":"포켓몬카드)메가엘레이드EX","unit":"box","priority":1,"brands":["emart24","gs25"]},
+  {"code":"8809945338399","name":"포켓몬카드)테라스탈페스타EX","names":{"cu":"포켓몬)테라스탈카드"},"unit":"box","priority":1,"brands":["cu","emart24","gs25"]},
+  {"code":"2202000150121","name":"앤소울)포켓몬카드151","unit":"pack","priority":2,"brands":["cu","emart24"]},
+  {"code":"8809581507876","name":"포켓몬)강화확장팩151카드","unit":"pack","priority":2,"brands":["cu","emart24"]},
+  {"code":"8809581509528","name":"포켓몬)로스트어비스카드","unit":"pack","priority":2,"brands":["cu","emart24"]},
+  {"code":"8800286277743","name":"포켓몬)로켓단의영광","unit":"pack","priority":2,"brands":["cu","emart24"]},
+  {"code":"8809945339815","name":"포켓몬)배틀파트너즈카드","unit":"pack","priority":2,"brands":["cu","emart24"]},
+  {"code":"8809945337750","name":"포켓몬)변환의가면카드","unit":"pack","priority":2,"brands":["cu","emart24"]},
+  {"code":"8809581507838","name":"포켓몬)스노해저드카드","unit":"pack","priority":2,"brands":["cu","emart24"]},
+  {"code":"8809581509054","name":"포켓몬)스페이스저글러","unit":"pack","priority":2,"brands":["cu","emart24"]},
+  {"code":"8809945337507","name":"포켓몬)와일드포스카드","unit":"pack","priority":2,"brands":["cu","emart24"]},
+  {"code":"8809581507852","name":"포켓몬)클레이버스트카드","unit":"pack","priority":2,"brands":["cu","emart24"]},
+  {"code":"8809581509030","name":"포켓몬)타임게이저카드","unit":"pack","priority":2,"brands":["cu","emart24"]},
+  {"code":"8809581507739","name":"포켓몬)트리플렛비트","unit":"pack","priority":2,"brands":["cu","emart24"]},
+  {"code":"8809581509603","name":"포켓몬)패러다임트리거","unit":"pack","priority":2,"brands":["cu","emart24"]},
+  {"code":"8809581507906","name":"포켓몬)흑염의지배자","unit":"pack","priority":2,"brands":["cu","emart24"]},
+  {"code":"8809286670301","name":"포켓몬카드(와일드블레이즈)","unit":"pack","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8809286670639","name":"포켓몬카드)각성의용사","unit":"pack","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8809945338184","name":"포켓몬카드)낙원드래고나(1팩)","names":{"cu":"포켓몬)낙원드래고나카드"},"unit":"pack","priority":2,"brands":["cu","emart24","gs25"]},
+  {"code":"8809286670462","name":"포켓몬카드)냉혹한반역자","unit":"pack","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8809286670547","name":"포켓몬카드)문컬렉션","unit":"pack","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8809286670370","name":"포켓몬카드)밴디트링","unit":"pack","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8800286278023","name":"포켓몬카드)블랙볼트","unit":"pack","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8809945337521","name":"포켓몬카드)사이버저지","names":{"cu":"포켓몬)사이버저지카드"},"unit":"pack","priority":2,"brands":["cu","emart24","gs25"]},
+  {"code":"8809945338108","name":"포켓몬카드)스텔라미라클(1팩)","names":{"cu":"포켓몬)스텔라미라클카드"},"unit":"pack","priority":2,"brands":["cu","emart24","gs25"]},
+  {"code":"8809286670530","name":"포켓몬카드)썬컬렉션","unit":"pack","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8809286670363","name":"포켓몬카드)에메랄드브레이크","unit":"pack","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8800286277347","name":"포켓몬카드)열풍의아레나","unit":"pack","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8800286277330","name":"포켓몬카드)열풍의아레나(1팩)","names":{"cu":"포켓몬)열풍의아레나"},"unit":"pack","priority":2,"brands":["cu","emart24","gs25"]},
+  {"code":"8809581508453","name":"포켓몬카드)이브이히어로즈(1팩)","names":{"cu":"포켓몬)이브이히어로즈"},"unit":"pack","priority":2,"brands":["cu","emart24","gs25"]},
+  {"code":"8809286670646","name":"포켓몬카드)초차원의침략자","unit":"pack","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8809286670455","name":"포켓몬카드)타오르는투사","unit":"pack","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8800286278054","name":"포켓몬카드)화이트플레어","unit":"pack","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8809286670011","name":"포켓몬카드1탄","unit":"pack","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8809286670028","name":"포켓몬카드2탄","unit":"pack","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8809286670332","name":"포켓몬카드가이아볼케이노","unit":"pack","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8809286670608","name":"포켓몬카드빛을삼긴어둠","unit":"pack","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8809286670592","name":"포켓몬카드어둠을밝힌무지개","unit":"pack","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8809286670417","name":"포켓몬카드천공의분노","unit":"pack","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8809286670424","name":"포켓몬카드초능력의제왕","unit":"pack","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8809286670349","name":"포켓몬카드타이달스톰","unit":"pack","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8800286279891","name":"포켓몬)나오하마스카나ex","unit":"box","priority":2,"brands":["cu","emart24"]},
+  {"code":"8800286279877","name":"포켓몬)이브이ex","unit":"box","priority":2,"brands":["cu","emart24"]},
+  {"code":"8800286279914","name":"포켓몬)조로아조로아크ex","unit":"box","priority":2,"brands":["cu","emart24"]},
+  {"code":"8800286278801","name":"포켓몬카드)스타트덱배틀컬렉션","unit":"box","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8800286279693","name":"포켓몬카드)스톰에메랄다(박스)","unit":"box","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8800286279532","name":"포켓몬카드)어비스아이(박스)","unit":"box","priority":2,"brands":["emart24","gs25"]},
+  {"code":"8809286671049","name":"포켓몬카드게임3000","unit":"box","priority":3,"brands":["emart24","gs25"]}
+];
+
+const SKU_STATE = {
+  items: [],
+  byCode: new Map(),
+  byBrand: { gs25: [], cu: [], emart24: [] },
+  source: '',
+  file: '',
+  error: '',
+  generatedAt: ''
+};
+
+function normalizeSku(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const code = String(raw.code == null ? '' : raw.code).replace(/[^0-9]/g, '');
+  if (!/^[0-9]{6,14}$/.test(code)) return null;
+  const name = String(raw.name || '').trim();
+  if (!name) return null;
+  const unit = String(raw.unit || '').toLowerCase() === 'box' ? 'box' : 'pack';
+  const priority = Number.isFinite(Number(raw.priority)) ? Number(raw.priority) : 2;
+  const brands = uniqBy(
+    (Array.isArray(raw.brands) ? raw.brands : ['gs25', 'cu', 'emart24'])
+      .map((b) => String(b || '').toLowerCase().trim())
+      .filter((b) => b === 'gs25' || b === 'cu' || b === 'emart24'),
+    (b) => b
+  );
+  if (!brands.length) return null;
+  const names = {};
+  if (raw.names && typeof raw.names === 'object') {
+    for (const b of ['gs25', 'cu', 'emart24']) {
+      const v = String(raw.names[b] || '').trim();
+      if (v) names[b] = v;
+    }
+  }
+  return { code, name, names, unit, priority, brands };
+}
+
+function loadSkuRegistry() {
+  if (SKU_STATE.items.length) return SKU_STATE;
+  let rows = null;
+  let source = 'builtin';
+  try {
+    if (fs.existsSync(SKU_REGISTRY_FILE)) {
+      const data = JSON.parse(fs.readFileSync(SKU_REGISTRY_FILE, 'utf8'));
+      const list = Array.isArray(data) ? data : data && data.items;
+      if (Array.isArray(list) && list.length) {
+        rows = list;
+        source = 'file';
+        SKU_STATE.generatedAt = String((data && data.generatedAt) || '');
+      }
+    }
+  } catch (err) {
+    SKU_STATE.error = (err && err.message) || String(err);
+  }
+  if (!rows) rows = SKU_REGISTRY_BUILTIN;
+  const items = uniqBy(rows.map(normalizeSku).filter(Boolean), (r) => r.code);
+  items.sort(
+    (a, b) =>
+      a.priority - b.priority ||
+      (a.unit === b.unit ? 0 : a.unit === 'pack' ? -1 : 1) ||
+      String(a.name).localeCompare(String(b.name))
+  );
+  SKU_STATE.items = items;
+  SKU_STATE.source = source;
+  SKU_STATE.file = SKU_REGISTRY_FILE;
+  SKU_STATE.byCode = new Map(items.map((r) => [r.code, r]));
+  for (const brand of Object.keys(SKU_STATE.byBrand)) {
+    SKU_STATE.byBrand[brand] = items.filter((r) => r.brands.indexOf(brand) >= 0);
+  }
+  return SKU_STATE;
+}
+
+/** 그 체인에서 물어볼 카드 상품 목록 (낱팩 우선 · 새 세트 우선 순) */
+function skuListFor(brand) {
+  if (!SKU_STATE.items.length) loadSkuRegistry();
+  return SKU_STATE.byBrand[brand] || [];
+}
+
+/** 체인마다 상품 이름이 다르다(같은 바코드) — 그 체인 이름이 있으면 그것을 쓴다 */
+function skuNameFor(sku, brand) {
+  return (sku && sku.names && sku.names[brand]) || (sku && sku.name) || '';
+}
+
+/* 수량 → 상태. 9999 이상은 수량이 아니라 '재고 있음(수량 비공개)' 표식이다.
+   2026-12-02 실측: 이마트24 30주년셀레브레이션 BIZQTY=9999, 같은 매장의 스톰에메랄다는 60.
+   9999를 팩 수로 더하면 매장 한 곳이 9,999팩이 되므로 절대 합계에 넣지 않는다. */
+function qtyState(qty) {
+  if (qty === null || qty === undefined || qty === '') return 'unknown';
+  const n = Number(qty);
+  if (!Number.isFinite(n)) return 'unknown';
+  if (n >= UNDISCLOSED_QTY) return 'undisclosed';
+  return n > 0 ? 'in' : 'out';
+}
+
+/** 레지스트리 항목 + 수량 → 응답 상품. 비공개는 qty:null + qtyHidden:true 로 보낸다. */
+function stockItem(sku, brand, qty) {
+  const state = qtyState(qty);
+  const item = {
+    name: skuNameFor(sku, brand),
+    code: sku.code,
+    unit: sku.unit,
+    state,
+    qty: state === 'in' ? Number(qty) : state === 'out' ? 0 : null
+  };
+  if (state === 'undisclosed') {
+    item.qtyHidden = true;
+    item.label = '재고 있음 (수량 비공개)';
+  }
+  return item;
+}
+
+/** 상품 목록의 합계 — 낱팩과 박스를 섞지 않고, 비공개·미확인은 어느 쪽에도 더하지 않는다 */
+function tallyItems(items) {
+  const out = { packs: 0, boxes: 0, undisclosed: 0, unknown: 0, kinds: 0 };
+  for (const it of items || []) {
+    if (!it) continue;
+    if (it.state === 'undisclosed') {
+      out.undisclosed += 1;
+      out.kinds += 1;
+      continue;
+    }
+    if (it.state === 'unknown') {
+      out.unknown += 1;
+      continue;
+    }
+    const q = Number(it.qty);
+    if (!Number.isFinite(q) || q <= 0) continue;
+    out.kinds += 1;
+    if (it.unit === 'box') out.boxes += q;
+    else out.packs += q;
+  }
+  return out;
+}
+
+/* ── (좌표·상품) 단위 수량 캐시 ──
+   전종 조회는 요청 수가 많아(41~60종 × 격자 지점) 같은 자리를 다시 열 때 업체를 또 두드리면
+   낭비입니다. 점포 이름·주소 같은 고정 정보는 따로(storeMeta) 기억하고, 여기에는
+   [점포코드, 수량] 짝만 담아 메모리를 작게 유지합니다(기본 8분·1,200칸). */
+const SKU_CACHE = new Map();
+const STORE_META = new Map();
+
+function skuCacheKey(brand, point, code) {
+  return brand + '|' + Number(point.lat).toFixed(3) + '|' + Number(point.lng).toFixed(3) + '|' + code;
+}
+
+function skuCacheGet(key, ttl) {
+  const hit = SKU_CACHE.get(key);
+  if (!hit) return null;
+  if (Date.now() - hit.at >= ttl) {
+    SKU_CACHE.delete(key);
+    return null;
+  }
+  return hit.rows;
+}
+
+function skuCacheSet(key, rows, max) {
+  SKU_CACHE.set(key, { at: Date.now(), rows });
+  while (SKU_CACHE.size > max) SKU_CACHE.delete(SKU_CACHE.keys().next().value);
+}
+
+function rememberStoreMeta(brand, store) {
+  const id = String((store && store.id) || '');
+  if (!id) return;
+  const key = brand + '|' + id;
+  if (STORE_META.size > 12000 && !STORE_META.has(key)) STORE_META.delete(STORE_META.keys().next().value);
+  STORE_META.set(key, {
+    id,
+    name: String(store.name || ''),
+    address: String(store.address || ''),
+    lat: Number(store.lat),
+    lng: Number(store.lng),
+    tel: String(store.tel || '')
+  });
+}
+
+function storeMeta(brand, id) {
+  return STORE_META.get(brand + '|' + id) || null;
+}
+
+function pruneSkuCache() {
+  const now = Date.now();
+  const ttl = Math.max(GS25_SKU_CACHE_MS, CU_SKU_CACHE_MS);
+  for (const [key, hit] of SKU_CACHE) {
+    if (now - hit.at >= ttl) SKU_CACHE.delete(key);
+  }
+}
+setInterval(pruneSkuCache, 120000).unref();
+
+/* 격자 지점 — 한 번의 조회가 덮는 반경(1.5km)으로 3km 원을 채운다.
+   중심 + 8방위 1.5km = 9지점(3km에서 가장자리 0.1km 남짓만 비고, 점포가 사실상 없다).
+   반경이 3.6km보다 크면 바깥 링(8지점)을 더한다. */
+function sweepPoints(lat, lng, radius) {
+  const r = Number(radius) || DEFAULT_RADIUS;
+  if (r <= 1600) return ringPoints(lat, lng, []);
+  const cover = Math.min(1500, Math.max(900, Math.round(r * 0.5)));
+  const points = ringPoints(lat, lng, [{ offsetM: cover, dirs: 8 }]);
+  if (r > 3600) {
+    const outer = Math.min(3000, Math.round(r * 0.75));
+    const extra = ringPoints(lat, lng, [{ offsetM: outer, dirs: 8 }]).slice(1);
+    for (const p of extra) points.push(Object.assign({}, p, { tag: 'outer' + Math.round(outer) + ':' + (p.tag || '') }));
+  }
+  return points;
+}
+
+/* CU 는 응답 지연이 커서(실측 1.4~2초 · 2026-12-02 distanceLimitYn=Y) 격자를 5지점으로 줄인다. */
+function cuSweepPoints(lat, lng, radius) {
+  const r = Number(radius) || DEFAULT_RADIUS;
+  if (r < 1400) return [{ lat, lng, tag: 'center' }];
+  const off = Math.min(1500, Math.max(1400, Math.round(r * 0.5)));
+  return ringPoints(lat, lng, [{ offsetM: off, dirs: 4 }]);
+}
+
+/** 동시성 자동 조절 — 남은 요청을 마감 안에 끝내는 동시 실행 수.
+    설정값(시작값)보다 낮추지 않는다: 낮추면 전종 조회가 마감 안에 끝나지 않는다. */
+function adaptConcurrency(rest, leftMs, avgMs, start, max) {
+  const s = Math.max(1, Math.trunc(start || 1));
+  const m = Math.max(s, Math.trunc(max || s));
+  const avg = Number.isFinite(avgMs) && avgMs > 0 ? avgMs : 800;
+  const left = Number.isFinite(leftMs) ? leftMs : 0;
+  if (!rest || left <= 0) return s;
+  const need = Math.ceil((rest * avg) / left);
+  return Math.max(s, Math.min(m, need));
+}
+
+/** 걸린 시간의 중앙값(평균보다 튄 값을 덜 반영) */
+function medianOf(list) {
+  if (!list || !list.length) return 0;
+  const arr = list.slice().sort((a, b) => a - b);
+  return arr[Math.floor(arr.length / 2)];
+}
+
+/** 레지스트리 요약 — /health·응답 meta 용 */
+function skuSummary() {
+  loadSkuRegistry();
+  return {
+    source: SKU_STATE.source,
+    total: SKU_STATE.items.length,
+    gs25: SKU_STATE.byBrand.gs25.length,
+    cu: SKU_STATE.byBrand.cu.length,
+    emart24: SKU_STATE.byBrand.emart24.length
+  };
+}
+
+
 /* --------------------------------------------------- 좌표 → 주소(지역명)
    이마트24 공개 매장 API 와 세븐일레븐 점포 검색은 둘 다 '지역명 글자'가 있어야 하고,
    지역명을 CU 점포 응답에서만 만들면 CU 가 그 상품을 취급하는 점포를 안 줄 때(청림동)
@@ -1029,57 +1377,43 @@ async function collectEmart24(lat, lng, keyword, diag, ctx) {
       note: '이마트24 점포를 찾지 못했습니다(공개 매장 API 포함)'
     };
 
-  const keywords = uniqBy([keyword, '포켓몬카드', '포켓몬'], (k) => k).slice(0, 3);
-  let products = [];
-  /* 점포를 끝까지 읽는 데 시간을 쓴 뒤에는 상품 검색까지하려다 체인 상한에 걸리지 않도록
-     남은 시간을 보고 검색어 시도를 줄인다. */
-  const productStopAt = stopAtFor(ctx && ctx.deadlineAt, CHAIN_SOFT_DEADLINE_MS - 3000);
-  try {
-    for (const kw of keywords) {
-      if (Date.now() > productStopAt) break;
-      products = await emart24Products(kw, diag, sliceTms(productStopAt, 6000));
-      const cards = products.filter((p) => looksLikeCard(p.name));
-      if (cards.length) {
-        products = cards;
-        break;
-      }
-    }
-  } catch (err) {
-    return {
-      stores: [],
-      products: [],
-      hints: stores,
-      note: '이마트24 점포 ' + stores.length + '곳은 찾았지만 상품 검색이 막혔습니다(' + (err.message || '').slice(0, 60) + ')'
-    };
-  }
-  if (!products.length)
-    return { stores: [], products: [], hints: stores, note: '이마트24 상품 검색 0건(점포 ' + stores.length + '곳)' };
-  products = products.slice(0, MAX_PRODUCTS);
-
-  const nameByCode = {};
-  for (const p of products) nameByCode[p.code] = p.name;
+  /* ② 상품 — v2.6: 본점 카탈로그 검색(POST /stock/stock/search)은 '이마트24본점 기준'이라
+     30주년셀레브레이션·크림슨헤이즈 같은 매장 전용 SKU 가 아예 없습니다(2026-12-02 확인).
+     그래서 공용 SKU 레지스트리의 바코드로 `bizNoArr` 일괄 조회를 전 상품에 겁니다.
+     바코드는 GS25·CU·이마트24 가 같으므로 레지스트리 하나로 세 체인을 모두 물을 수 있습니다. */
+  const skus = skuListFor('emart24').slice(0, EMART24_SKU_LIMIT);
+  if (!skus.length)
+    return { stores: [], products: [], hints: stores, note: 'SKU 레지스트리가 비어 있습니다(relay/pokemon-skus.json)' };
+  const products = skus.map((s) => ({ code: s.code, name: skuNameFor(s, 'emart24') }));
 
   const bizNos = stores.map((s) => s.id);
-  const qtyByBiz = new Map();
+  const qtyByBiz = new Map();      /* biz → Map(code → qty) */
+  const failedCodes = new Set();   /* 조회하지 못한 상품 — 그 상품은 「미조회」로 남긴다 */
   let rowCount = 0;
-  /* v1.8 — 점포를 끝까지 읽게 되었으므로 수량 조회도 체인 소프트 마감까지 쓴다.
-     수량 조회는 점포 목록을 다 읽은 뒤에 시작하므로 마감보다 2초 일찍 끊어 부분 결과를 남긴다. */
-  const stopAt = stopAtFor(ctx && ctx.deadlineAt, CHAIN_SOFT_DEADLINE_MS - 2000);
-  for (const p of products) {
-    if (Date.now() > stopAt) break;
-    await emart24Prepare(p.code, diag, sliceTms(stopAt, 5000));
+
+  /* 점포 목록을 다 읽은 뒤 시작하므로 체인 소프트 마감보다 1.5초 일찍 끊어 부분 결과를 남긴다. */
+  const stopAt = stopAtFor(ctx && ctx.deadlineAt, CHAIN_SOFT_DEADLINE_MS - 1500);
+  /* 첫 상품만 준비 호출(재고 화면 세션)을 한 번 거쳐 둔다 — 실패해도 무시한다. */
+  if (Date.now() < stopAt) await emart24Prepare(skus[0].code, diag, sliceTms(stopAt, 4000));
+
+  await mapLimit(skus, EMART24_STOCK_CONCURRENCY, async (sku) => {
+    if (Date.now() > stopAt) {
+      failedCodes.add(sku.code);
+      return;
+    }
     let rows = [];
     try {
-      rows = await emart24StockOne(p.code, bizNos, diag, sliceTms(stopAt, 6000));
+      rows = await emart24StockOne(sku.code, bizNos, diag, sliceTms(stopAt, 6000));
     } catch (err) {
-      rows = [];
+      failedCodes.add(sku.code);
+      return;
     }
     rowCount += rows.length;
     for (const row of rows) {
-      if (!qtyByBiz.has(row.biz)) qtyByBiz.set(row.biz, []);
-      qtyByBiz.get(row.biz).push({ code: p.code, qty: row.qty });
+      if (!qtyByBiz.has(row.biz)) qtyByBiz.set(row.biz, new Map());
+      qtyByBiz.get(row.biz).set(sku.code, row.qty);
     }
-  }
+  });
 
   /* 수량 행이 하나도 없으면 '전 지점 품절'인지 'API 가 막힌 것'인지 구분해야 한다.
      상시 취급 품목(생수)으로 한 번 대조 조회를 해 보고, 그때도 0이면 점포만 알려 준다. */
@@ -1095,23 +1429,42 @@ async function collectEmart24(lat, lng, keyword, diag, ctx) {
 
   const out = [];
   for (const store of stores) {
-    const rows = qtyByBiz.get(store.id) || [];
-    /* 검색한 상품의 재고 행이 없는 점포는 '그 상품 0개'로 본다 — 점포를 빼면
-       사이트에서 미조회로 보여 실제와 다르게 읽힌다. */
-    const byCode = new Map(rows.map((r) => [r.code, r.qty]));
-    const items = products.map((p) => ({
-      name: nameByCode[p.code] || p.code,
-      qty: byCode.has(p.code) ? byCode.get(p.code) : 0,
-      code: p.code
-    }));
-    if (!items.length) continue;
-    out.push(Object.assign({}, store, { brand: 'emart24', items }));
+    const rows = qtyByBiz.get(store.id);
+    const items = [];
+    let missing = 0;
+    for (const sku of skus) {
+      if (rows && rows.has(sku.code)) {
+        items.push(stockItem(sku, 'emart24', rows.get(sku.code)));
+      } else if (failedCodes.has(sku.code)) {
+        items.push(stockItem(sku, 'emart24', null));   /* state:'unknown' */
+        missing += 1;
+      }
+      /* 행이 없고 조회는 성공 = 그 점포는 그 상품을 취급하지 않음(0) → 상품 목록에서 뺀다 */
+    }
+    const meaningful = items.filter((i) => i.state !== 'out');
+    const t = tallyItems(meaningful);
+    /* 행이 하나도 없는 점포도 남긴다 — 전 상품을 물어 0으로 확인된 '없음'이다(미조회와 구분). */
+    out.push(
+      Object.assign({}, store, {
+        brand: 'emart24',
+        items: meaningful,
+        checked: true,
+        partial: missing > 0,
+        uncheckedSkus: missing,
+        skuCount: skus.length,
+        packs: t.packs,
+        boxes: t.boxes,
+        undisclosed: t.undisclosed
+      })
+    );
   }
+
   const note =
-    '점포 ' + out.length + '곳 재고 확인(' +
+    '점포 ' + out.length + '곳 · 카드 ' + skus.length + '종 전수 조회(' +
     (storeVia === 'public' ? '공개 매장 API' : '앱 매장 API') +
-    ' · 응답에 없는 상품은 0)';
-  return { stores: out, products, hints: stores, note };
+    (failedCodes.size ? ' · ' + failedCodes.size + '종 미조회' : '') +
+    ' · 9999는 수량 비공개)' + (rowCount ? '' : ' [대조 조회로 API 확인]');
+  return { stores: out, products, hints: stores, note, coverage: { skus: skus.length, unchecked: failedCodes.size, failed: Array.from(failedCodes) } };
 }
 
 /** 재고 API 가 살아 있는지 확인하는 대조 조회 — 상시 취급 품목으로 한 번만(막히면 한 후보 더) */
@@ -1343,7 +1696,7 @@ async function cuStoresForItem(lat, lng, item, diag, tms) {
     childMealPickUpYn: 'N',
     onlineType: '',
     searchWord: '',
-    distanceLimitYn: 'N',
+    distanceLimitYn: CU_DISTANCE_LIMIT ? 'Y' : 'N',
     stockChkYn: '',
     isCurrentSearch: 'N'
   };
@@ -1390,44 +1743,43 @@ function cuTimeoutFor(hardAt) {
 }
 
 async function collectCu(lat, lng, keyword, diag, radius, deadlineAt) {
-  const products = await cuSearch(keyword, diag);
+  /* v2.6 — CU 도 카드 전종(34종)을 묻습니다(예전 MAX_PRODUCTS=5).
+     CU `/api/store` 는 서버 처리만 1.4~2초(2026-12-02 · distanceLimitYn:"Y" 실측)라
+     지점 × 상품 = 5 × 34 = 170회를 동시성 8→14 로 조절해 23초 안에 최대한 채웁니다.
+     다 못 물은 상품은 「없음」으로 단정하지 않고 점포를 partial 로 남깁니다. */
+  let skus = skuListFor('cu');
+  let products;
+  if (skus.length) {
+    products = skus.map((s) => ({ code: s.code, name: skuNameFor(s, 'cu'), onItemNo: '' }));
+  } else {
+    /* 레지스트리가 비었을 때만 예전 상품 검색으로 물러난다 */
+    products = await cuSearch(keyword, diag);
+    skus = products.map((p) => ({ code: p.code, name: p.name, unit: 'pack', priority: 2, brands: ['cu'], names: {} }));
+  }
   if (!products.length) return { stores: [], products: [], note: '카드 상품 검색 0건' };
 
-  /* 매장별 수량은 로그인 없이도 내려오므로(jipCd + recommendId:"stock") 카드 상품을 물어
-     「0으로 확인된 점포」와 「수량 미확인 점포」를 나눈다.
-     v1.7 — 한 번의 POST /api/store 는 가까운 순 10곳 안팎만 주므로(환호동 3km 실측: 중심 9곳),
-     반경이 1.4km 이상이면 중심 + 주변 격자 지점을 함께 물어 매장코드로 합친다(같은 조건 실측 39곳).
-     v1.8 — 9점 → 17점(내링·외링)으로 늘렸으나 요청 타임아웃을 4.5초로 잘라 CU 수량이 통째로 비었다.
-     v1.9 — 5지점(중심 + 동서남북, 1.4km 이상) × 중심 2종·격자 1종 = 6회로 줄이고,
-             요청 타임아웃은 CU_TIMEOUT_MS(기본 12초)까지, 시작 간격은 CU_PACE_MS(기본 400ms)로 둔다.
-             동시성은 1(직렬)로 시작해, 잰 지연으로 마감 안에 못 끝날 때만 필요한 만큼 올린다(최대 3). */
-  const targets = products.slice(0, MAX_PRODUCTS);
-  const r = Number(radius) || DEFAULT_RADIUS;
-  /* 반경 1.4km 미만이면 중심 1지점(한 번의 조회가 가까운 순 9곳 안팎을 준다).
-     5km·20km 도 격자는 5지점까지만 — CU 지연(6.5초) 때문에 더 늘리면 마감 안에 못 끝난다. */
-  const centers =
-    r < 1400
-      ? [{ lat, lng, tag: 'center' }]
-      : ringPoints(lat, lng, [
-          { offsetM: Math.min(CU_RING_RADIUS_M, Math.max(1400, Math.round(r * 0.5))), dirs: 4 }
-        ]);
+  const centers = cuSweepPoints(lat, lng, radius);
   const jobs = [];
-  for (const center of centers) {
-    const items =
-      center.tag === 'center' ? targets.slice(0, CU_CENTER_ITEMS) : targets.slice(0, CU_RING_ITEMS);
-    for (const item of items) jobs.push({ center, item });
+  for (let pi = 0; pi < centers.length; pi++) {
+    for (const sku of skus) jobs.push({ pi, point: centers[pi], sku, onItemNo: findOnItemNo(products, sku.code) });
   }
 
   /* CU 응답이 끝나야 세븐일레븐(바코드 공유)이 시작되므로 CU 는 체인 소프트 마감보다 조금 일찍 멈춘다. */
   const stopAt = stopAtFor(deadlineAt, CHAIN_SOFT_DEADLINE_MS - 1500);
   const hardAt = Number.isFinite(deadlineAt) ? deadlineAt : Date.now() + NEARBY_DEADLINE_MS;
 
-  const results = [];
+  const qtyByStore = new Map();
+  const storeRows = new Map();      /* 점포코드 → store 기본 정보(주소·좌표) — hints 로도 쓴다 */
+  const seenPoints = new Map();
+  const okByPoint = new Map();
+  const failedPairs = [];
   const latencies = [];
-  let cursor = 0;
-  let conc = 1;
-  let usedConc = 1;
   let skipped = 0;
+  let cursor = 0;
+  let conc = CU_SKU_CONCURRENCY;
+  let usedConc = conc;
+  let withQty = 0;
+  let withoutQty = 0;
 
   while (cursor < jobs.length) {
     if (Date.now() >= stopAt) {
@@ -1437,85 +1789,167 @@ async function collectCu(lat, lng, keyword, diag, radius, deadlineAt) {
     const batch = jobs.slice(cursor, cursor + conc);
     usedConc = Math.max(usedConc, batch.length);
     const wave = await Promise.all(
-      batch.map(async (job, i) => {
-        if (i) await sleep(CU_PACE_MS * i); /* 시작 간격 — 한꺼번에 몰아 보내지 않는다 */
-        if (Date.now() >= hardAt - 4000) return { job, list: [], ms: 0, notSent: true };
+      batch.map(async (job) => {
+        if (Date.now() >= hardAt - 3000) return { job, notSent: true, ms: 0 };
+        const key = skuCacheKey('cu', job.point, job.sku.code);
+        const cached = skuCacheGet(key, CU_SKU_CACHE_MS);
+        if (cached) return { job, rows: cached, ms: 0 };
         const t0 = Date.now();
         try {
-          const list = await cuStoresForItem(job.center.lat, job.center.lng, job.item, diag, cuTimeoutFor(hardAt));
-          return { job, list, ms: Date.now() - t0 };
+          const list = await cuStoresForItem(
+            job.point.lat,
+            job.point.lng,
+            { code: job.sku.code, name: skuNameFor(job.sku, 'cu'), onItemNo: job.onItemNo },
+            diag,
+            cuTimeoutFor(hardAt)
+          );
+          const rows = [];
+          for (const r of list) {
+            rememberStoreMeta('cu', r);
+            rows.push([r.id, r.item.qty]);
+          }
+          skuCacheSet(key, rows, CU_SKU_CACHE_MAX);
+          return { job, rows, ms: Date.now() - t0 };
         } catch (err) {
-          return { job, list: [], ms: Date.now() - t0, error: (err && err.message) || String(err) };
+          return { job, ms: Date.now() - t0, error: (err && err.message) || String(err) };
         }
       })
     );
+
     for (const row of wave) {
-      results.push(row);
-      if (row.notSent) skipped++;
-      else if (row.ms > 0) latencies.push(row.ms);
+      if (row.notSent) {
+        failedPairs.push({ pi: row.job.pi, code: row.job.sku.code });
+        skipped += 1;
+        continue;
+      }
+      if (row.ms > 0) latencies.push(row.ms);
+      if (row.error) {
+        failedPairs.push({ pi: row.job.pi, code: row.job.sku.code });
+        continue;
+      }
+      okByPoint.set(row.job.pi, (okByPoint.get(row.job.pi) || 0) + 1);
+      for (const pair of row.rows) {
+        const id = pair[0];
+        const qty = pair[1];
+        if (qty === null || qty === undefined) {
+          withoutQty += 1;
+          continue;   /* 수량 미확인 → 0으로 속이지 않는다 */
+        }
+        withQty += 1;
+        if (!qtyByStore.has(id)) qtyByStore.set(id, new Map());
+        qtyByStore.get(id).set(row.job.sku.code, qty);
+        if (!seenPoints.has(id)) seenPoints.set(id, new Set());
+        seenPoints.get(id).add(row.job.pi);
+      }
     }
     cursor += batch.length;
-
-    /* 남은 요청이 소프트 마감 안에 끝나는 "가장 작은" 동시성을 고른다.
-       지연이 낮으면 1(직렬) 그대로, 높으면 최대 CU_MAX_CONCURRENCY 까지. */
-    const rest = jobs.length - cursor;
-    const left = stopAt - Date.now();
-    if (rest > 0 && left > 0 && latencies.length) {
-      const avg = latencies.reduce((a, b) => a + b, 0) / latencies.length;
-      const projected = (k) => Math.ceil(rest / k) * (avg + CU_PACE_MS * (k - 1));
-      let k = 1;
-      while (k < CU_MAX_CONCURRENCY && projected(k) > left) k++;
-      conc = k;
-    }
+    conc = adaptConcurrency(
+      jobs.length - cursor,
+      stopAt - Date.now(),
+      medianOf(latencies),
+      CU_SKU_CONCURRENCY,
+      CU_SKU_MAX_CONCURRENCY
+    );
   }
 
-  const byStore = new Map();
+  const maxM = Math.max(300, Number(radius) || DEFAULT_RADIUS);
+  const out = [];
   const hints = [];
-  let withQty = 0;
-  let withoutQty = 0;
-  for (const res of results) {
-    for (const row of res.list) {
-      hints.push(row);
-      if (row.item.qty === null) {
-        withoutQty++;
-        continue; // 수량 미확인 → 0으로 속이지 않는다
+  for (const [id, codes] of qtyByStore) {
+    const meta = storeMeta('cu', id);
+    if (!meta) continue;
+    const dist = distanceM(lat, lng, meta.lat, meta.lng);
+    const base = {
+      id: meta.id,
+      name: meta.name,
+      address: meta.address,
+      lat: meta.lat,
+      lng: meta.lng,
+      tel: meta.tel,
+      brand: 'cu'
+    };
+    hints.push(base);
+    if (dist > maxM) continue;
+    const pts = seenPoints.get(id) || new Set();
+    let complete = false;
+    for (const pi of pts) {
+      if ((okByPoint.get(pi) || 0) >= skus.length) {
+        complete = true;
+        break;
       }
-      withQty++;
-      const cur = byStore.get(row.id) || Object.assign({}, row, { items: [] });
-      const idx = cur.items.findIndex((i) => i.code === row.item.code);
-      if (idx >= 0) cur.items[idx] = row.item;
-      else cur.items.push(row.item);
-      byStore.set(row.id, cur);
     }
+    const items = [];
+    let missing = 0;
+    for (const sku of skus) {
+      if (codes.has(sku.code)) items.push(stockItem(sku, 'cu', codes.get(sku.code)));
+      else if (!complete) {
+        items.push(stockItem(sku, 'cu', null));
+        missing += 1;
+      }
+    }
+    const meaningful = items.filter((i) => i.state !== 'out');
+    const t = tallyItems(meaningful);
+    out.push(
+      Object.assign(base, {
+        items: meaningful,
+        checked: true,
+        partial: !complete,
+        uncheckedSkus: missing,
+        skuCount: skus.length,
+        packs: t.packs,
+        boxes: t.boxes,
+        undisclosed: t.undisclosed
+      })
+    );
   }
-  const stores = Array.from(byStore.values()).map((s) => Object.assign(s, { brand: 'cu' }));
-  const failed = results.filter((x) => x.error && !x.notSent).length;
+  const stores = out.map((s) => Object.assign({}, s, { brand: 'cu' }));
+
+  const pointsComplete = centers.filter((p, i) => (okByPoint.get(i) || 0) >= skus.length).length;
   const avgSec = latencies.length
     ? (latencies.reduce((a, b) => a + b, 0) / latencies.length / 1000).toFixed(1) + '초 평균'
     : '';
   let note;
-  if (withQty) {
+  if (stores.length) {
     note =
-      centers.length > 1
-        ? '점포 ' + stores.length + '곳 재고 확인(' + centers.length + '지점 · ' + jobs.length + '회 조회' +
-          (usedConc > 1 ? ' · 동시 ' + usedConc : '') +
-          (skipped ? ' · 시간 마감으로 ' + skipped + '회 생략' : '') + ')'
-        : '';
+      '점포 ' + stores.length + '곳 · 카드 ' + skus.length + '종 ' + centers.length + '지점 조회(' +
+      pointsComplete + '/' + centers.length + '지점 완료' +
+      (failedPairs.length ? ' · ' + failedPairs.length + '회 미조회' : '') +
+      (usedConc > CU_SKU_CONCURRENCY ? ' · 동시 ' + usedConc : '') +
+      (skipped ? ' · 시간 마감으로 ' + skipped + '회 생략' : '') + ')';
   } else if (withoutQty) {
-    /* 점포는 왔는데 수량 필드가 통째로 빈 경우 — 다음에 원인을 가릴 수 있게 따로 적는다. */
     note =
       'CU 점포 ' + hints.length + '곳이 응답했지만 매장별 수량이 비어 있습니다(수량 ' + jobs.length + '회 조회' +
       (skipped ? ' · 시간 마감으로 ' + skipped + '회 생략' : '') + '). 잠시 뒤 다시 조회하거나 매장에 확인해 주세요.';
-  } else if (failed || skipped) {
+  } else {
     note =
-      'CU 점포 수량 조회 ' + results.length + '회 중 ' + failed + '회가 응답하지 않았습니다' +
+      'CU 점포 수량 조회 ' + jobs.length + '회 중 ' + failedPairs.length + '회가 응답하지 않았습니다' +
       (avgSec ? '(' + avgSec + ')' : '') +
       (skipped ? ' · 시간 마감으로 ' + skipped + '회 생략' : '') +
       ' — 잠시 뒤 다시 조회해 주세요.';
-  } else {
-    note = 'CU 점포는 찾았지만 매장별 수량이 비어 있습니다(상품 ' + products.length + '종 확인). 잠시 뒤 다시 조회해 주세요.';
   }
-  return { stores, products, hints, note, queries: centers.length, requests: jobs.length, concurrency: usedConc };
+  return {
+    stores,
+    products,
+    hints,
+    note,
+    queries: centers.length,
+    requests: jobs.length,
+    concurrency: usedConc,
+    coverage: {
+      skus: skus.length,
+      points: centers.length,
+      pointsComplete,
+      planned: jobs.length,
+      unchecked: failedPairs.length,
+      skipped
+    }
+  };
+}
+
+/** 상품 목록에서 그 바코드의 CU on_item_no 를 찾는다(없으면 빈 문자열) */
+function findOnItemNo(products, code) {
+  for (const p of products || []) if (p && p.code === code) return p.onItemNo || '';
+  return '';
 }
 
 /* ------------------------------------------------------- 세븐일레븐 */
@@ -2545,65 +2979,178 @@ async function collectGs25(lat, lng, keyword, radius, diag, deadlineAt) {
     };
   }
 
-  const products = await gs25Search(keyword, diag);
-  if (!products.length) return { stores: [], products: [], note: 'GS25 카드 상품 검색 0건' };
+  /* v2.6 — GS25_MAX_ITEMS(3종) 제한을 없애고 레지스트리의 카드 전종(41종)을 격자로 묻습니다.
+     요청 수는 41종 × 9지점 = 369회이므로, (좌표·상품) 8분 캐시 + 마감 안에서 동시성을
+     자동으로 올려(기본 6 → 최대 12) 23초 안에 최대한 채웁니다. 다 못 물은 상품은
+     「없음」으로 단정하지 않고 그 점포를 partial 로 표시합니다. */
+  const skus = skuListFor('gs25');
+  if (!skus.length) return { stores: [], products: [], note: 'SKU 레지스트리가 비어 있습니다(relay/pokemon-skus.json)' };
+  const products = skus.map((s) => ({ code: s.code, name: skuNameFor(s, 'gs25') }));
 
-  const targets = products.slice(0, GS25_MAX_ITEMS);
-  /* v1.7 — radiusCondition 은 1500 이 상한(2000 부터 403)이라 반경 3km 를 한 번에 덮지 못한다.
-     중심 + 주변 격자 지점(각 1.5km)을 함께 조회해 매장코드로 합친다.
-     (환호동 3km 실측: 중심 10곳 → 9점 격자 40곳)
-     v1.8 — 9점 → 17점(내링 1.1km · 외링 2.2km). 격자당 상품 3종이라 51회를 동시 4로 나눠 돈다. */
-  const plan = ringPlan(radius || GS25_RADIUS, 1500);
-  const centers = ringPoints(lat, lng, plan.rings);
-  const jobs = [];
-  for (const center of centers) for (const item of targets) jobs.push({ center, item });
+  const points = sweepPoints(lat, lng, radius);
   const stopAt = stopAtFor(deadlineAt, CHAIN_SOFT_DEADLINE_MS);
+  const jobs = [];
+  for (let pi = 0; pi < points.length; pi++) {
+    for (const sku of skus) jobs.push({ pi, point: points[pi], sku });
+  }
+
+  const qtyByStore = new Map();      /* 점포코드 → Map(상품코드 → 수량) */
+  const seenPoints = new Map();      /* 점포코드 → Set(지점 번호) */
+  const okByPoint = new Map();       /* 지점 번호 → 성공한 상품 수 */
+  const failedPairs = [];            /* {pi, code} — 시간·오류로 못 물은 (지점,상품) */
+  const latencies = [];
   let skipped = 0;
-  let lists;
-  try {
-    lists = await mapLimit(jobs, Math.max(1, Math.trunc(GS25_RING_CONCURRENCY)), async (job) => {
-      if (Date.now() > stopAt) {
-        skipped++;
-        return [];
+  let fatal = null;
+  let cursor = 0;
+  let conc = GS25_SKU_CONCURRENCY;
+  let usedConc = conc;
+
+  while (cursor < jobs.length) {
+    if (Date.now() >= stopAt) {
+      skipped += jobs.length - cursor;
+      break;
+    }
+    const batch = jobs.slice(cursor, cursor + conc);
+    usedConc = Math.max(usedConc, batch.length);
+    const wave = await Promise.all(
+      batch.map(async (job) => {
+        const key = skuCacheKey('gs25', job.point, job.sku.code);
+        const cached = skuCacheGet(key, GS25_SKU_CACHE_MS);
+        if (cached) return { job, rows: cached, ms: 0 };
+        const t0 = Date.now();
+        try {
+          const list = await gs25StockForItem(
+            job.point.lat,
+            job.point.lng,
+            { code: job.sku.code, name: skuNameFor(job.sku, 'gs25') },
+            radius,
+            diag,
+            sliceTms(stopAt, 4000),
+            GS25_GRID_QUERY_RADIUS
+          );
+          const rows = [];
+          for (const r of list) {
+            rememberStoreMeta('gs25', r);
+            rows.push([r.id, r.item.qty]);
+          }
+          skuCacheSet(key, rows, GS25_SKU_CACHE_MAX);
+          return { job, rows, ms: Date.now() - t0 };
+        } catch (err) {
+          return {
+            job,
+            ms: Date.now() - t0,
+            error: (err && err.message) || String(err),
+            status: err && err.upstreamStatus
+          };
+        }
+      })
+    );
+
+    for (const row of wave) {
+      if (row.ms > 0) latencies.push(row.ms);
+      if (row.error) {
+        failedPairs.push({ pi: row.job.pi, code: row.job.sku.code });
+        if (row.status === 401 || row.status === 403) fatal = new Error(row.error);
+        continue;
       }
-      try {
-        return await gs25StockForItem(job.center.lat, job.center.lng, job.item, radius, diag, sliceTms(stopAt, 4000));
-      } catch (err) {
-        if (err && (err.upstreamStatus === 401 || err.upstreamStatus === 403)) throw err;
-        if (gs25Session.revoked) throw err;   // 세션 만료 사유를 note 로 올리기 위해
-        return [];
+      okByPoint.set(row.job.pi, (okByPoint.get(row.job.pi) || 0) + 1);
+      for (const pair of row.rows) {
+        const id = pair[0];
+        if (!qtyByStore.has(id)) qtyByStore.set(id, new Map());
+        qtyByStore.get(id).set(row.job.sku.code, pair[1]);
+        if (!seenPoints.has(id)) seenPoints.set(id, new Set());
+        seenPoints.get(id).add(row.job.pi);
       }
-    });
-  } catch (err) {
-    /* 토큰 거절·응답 오류는 점포 0 + 사유로 돌려준다(화면을 비우지 않는다) */
+    }
+    cursor += batch.length;
+    if (fatal) break;
+    conc = adaptConcurrency(
+      jobs.length - cursor,
+      stopAt - Date.now(),
+      medianOf(latencies),
+      GS25_SKU_CONCURRENCY,
+      GS25_SKU_MAX_CONCURRENCY
+    );
+  }
+
+  if (fatal && !qtyByStore.size) {
     return {
       stores: [],
-      products: targets,
-      note: 'GS25 재고를 받지 못했습니다 — ' + ((err && err.message) || String(err)).slice(0, 120)
+      products,
+      note: 'GS25 재고를 받지 못했습니다 — ' + String(fatal.message || '').slice(0, 120)
     };
   }
 
-  const byStore = new Map();
-  for (const list of lists) {
-    for (const row of list) {
-      const cur = byStore.get(row.id) || Object.assign({}, row, { items: [], brand: 'gs25' });
-      const idx = cur.items.findIndex((i) => i.code === row.item.code);
-      if (idx >= 0) cur.items[idx] = row.item;
-      else cur.items.push(row.item);
-      byStore.set(row.id, cur);
+  const maxM = Math.max(300, Number(radius) || DEFAULT_RADIUS);
+  const out = [];
+  for (const [id, codes] of qtyByStore) {
+    const meta = storeMeta('gs25', id);
+    if (!meta) continue;
+    const dist = distanceM(lat, lng, meta.lat, meta.lng);
+    if (dist > maxM) continue;
+    const pts = seenPoints.get(id) || new Set();
+    let complete = false;
+    for (const pi of pts) {
+      if ((okByPoint.get(pi) || 0) >= skus.length) {
+        complete = true;
+        break;
+      }
     }
+    const items = [];
+    let missing = 0;
+    for (const sku of skus) {
+      if (codes.has(sku.code)) items.push(stockItem(sku, 'gs25', codes.get(sku.code)));
+      else if (!complete) {
+        items.push(stockItem(sku, 'gs25', null));
+        missing += 1;
+      }
+    }
+    const meaningful = items.filter((i) => i.state !== 'out');
+    const t = tallyItems(meaningful);
+    out.push({
+      id: meta.id,
+      name: meta.name,
+      address: meta.address,
+      lat: meta.lat,
+      lng: meta.lng,
+      tel: meta.tel,
+      brand: 'gs25',
+      items: meaningful,
+      checked: true,
+      partial: !complete,
+      uncheckedSkus: missing,
+      skuCount: skus.length,
+      packs: t.packs,
+      boxes: t.boxes,
+      undisclosed: t.undisclosed
+    });
   }
 
-  const stores = Array.from(byStore.values());
-  const note = stores.length
-    ? centers.length > 1
-      ? '점포 ' + stores.length + '곳 재고 확인(' + centers.length + '지점 격자 조회 · 반경 1.5km 단위' +
-        (skipped ? ' · 시간 마감으로 ' + skipped + '회 생략' : '') + ')'
-      : ''
-    : 'GS25 점포 재고 응답이 비었습니다(상품 ' + targets.length + '종 · ' + centers.length + '지점 조회 · 반경 ' +
-      Math.round(Math.max(300, Math.min(1500, Number(GS25_RADIUS) || 1000))) +
-      'm). 반경 안에 재고가 잡힌 점포가 없을 수 있습니다.';
-  return { stores, products: targets, note, queries: centers.length };
+  const pointsComplete = points.filter((p, i) => (okByPoint.get(i) || 0) >= skus.length).length;
+  const note = out.length
+    ? '점포 ' + out.length + '곳 · 카드 ' + skus.length + '종 ' + points.length + '지점 조회(' +
+      pointsComplete + '/' + points.length + '지점 완료' +
+      (failedPairs.length ? ' · ' + failedPairs.length + '회 미조회' : '') +
+      (skipped ? ' · 시간 마감으로 ' + skipped + '회 생략' : '') + ')'
+    : 'GS25 점포 재고 응답이 비었습니다(상품 ' + skus.length + '종 · ' + points.length +
+      '지점 조회). 반경 안에 재고가 잡힌 점포가 없을 수 있습니다.';
+  return {
+    stores: out,
+    products,
+    note,
+    queries: points.length,
+    coverage: {
+      skus: skus.length,
+      points: points.length,
+      pointsComplete,
+      checked: okByPoint.size ? Array.from(okByPoint.values()).reduce((a, b) => a + b, 0) : 0,
+      planned: jobs.length,
+      unchecked: failedPairs.length,
+      skipped,
+      concurrency: usedConc,
+      cache: SKU_CACHE.size
+    }
+  };
 }
 
 /* ── v2.2 GS25 상품 지정 3km 격자 ──
@@ -2727,11 +3274,23 @@ function mergeStores(stores, lat, lng, nowIso) {
     );
     if (twin) {
       for (const item of s.items || []) if (!twin.items.some((i) => i.code === item.code)) twin.items.push(item);
+      twin.checked = twin.checked || !!s.checked;
+      twin.partial = twin.partial || !!s.partial;
+      twin.uncheckedSkus = Math.max(twin.uncheckedSkus || 0, Number(s.uncheckedSkus) || 0);
       continue;
     }
-    const items = (s.items || []).filter((i) => Number.isFinite(Number(i.qty)));
-    /* 수량 0으로 확인된 점포도 남긴다(빈 items 만 버린다) */
-    if (!items.length) continue;
+    /* v2.6 — 상태(state)를 기준으로 담는다.
+       · 비공개(9999)·미확인(qty null)을 지우지 않는다(예전 Number.isFinite 필터가 비공개를 지웠다)
+       · 수량 0으로 확인된 점포도 checked 표시가 있으면 남긴다('없음'과 '미조회'를 구분) */
+    const items = (s.items || [])
+      .map((i) => {
+        if (!i) return null;
+        const state = i.state || qtyState(i.qty);
+        return Object.assign({}, i, { state });
+      })
+      .filter((i) => i && i.state !== 'out');
+    if (!items.length && s.checked !== true) continue;
+    const t = tallyItems(items);
     out.push({
       id: `${s.brand}-${s.id}`,
       brand: s.brand,
@@ -2740,8 +3299,26 @@ function mergeStores(stores, lat, lng, nowIso) {
       lat: s.lat,
       lng: s.lng,
       distanceM: distance,
-      status: items.some((i) => Number(i.qty) > 0) ? 'in_stock' : 'out_of_stock',
-      items: items.map((i) => ({ name: i.name, code: String(i.code), qty: Number(i.qty) })),
+      status: t.packs > 0 || t.boxes > 0 || t.undisclosed > 0 ? 'in_stock' : 'out_of_stock',
+      packs: t.packs,
+      boxes: t.boxes,
+      undisclosed: t.undisclosed,
+      checked: s.checked === true,
+      partial: !!s.partial,
+      uncheckedSkus: Number(s.uncheckedSkus) || 0,
+      skuCount: Number(s.skuCount) || 0,
+      items: items.map((i) => {
+        const row = {
+          name: i.name,
+          code: String(i.code || ''),
+          unit: i.unit === 'box' ? 'box' : 'pack',
+          state: i.state,
+          qty: i.qty === null || i.qty === undefined ? null : Number(i.qty)
+        };
+        if (i.qtyHidden) row.qtyHidden = true;
+        if (i.label) row.label = i.label;
+        return row;
+      }),
       updatedAt: nowIso
     });
   }
@@ -2903,6 +3480,8 @@ async function nearby(lat, lng, keyword, radius) {
       if (res.value.note) entry.note = res.value.note;
       const products = res.value.products || [];
       if (products.length) entry.products = products.length;
+      /* v2.6 — 전종 조회가 시간 안에 다 끝났는지(지점·상품 기준)를 함께 남긴다 */
+      if (res.value.coverage) entry.coverage = res.value.coverage;
     } else {
       entry.error = res.error;
       if (res.upstreamStatus) entry.upstream = res.upstreamStatus;
@@ -2914,7 +3493,13 @@ async function nearby(lat, lng, keyword, radius) {
   const merged = mergeStores(stores, lat, lng, nowIso).filter((s) => s.distanceM <= radius);
   /* sources.count 를 실제로 돌려주는 점포 수로 다시 센다(수집 단계 수와 화면 표시가 어긋나지 않게) */
   for (const name of Object.keys(sources)) {
-    sources[name].count = merged.filter((s) => s.brand === name).length;
+    const mine = merged.filter((s) => s.brand === name);
+    sources[name].count = mine.length;
+    /* v2.6 — 일부 상품을 못 물은 점포 수(사이트가 「일부 미조회」로 표시한다) */
+    const partial = mine.filter((s) => s.partial).length;
+    if (partial) sources[name].partial = partial;
+    const undisclosed = mine.filter((s) => s.undisclosed > 0).length;
+    if (undisclosed) sources[name].undisclosed = undisclosed;
   }
 
   const value = {
@@ -2936,6 +3521,7 @@ async function nearby(lat, lng, keyword, radius) {
       queries: geo.queries || []
     },
     sources,
+    skus: Object.assign({ count: skuSummary().total }, skuSummary()),
     stores: merged
   };
 
@@ -3826,10 +4412,18 @@ const server = http.createServer(async (req, res) => {
           rateLimited: lotteGuard.limitedCount,
           lastRateLimitedAt: lotteGuard.lastLimitedAt
         },
+        /* v2.6 — SKU 레지스트리가 어디서 왔는지, 체인별로 몇 종을 묻는지 */
+        skus: Object.assign(
+          { file: SKU_STATE.file, error: SKU_STATE.error || undefined, qtyCache: SKU_CACHE.size, undisclosedAt: UNDISCLOSED_QTY },
+          skuSummary()
+        ),
         limits: {
           perIpPerMin: RATE_LIMIT_PER_MIN,
           maxConcurrent: MAX_CONCURRENT,
-          cacheTtlSec: Math.round(CACHE_MS / 1000)
+          cacheTtlSec: Math.round(CACHE_MS / 1000),
+          gs25Skus: skuSummary().gs25,
+          cuSkus: skuSummary().cu,
+          emart24Skus: skuSummary().emart24
         }
       });
       return;
@@ -3874,6 +4468,40 @@ const server = http.createServer(async (req, res) => {
       } finally {
         guard.inflight -= 1;
       }
+      return;
+    }
+
+    if (path === '/api/skus') {
+      /* v2.6 — 공용 SKU 레지스트리(전종 조회의 단일 출처). 태블릿·사이트가 같은 목록을 본다.
+         /api/skus?brand=gs25 로 체인별만 볼 수도 있다. */
+      const brand = (url.searchParams.get('brand') || '').trim().toLowerCase();
+      loadSkuRegistry();
+      const list = brand ? skuListFor(brand) : SKU_STATE.items;
+      sendJson(res, 200, {
+        ok: true,
+        version: VERSION,
+        generatedAt: SKU_STATE.generatedAt || '',
+        source: SKU_STATE.source,
+        file: SKU_STATE.file,
+        error: SKU_STATE.error || undefined,
+        undisclosedQty: UNDISCLOSED_QTY,
+        counts: {
+          total: SKU_STATE.items.length,
+          gs25: SKU_STATE.byBrand.gs25.length,
+          cu: SKU_STATE.byBrand.cu.length,
+          emart24: SKU_STATE.byBrand.emart24.length,
+          packs: SKU_STATE.items.filter((s) => s.unit === 'pack').length,
+          boxes: SKU_STATE.items.filter((s) => s.unit === 'box').length
+        },
+        items: list.map((s) => ({
+          code: s.code,
+          name: s.name,
+          names: s.names,
+          unit: s.unit,
+          priority: s.priority,
+          brands: s.brands
+        }))
+      });
       return;
     }
 
@@ -3966,7 +4594,7 @@ const server = http.createServer(async (req, res) => {
         if (!gs25Session.access) {
           note = 'GS25 로그인 세션(GS25_ACCESS_TOKEN) 필요';
         } else if (products.length) {
-          const lists = await mapLimit(products.slice(0, GS25_MAX_ITEMS), 1, (p) =>
+          const lists = await mapLimit(products.slice(0, Math.max(1, GS25_MAX_ITEMS)), 1, (p) =>
             gs25StockForItem(lat, lng, p, radius, dg)
           );
           const byStore = new Map();
@@ -4307,6 +4935,15 @@ module.exports = {
   ringPoints,
   ringPlan,
   looksLikeCard,
+  loadSkuRegistry,
+  skuListFor,
+  skuSummary,
+  stockItem,
+  qtyState,
+  tallyItems,
+  sweepPoints,
+  cuSweepPoints,
+  SKU_STATE,
   areaFromStores,
   collectSeven,
   sevenStoreSearch,

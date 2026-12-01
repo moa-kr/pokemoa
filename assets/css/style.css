@@ -1427,6 +1427,8 @@ body.figure-mode .map-brief-toggle { display: none; }
 .p-tag.is-check i { color: #4a6da8; }
 .p-tag.is-soldout { background: var(--grey-soft); border-color: #e0e5ee; color: var(--grey); }
 .p-tag.is-soldout i { color: #8a94a6; }
+.p-tag.is-undisclosed { background: var(--amber-soft); border-color: #f3e0bf; color: var(--amber); }
+.p-tag.is-undisclosed i { color: #a2762f; }
 .p-tag.is-none { background: #fff; border: 1px dashed #cfd6e3; color: var(--muted); }
 .p-tag.is-none i { color: #9aa4b5; }
 .store-item .s-empty { font-size: 11.5px; color: var(--muted); }
@@ -2561,6 +2563,10 @@ body.figure-mode .map-brief-toggle { display: none; }
 
 .chip.chip-relay { background: #e6f7ef; border: 1px solid #b9e6d2; color: #0b7a4b; font-weight: 700; }
 .pm-pill.is-relay { box-shadow: 0 3px 10px rgba(15, 157, 99, 0.28); }
+/* v2.6 — 수량 비공개(이마트24 9999)·일부 미조회 표식 */
+.chip.chip-undisclosed { background: #fdf6e3; border: 1px solid #f0dfae; color: #8a6410; font-weight: 700; }
+.pm-pill.is-relay.is-partial { box-shadow: 0 3px 10px rgba(15, 157, 99, 0.16); }
+.pm-pill.is-relay-partial { background: #fff; border: 1px dashed #c7d2e3; color: #475569; }
 
 /* 매장 목록 스켈레톤 */
 .store-skeleton { padding: 12px; display: grid; gap: 9px; }

@@ -1,0 +1,835 @@
+{
+ "generatedAt": "2026-12-02",
+ "source": "GS25 상품검색 83건 + CU 카드완구 34건 + 이마트24 매장 전용 3건 (2026-12-02 수집)",
+ "note": "unit=pack 은 낱팩, box 는 박스·스페셜 세트. 박스는 낱팩 합계에 더하지 않는다.",
+ "items": [
+  {
+   "code": "8800286279549",
+   "name": "포켓몬)어비스아이카드",
+   "names": {},
+   "unit": "pack",
+   "priority": 1,
+   "brands": [
+    "cu",
+    "emart24"
+   ],
+   "price": 1500,
+   "source": "cu"
+  },
+  {
+   "code": "8809945337583",
+   "name": "포켓몬)크림슨헤이즈카드",
+   "names": {
+    "emart24": "포켓몬카드)크림슨헤이즈"
+   },
+   "unit": "pack",
+   "priority": 1,
+   "brands": [
+    "cu",
+    "emart24"
+   ],
+   "price": 1000,
+   "source": "cu+emart24"
+  },
+  {
+   "code": "8800286275732",
+   "name": "포켓몬카드)30주년메가확장팩",
+   "names": {
+    "cu": "포켓몬)30주년기념카드",
+    "emart24": "포켓몬카드)30주년셀레브레이션"
+   },
+   "unit": "pack",
+   "priority": 1,
+   "brands": [
+    "cu",
+    "emart24",
+    "gs25"
+   ],
+   "price": 3500,
+   "source": "cu+emart24+gs25"
+  },
+  {
+   "code": "8809945338085",
+   "name": "포켓몬카드)나이트원더러",
+   "names": {
+    "cu": "포켓몬)나이트원더러카드"
+   },
+   "unit": "pack",
+   "priority": 1,
+   "brands": [
+    "cu",
+    "emart24",
+    "gs25"
+   ],
+   "price": 1000,
+   "source": "cu+emart24+gs25"
+  },
+  {
+   "code": "8800286279143",
+   "name": "포켓몬카드)니힐제로",
+   "names": {
+    "cu": "포켓몬)니힐제로카드"
+   },
+   "unit": "pack",
+   "priority": 1,
+   "brands": [
+    "cu",
+    "emart24",
+    "gs25"
+   ],
+   "price": 1000,
+   "source": "cu+gs25"
+  },
+  {
+   "code": "8800286279372",
+   "name": "포켓몬카드)닌자스피너",
+   "names": {
+    "cu": "포켓몬)닌자스피너카드"
+   },
+   "unit": "pack",
+   "priority": 1,
+   "brands": [
+    "cu",
+    "emart24",
+    "gs25"
+   ],
+   "price": 1000,
+   "source": "cu+gs25"
+  },
+  {
+   "code": "8800286278085",
+   "name": "포켓몬카드)메가브레이브",
+   "names": {
+    "cu": "포켓몬)메가브레이브"
+   },
+   "unit": "pack",
+   "priority": 1,
+   "brands": [
+    "cu",
+    "emart24",
+    "gs25"
+   ],
+   "price": 1000,
+   "source": "cu+gs25"
+  },
+  {
+   "code": "8800286278115",
+   "name": "포켓몬카드)메가심포니아",
+   "names": {
+    "cu": "포켓몬)메가심포니아"
+   },
+   "unit": "pack",
+   "priority": 1,
+   "brands": [
+    "cu",
+    "emart24",
+    "gs25"
+   ],
+   "price": 1000,
+   "source": "cu+gs25"
+  },
+  {
+   "code": "8800286279709",
+   "name": "포켓몬카드)스톰에메랄다",
+   "names": {
+    "cu": "포켓몬)스톰에메랄다카드"
+   },
+   "unit": "pack",
+   "priority": 1,
+   "brands": [
+    "cu",
+    "emart24",
+    "gs25"
+   ],
+   "price": 1500,
+   "source": "cu+gs25"
+  },
+  {
+   "code": "8800286278535",
+   "name": "포켓몬카드)인페르노X",
+   "names": {
+    "cu": "포켓몬)인페르노X카드"
+   },
+   "unit": "pack",
+   "priority": 1,
+   "brands": [
+    "cu",
+    "emart24",
+    "gs25"
+   ],
+   "price": 1000,
+   "source": "cu+gs25"
+  },
+  {
+   "code": "8809945338207",
+   "name": "포켓몬카드)초전브레이커",
+   "names": {},
+   "unit": "pack",
+   "priority": 1,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 1000,
+   "source": "gs25"
+  },
+  {
+   "code": "8800286278689",
+   "name": "포켓몬카드)메가드림EX",
+   "names": {
+    "cu": "포켓몬)MEGA드림ex카드"
+   },
+   "unit": "box",
+   "priority": 1,
+   "brands": [
+    "cu",
+    "emart24",
+    "gs25"
+   ],
+   "price": 5000,
+   "source": "cu+gs25"
+  },
+  {
+   "code": "8800286279273",
+   "name": "포켓몬카드)메가엘레이드EX",
+   "names": {},
+   "unit": "box",
+   "priority": 1,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 16000,
+   "source": "gs25"
+  },
+  {
+   "code": "8809945338399",
+   "name": "포켓몬카드)테라스탈페스타EX",
+   "names": {
+    "cu": "포켓몬)테라스탈카드"
+   },
+   "unit": "box",
+   "priority": 1,
+   "brands": [
+    "cu",
+    "emart24",
+    "gs25"
+   ],
+   "price": 5000,
+   "source": "cu+gs25"
+  },
+  {
+   "code": "2202000150121",
+   "name": "앤소울)포켓몬카드151",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "cu",
+    "emart24"
+   ],
+   "price": 2500,
+   "source": "cu"
+  },
+  {
+   "code": "8809581507876",
+   "name": "포켓몬)강화확장팩151카드",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "cu",
+    "emart24"
+   ],
+   "price": 2500,
+   "source": "cu"
+  },
+  {
+   "code": "8809581509528",
+   "name": "포켓몬)로스트어비스카드",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "cu",
+    "emart24"
+   ],
+   "price": 1000,
+   "source": "cu"
+  },
+  {
+   "code": "8800286277743",
+   "name": "포켓몬)로켓단의영광",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "cu",
+    "emart24"
+   ],
+   "price": 1000,
+   "source": "cu"
+  },
+  {
+   "code": "8809945339815",
+   "name": "포켓몬)배틀파트너즈카드",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "cu",
+    "emart24"
+   ],
+   "price": 1000,
+   "source": "cu"
+  },
+  {
+   "code": "8809945337750",
+   "name": "포켓몬)변환의가면카드",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "cu",
+    "emart24"
+   ],
+   "price": 1000,
+   "source": "cu"
+  },
+  {
+   "code": "8809581507838",
+   "name": "포켓몬)스노해저드카드",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "cu",
+    "emart24"
+   ],
+   "price": 1000,
+   "source": "cu"
+  },
+  {
+   "code": "8809581509054",
+   "name": "포켓몬)스페이스저글러",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "cu",
+    "emart24"
+   ],
+   "price": 1000,
+   "source": "cu"
+  },
+  {
+   "code": "8809945337507",
+   "name": "포켓몬)와일드포스카드",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "cu",
+    "emart24"
+   ],
+   "price": 1000,
+   "source": "cu"
+  },
+  {
+   "code": "8809581507852",
+   "name": "포켓몬)클레이버스트카드",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "cu",
+    "emart24"
+   ],
+   "price": 1000,
+   "source": "cu"
+  },
+  {
+   "code": "8809581509030",
+   "name": "포켓몬)타임게이저카드",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "cu",
+    "emart24"
+   ],
+   "price": 1000,
+   "source": "cu"
+  },
+  {
+   "code": "8809581507739",
+   "name": "포켓몬)트리플렛비트",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "cu",
+    "emart24"
+   ],
+   "price": 1000,
+   "source": "cu"
+  },
+  {
+   "code": "8809581509603",
+   "name": "포켓몬)패러다임트리거",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "cu",
+    "emart24"
+   ],
+   "price": 1000,
+   "source": "cu"
+  },
+  {
+   "code": "8809581507906",
+   "name": "포켓몬)흑염의지배자",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "cu",
+    "emart24"
+   ],
+   "price": 1000,
+   "source": "cu"
+  },
+  {
+   "code": "8809286670301",
+   "name": "포켓몬카드(와일드블레이즈)",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 500,
+   "source": "gs25"
+  },
+  {
+   "code": "8809286670639",
+   "name": "포켓몬카드)각성의용사",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 500,
+   "source": "gs25"
+  },
+  {
+   "code": "8809945338184",
+   "name": "포켓몬카드)낙원드래고나(1팩)",
+   "names": {
+    "cu": "포켓몬)낙원드래고나카드"
+   },
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "cu",
+    "emart24",
+    "gs25"
+   ],
+   "price": 1000,
+   "source": "cu+gs25"
+  },
+  {
+   "code": "8809286670462",
+   "name": "포켓몬카드)냉혹한반역자",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 500,
+   "source": "gs25"
+  },
+  {
+   "code": "8809286670547",
+   "name": "포켓몬카드)문컬렉션",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 500,
+   "source": "gs25"
+  },
+  {
+   "code": "8809286670370",
+   "name": "포켓몬카드)밴디트링",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 500,
+   "source": "gs25"
+  },
+  {
+   "code": "8800286278023",
+   "name": "포켓몬카드)블랙볼트",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 2000,
+   "source": "gs25"
+  },
+  {
+   "code": "8809945337521",
+   "name": "포켓몬카드)사이버저지",
+   "names": {
+    "cu": "포켓몬)사이버저지카드"
+   },
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "cu",
+    "emart24",
+    "gs25"
+   ],
+   "price": 1000,
+   "source": "cu+gs25"
+  },
+  {
+   "code": "8809945338108",
+   "name": "포켓몬카드)스텔라미라클(1팩)",
+   "names": {
+    "cu": "포켓몬)스텔라미라클카드"
+   },
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "cu",
+    "emart24",
+    "gs25"
+   ],
+   "price": 1000,
+   "source": "cu+gs25"
+  },
+  {
+   "code": "8809286670530",
+   "name": "포켓몬카드)썬컬렉션",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 500,
+   "source": "gs25"
+  },
+  {
+   "code": "8809286670363",
+   "name": "포켓몬카드)에메랄드브레이크",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 500,
+   "source": "gs25"
+  },
+  {
+   "code": "8800286277347",
+   "name": "포켓몬카드)열풍의아레나",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 1000,
+   "source": "gs25"
+  },
+  {
+   "code": "8800286277330",
+   "name": "포켓몬카드)열풍의아레나(1팩)",
+   "names": {
+    "cu": "포켓몬)열풍의아레나"
+   },
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "cu",
+    "emart24",
+    "gs25"
+   ],
+   "price": 1000,
+   "source": "cu+gs25"
+  },
+  {
+   "code": "8809581508453",
+   "name": "포켓몬카드)이브이히어로즈(1팩)",
+   "names": {
+    "cu": "포켓몬)이브이히어로즈"
+   },
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "cu",
+    "emart24",
+    "gs25"
+   ],
+   "price": 1000,
+   "source": "cu+gs25"
+  },
+  {
+   "code": "8809286670646",
+   "name": "포켓몬카드)초차원의침략자",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 500,
+   "source": "gs25"
+  },
+  {
+   "code": "8809286670455",
+   "name": "포켓몬카드)타오르는투사",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 500,
+   "source": "gs25"
+  },
+  {
+   "code": "8800286278054",
+   "name": "포켓몬카드)화이트플레어",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 2000,
+   "source": "gs25"
+  },
+  {
+   "code": "8809286670011",
+   "name": "포켓몬카드1탄",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 500,
+   "source": "gs25"
+  },
+  {
+   "code": "8809286670028",
+   "name": "포켓몬카드2탄",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 500,
+   "source": "gs25"
+  },
+  {
+   "code": "8809286670332",
+   "name": "포켓몬카드가이아볼케이노",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 500,
+   "source": "gs25"
+  },
+  {
+   "code": "8809286670608",
+   "name": "포켓몬카드빛을삼긴어둠",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 500,
+   "source": "gs25"
+  },
+  {
+   "code": "8809286670592",
+   "name": "포켓몬카드어둠을밝힌무지개",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 500,
+   "source": "gs25"
+  },
+  {
+   "code": "8809286670417",
+   "name": "포켓몬카드천공의분노",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 500,
+   "source": "gs25"
+  },
+  {
+   "code": "8809286670424",
+   "name": "포켓몬카드초능력의제왕",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 500,
+   "source": "gs25"
+  },
+  {
+   "code": "8809286670349",
+   "name": "포켓몬카드타이달스톰",
+   "names": {},
+   "unit": "pack",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 500,
+   "source": "gs25"
+  },
+  {
+   "code": "8800286279891",
+   "name": "포켓몬)나오하마스카나ex",
+   "names": {},
+   "unit": "box",
+   "priority": 2,
+   "brands": [
+    "cu",
+    "emart24"
+   ],
+   "price": 17000,
+   "source": "cu"
+  },
+  {
+   "code": "8800286279877",
+   "name": "포켓몬)이브이ex",
+   "names": {},
+   "unit": "box",
+   "priority": 2,
+   "brands": [
+    "cu",
+    "emart24"
+   ],
+   "price": 17000,
+   "source": "cu"
+  },
+  {
+   "code": "8800286279914",
+   "name": "포켓몬)조로아조로아크ex",
+   "names": {},
+   "unit": "box",
+   "priority": 2,
+   "brands": [
+    "cu",
+    "emart24"
+   ],
+   "price": 17000,
+   "source": "cu"
+  },
+  {
+   "code": "8800286278801",
+   "name": "포켓몬카드)스타트덱배틀컬렉션",
+   "names": {},
+   "unit": "box",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 9000,
+   "source": "gs25"
+  },
+  {
+   "code": "8800286279693",
+   "name": "포켓몬카드)스톰에메랄다(박스)",
+   "names": {},
+   "unit": "box",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 45000,
+   "source": "gs25"
+  },
+  {
+   "code": "8800286279532",
+   "name": "포켓몬카드)어비스아이(박스)",
+   "names": {},
+   "unit": "box",
+   "priority": 2,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 45000,
+   "source": "gs25"
+  },
+  {
+   "code": "8809286671049",
+   "name": "포켓몬카드게임3000",
+   "names": {},
+   "unit": "box",
+   "priority": 3,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 3000,
+   "source": "gs25"
+  }
+ ]
+}

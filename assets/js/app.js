@@ -1055,6 +1055,9 @@
       if (counts.in) mcParts.push('<span class="mc">재고 ' + counts.in + "</span>");
       if (counts.none) mcParts.push('<span class="mc">없음 ' + counts.none + "</span>");
       if (pending && !preQuery) mcParts.push('<span class="mc">미조회 ' + pending + "</span>");
+      /* v2.6 — 일부 상품만 확인된 점포(전종 조회가 시간 안에 다 못 끝난 경우) */
+      var partialN = list.filter(function (x) { return x.relay && x.relayPartial; }).length;
+      if (partialN) mcParts.push('<span class="mc">일부 미조회 ' + partialN + "</span>");
       if (policyN) mcParts.push('<span class="mc">위치안내 ' + policyN + "</span>");
       if (emartN) mcParts.push('<span class="mc">이마트 ' + emartN + (emartClosedN ? " · 휴무 " + emartClosedN : "") + "</span>");
       if (emartUnN) mcParts.push('<span class="mc">비공개 ' + emartUnN + "</span>");
@@ -1089,7 +1092,10 @@
         ? (s.emartState === "in" ? "재고 있음" : s.emartState === "undisclosed" ? "수량 비공개" : "품절")
         : (s.offline
           ? ((s.lotte || (s.toys && s.toys.lotte)) ? "도와센터 조회" : (s.brand === "vending" ? "공식 설치 지점" : s.brand === "cardshop" ? "공인 카드샵" : "매장 확인"))
-          : (policyOnlyBrand(s.brand) ? "위치 안내" : (!s.relay && s.status === "none" ? "미조회" : statusText[s.status])));
+          : (policyOnlyBrand(s.brand) ? "위치 안내"
+            : (s.relay && s.relayPartial && s.status !== "in" ? "일부 미조회"
+              : (s.relay && s.relayPartial ? "재고 있음 · 일부 미조회"
+                : (!s.relay && s.status === "none" ? "미조회" : statusText[s.status])))));
       var item = document.createElement("li");
       var btn = document.createElement("button");
       btn.type = "button";
@@ -1114,7 +1120,13 @@
           : (policyOnlyBrand(s.brand)
             ? '<span class="chip chip-policy">앱에서 확인</span>'
             : (s.relay
-              ? '<span class="chip chip-relay">실시간 ' + (s.relayQty || 0) + '개</span>'
+              ? (s.relayQty
+                ? '<span class="chip chip-relay">실시간 ' + s.relayQty + '팩</span>'
+                : (s.relayHidden
+                  ? '<span class="chip chip-relay">재고 있음</span>'
+                  : '<span class="chip chip-relay">실시간 0팩</span>')) +
+                (s.relayHidden ? '<span class="chip chip-undisclosed">수량 비공개 ' + s.relayHidden + '종</span>' : "") +
+                (s.relayPartial ? '<span class="chip chip-check">일부 미조회</span>' : "")
               : '<span class="chip chip-check">수량 미확인</span>')))) +
         toyChipHtml(s) +
         (s.street ? "<small>" + escapeHtml(s.street) + "</small>" : "") +
