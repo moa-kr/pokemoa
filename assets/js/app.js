@@ -165,10 +165,11 @@
     if (!opts || !opts.keepScroll) {
       window.scrollTo({ top: 0, behavior: "auto" });
     }
-    /* 다른 탭의 '지도에서 재고 찾기'·'내 주변 매장 지도 열기'로 넘어온 경우 —
-       이미 떠 있는 진행률 패널(#brandProgress)이 머리글에 밀려 화면 밖에 있으면
-       헤더 바로 아래로 끌어와 보여 준다(패널이 없는 첫 진입은 화면을 건드리지 않는다). */
-    if (name === "map" && prevTab !== "map" && tabEntry === "switch") bpScrollIntoView(140);
+    /* v4.85 — 탭을 눌러 「동네에서 찾기」로 돌아올 때는 화면을 위(0)로만 올린다.
+       v4.69~v4.84 는 여기서 진행률 패널(#brandProgress)로 스크롤해, PC 1280 에서 지역 선택
+       (시·도·동네 검색)이 화면 위로 밀려나고 진행률 패널이 맨 위에 걸렸다(실측 y=419).
+       재고 조회를 시작한 쪽은 pokemoa:search-start 가 origin !== "map" 일 때
+       bpScrollIntoView() 로 직접 끌어오므로(패널이 이미 보이면 그 함수가 건너뛴다) 동작은 그대로다. */
     if (history.replaceState) history.replaceState(null, "", "#" + name);
   }
 
@@ -419,6 +420,11 @@
       /* sticky 헤더 높이는 공지 배너가 붙으면 커진다 — 지금 높이를 재서 헤더 바로 아래로 맞춘다 */
       var header = document.querySelector(".site-header");
       var headerH = header && header.getBoundingClientRect ? Math.round(header.getBoundingClientRect().height) : 0;
+      /* v4.85 — 패널이 화면에 조금이라도 보이면 화면을 끌어오지 않는다(멀쩡한 화면이 튀지 않게).
+         헤더에 가려졌거나 화면 밖으로 완전히 밀렸을 때만 헤더 바로 아래로 맞춘다. */
+      var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+      var rect = bpEl.getBoundingClientRect ? bpEl.getBoundingClientRect() : null;
+      if (rect && vh && rect.bottom > headerH + 4 && rect.top < vh - 40) return;
       if (headerH > 0) bpEl.style.scrollMarginTop = (headerH + 12) + "px";
       var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       try {
