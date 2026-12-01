@@ -354,8 +354,17 @@ window.PokeMoaMap = (function () {
   }
 
   /* ------------------------------------------------------ 카카오 SDK 로드 */
-  /* index.html이 SDK 스크립트를 미리 넣어 두지만(autoload=false), 미리보기·
-     스크립트 지연에 대비해 없으면 직접 불러온 뒤 kakao.maps.load를 부른다. */
+  /* index.html이 SDK 스크립트를 async 로 미리 넣어 두고(autoload=false), 아직 실행 전이면
+     그 스크립트의 load 를 기다린다(v4.84 — 같은 SDK 를 두 번 받지 않게).
+     스크립트가 아예 없으면(미리보기·지연 배포) 직접 불러온 뒤 kakao.maps.load를 부른다. */
+  function pendingKakaoScript() {
+    var list = document.getElementsByTagName("script");
+    for (var i = 0; i < list.length; i += 1) {
+      var src = list[i].src || "";
+      if (src.indexOf("dapi.kakao.com/v2/maps/sdk.js") >= 0) return list[i];
+    }
+    return null;
+  }
   function ensureKakao(cb) {
     var done = false;
     var timer = setTimeout(function () {
@@ -378,6 +387,13 @@ window.PokeMoaMap = (function () {
       }
     }
     if (window.kakao && window.kakao.maps) { boot(); return; }
+    /* index.html 이 넣어 둔 SDK 가 아직 도착하지 않았으면 그 스크립트에 붙는다 */
+    var existing = pendingKakaoScript();
+    if (existing && !existing.__moaDone) {
+      existing.addEventListener("load", boot);
+      existing.addEventListener("error", function () { finish(false); });
+      return;
+    }
     var s = document.createElement("script");
     s.async = true;
     s.src = KAKAO_SDK;
@@ -1746,8 +1762,55 @@ window.PokeMoaMap = (function () {
     });
   }
 
+  /* ------------------------------------------------ 내장 좌표 스냅샷 지연 로딩 (v4.84)
+     152KB 스냅샷은 첫 로딩에서 빼 두고(data-osm.js), 실시간 조회가 실패·지연돼
+     스냅샷이 실제로 필요해지는 순간에 한 번만 받아 옵니다. 받는 동안에는
+     「찾는 중」 로딩 상태를 그대로 두고, 도착하면 같은 조회(seq)로 다시 그립니다. */
+  var SNAPSHOT_SRC = "assets/js/data-osm.js?v=1";   /* 스냅샷을 새로 수집하면 이 v 를 올립니다 */
+  var snapshotLoading = false;
+  var snapshotWaiters = [];
+  function loadOsmSnapshot(cb) {
+    if (window.POKEMOA_OSM_SNAPSHOT) {
+      if (!D.osmSnapshot) D.osmSnapshot = window.POKEMOA_OSM_SNAPSHOT;
+      cb(true);
+      return;
+    }
+    snapshotWaiters.push(cb);
+    if (snapshotLoading) return;
+    snapshotLoading = true;
+    var done = function (ok) {
+      snapshotLoading = false;
+      if (ok && window.POKEMOA_OSM_SNAPSHOT) D.osmSnapshot = window.POKEMOA_OSM_SNAPSHOT;
+      var list = snapshotWaiters.slice();
+      snapshotWaiters.length = 0;
+      list.forEach(function (fn) { try { fn(!!ok && !!D.osmSnapshot); } catch (e) {} });
+    };
+    var s = document.createElement("script");
+    s.async = true;
+    s.src = SNAPSHOT_SRC;
+    s.onload = function () { done(true); };
+    s.onerror = function () { done(false); };
+    document.head.appendChild(s);
+  }
+
   function applySnapshot(seq, reason) {
     var center = st.center;
+    /* 스냅샷 파일을 아직 안 받았으면 받고 나서 같은 조회로 다시 부른다 */
+    if (!D.osmSnapshot) {
+      loadOsmSnapshot(function (ok) {
+        if (seq !== st.seq) return;
+        if (!ok) {
+          st.lastError = reason;
+          st.loading.data = false;
+          st.loading.tiles = false;
+          st.snapshotEmpty = true;
+          finishLoad(seq, false);
+          return;
+        }
+        applySnapshot(seq, reason);
+      });
+      return;
+    }
     var rows = snapshotList();
     /* 새로 추가한 시·군·구는 스냅샷이 없다 — 빈 배열이어도 그대로 두고(오류 아님) 안내만 바꾼다 */
     st.snapshotEmpty = rows.length === 0;

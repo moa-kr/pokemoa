@@ -210,22 +210,9 @@
     if (e) return "~" + mmdd(e) + "(" + dowOf(e) + ")" + (et ? " " + et : "");
     return "";
   }
-  /* 접힌 상태에서 보이는 핵심 한 줄 — summary 첫 문장(너무 길면 80자에서 자름) */
-  function leadLine(item) {
-    if (item && typeof item.lead === "string" && item.lead.trim()) return item.lead.trim();
-    var s = String((item && item.summary) || "").replace(/\s+/g, " ").trim();
-    if (!s) return "";
-    var end = -1;
-    for (var i = 0; i < s.length && i < 100; i++) {
-      if ("。.!?".indexOf(s.charAt(i)) >= 0) { end = i + 1; break; }
-    }
-    var one = end > 0 ? s.slice(0, end) : s;
-    if (one.length > 80) {
-      var cut = one.lastIndexOf(" ", 80);
-      one = one.slice(0, cut > 40 ? cut : 80).replace(/[\s,·]+$/, "") + "…";
-    }
-    return one;
-  }
+  /* 접힌 카드에는 요약 한 줄을 두지 않습니다(v4.84 — 사용자 요청).
+     접힌 상태는 「배지 · 날짜 · 큰 제목 · 더 보기」뿐이고, 요약 본문·특징·링크는
+     「더 보기」를 눌렀을 때만 펼쳐집니다. */
   /* 제목 끝에 붙은 날짜 괄호((11/25~12/1))는 바로 위 날짜 줄과 겹치므로 화면에서만 덜어 냅니다.
      데이터(item.title)는 그대로 두고, 제목 전문은 title 속성에 남깁니다. */
   function cleanTitle(item) {
@@ -300,7 +287,6 @@
     var key = "l-" + String(item.id || item.title || "");
     var open = isOpen(key);
     var when = whenShort(item);
-    var lead = leadLine(item);
     var highlights = (item.highlights || []).map(function (h) {
       return "<li>" + escapeHtml(h) + "</li>";
     }).join("");
@@ -321,8 +307,6 @@
         ' aria-expanded="' + (open ? "true" : "false") + '" aria-controls="pgol-' + escapeHtml(key) + '">' +
         (when ? '<span class="pgo-when">' + escapeHtml(when) + "</span>" : "") +
         '<span class="pgo-title" title="' + escapeHtml(item.title) + '">' + escapeHtml(cleanTitle(item)) + "</span>" +
-        (lead ? '<span class="pgo-lead">' + escapeHtml(lead) + "</span>"
-              : (item.periodLabel ? '<span class="pgo-lead is-period">' + escapeHtml(item.periodLabel) + "</span>" : "")) +
         (hasDetail ? '<span class="pgo-more">' + moreLabel(open) + ' <i aria-hidden="true">' + (open ? "▲" : "▼") + "</i></span>" : "") +
       "</button>";
 

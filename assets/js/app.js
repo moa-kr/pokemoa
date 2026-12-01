@@ -150,6 +150,8 @@
       b.classList.toggle("is-active", b.getAttribute("data-tab") === name);
     });
     currentTab = name;
+    /* v4.84 — 이 탭을 처음 열 때 그 탭의 렌더링을 한 번 돌린다(첫 로딩에서는 건너뛴다) */
+    bootTab(name);
     /* 첫 화면 진입과 탭 전환을 구분해 보낸다(페이지뷰·체류 시간 해석용) */
     var tabEntry = tabBooted ? "switch" : "initial";
     tabBooted = true;
@@ -4321,25 +4323,26 @@
   /* 로더가 같은 이벤트에서 문구를 먼저 다시 칠하므로 한 박자 뒤에 한 번 더 맞춘다. */
   document.addEventListener("moa:route-rendered", function () { setTimeout(applyFreshness, 0); });
 
-  /* --------------------------------------------------------------- 초기화 */
-  buildCalendar();
-  buildScheduleFold();
-  renderSetNav();
-  renderSetSummary();
-  renderCompare();
-  renderRarityChips();
-  renderDex();
-  runCalc();
-  renderBoxPicker();
-  renderBoxBoard();
-  paintStoreLogos();          /* v4.79 — 마크업에 둔 구매처 로고 배지를 SVG 로 교체 */
-  renderReleases();
-  initPop();
-  initSetSearch();
-  initSubTabs();
-  initFx();
-  initFxCalc();
-  initMarketTools();
+  /* --------------------------------------------------------------- 초기화 (v4.84 — 탭별 지연)
+     첫 화면(동네에서 찾기)에는 지도만 있으므로, 다른 네 탭(정가 구매처·일정·소식·도감·시세·팝수 조회)의
+     렌더링은 그 탭을 처음 열 때 한 번만 돌립니다. 예전에는 모두 첫 로딩에 그렸습니다.
+     · 화면 결과는 같습니다 — 탭을 열면 종전과 똑같은 순서로 같은 함수가 돕니다.
+     · 이미 그려진 탭은 다시 그리지 않습니다(`#카드` 같은 주소로 바로 들어오면 그 탭만 그립니다).
+     · 지도 탭은 app.js 바깥(map.js)이 그리므로 여기 목록이 비어 있습니다. */
+  var TAB_BOOT = {
+    map: [],
+    home: [renderBoxPicker, renderBoxBoard, paintStoreLogos],
+    schedule: [buildCalendar, buildScheduleFold, renderReleases, initSubTabs],
+    guide: [renderSetNav, renderSetSummary, renderCompare, renderRarityChips, renderDex, runCalc,
+      initSetSearch, initFx, initFxCalc, initMarketTools],
+    trends: [initPop]
+  };
+  var bootedTabs = {};
+  function bootTab(name) {
+    if (bootedTabs[name]) return;
+    bootedTabs[name] = true;
+    (TAB_BOOT[name] || []).forEach(function (fn) { fn(); });
+  }
 
   /* #stores·#boxStores는 「정가 구매처」 탭의 짧은 주소로 같이 받아 줍니다. */
   function tabOfHash(h) {

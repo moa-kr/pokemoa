@@ -4,13 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-LWRMBRD0X9"></script>
+<!-- Google tag (gtag.js) — v4.84: 대기열(dataLayer)은 첫 줄부터 만들고, 실제 gtag.js 파일은
+     첫 화면 렌더 뒤(load 또는 2.5초)에 붙입니다. 그 전에 쌓인 이벤트는 파일이 도착하면 순서대로 나갑니다. -->
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
   gtag('config', 'G-LWRMBRD0X9');
+  (function () {
+    function loadGa() {
+      if (window.__moaGaOn) return;
+      window.__moaGaOn = true;
+      var s = document.createElement("script");
+      s.async = true;
+      s.src = "https://www.googletagmanager.com/gtag/js?id=G-LWRMBRD0X9";
+      document.head.appendChild(s);
+    }
+    setTimeout(loadGa, 2500);
+    if (document.readyState === "complete") loadGa();
+    else window.addEventListener("load", loadGa, { once: true });
+  })();
 </script>
 
 <title>포켓몬카드모아 — 포켓몬 카드 정가·입고·재고 한눈에</title>
@@ -46,17 +59,41 @@
 <meta name="apple-mobile-web-app-title" content="포켓몬카드모아">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/img/icons/apple-touch-icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23101f3c'/%3E%3Crect x='7' y='7' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05'/%3E%3Crect x='17.5' y='7' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05' opacity='.7'/%3E%3Crect x='7' y='17.5' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05' opacity='.7'/%3E%3Crect x='17.5' y='17.5' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/style.css?v=175">
+<link rel="stylesheet" href="assets/css/style.css?v=176" fetchpriority="high">
+<!-- v4.84 — 자주 쓰는 외부 호스트는 미리 연결해 두어 DNS·TLS 왕복을 줄입니다. -->
+<link rel="preconnect" href="https://dapi.kakao.com" crossorigin>
+<link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin>
+<link rel="dns-prefetch" href="https://www.googletagmanager.com">
 <!-- 카카오맵 JavaScript SDK — autoload=false로 불러 두고 map.js가 kakao.maps.load()로 초기화합니다.
+     v4.84 부터 async — 파싱·첫 화면을 막지 않고, map.js 가 도착 여부를 보고 기다립니다(중복 로드 없음).
      JavaScript 키 도메인에는 https://moa-kr.github.io 만 등록되어 있어, 그 밖의 주소(미등록 프리뷰)에서는
      지도 대신 내장 좌표 스냅샷 안내가 표시됩니다. -->
-<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=63b35e228dacdcc4d0e31f83a7738f22&libraries=services&autoload=false"></script>
+<script async src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=63b35e228dacdcc4d0e31f83a7738f22&libraries=services&autoload=false"></script>
 
 <!-- =====================================================================
      Google AdSense — 게시자 ID ca-pub-2702295880931505 (2026-11-18 발급)
      루트 ads.txt: google.com, pub-2702295880931505, DIRECT, f08c47fec0942fa0
+     v4.84 — 광고 스크립트(약 220KB)를 첫 화면 렌더 뒤(load 또는 2.5초)에 붙입니다.
+     수동 광고 단위(<ins class="adsbygoogle">)는 없고 자동 광고만 쓰므로 늦게 붙어도 화면은 그대로입니다.
      ===================================================================== -->
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2702295880931505" crossorigin="anonymous"></script>
+<script>
+  (function () {
+    var ADS = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2702295880931505";
+    function loadAds() {
+      if (window.__moaAdsOn) return;
+      window.__moaAdsOn = true;
+      var s = document.createElement("script");
+      s.async = true;
+      s.src = ADS;
+      s.crossOrigin = "anonymous";
+      document.head.appendChild(s);
+    }
+    /* load 가 늦어지는 경우(지도 타일·중계 조회)에도 광고는 2.5초 뒤 붙입니다. */
+    setTimeout(loadAds, 2500);
+    if (document.readyState === "complete") loadAds();
+    else window.addEventListener("load", loadAds, { once: true });
+  })();
+</script>
 
 <script type="application/ld+json">
 {
@@ -229,7 +266,7 @@
       <div class="fp-card">
         <div class="fp-media">
           <img src="assets/img/figure/palmsize-wonders-gs25.jpg" alt="GS25 포켓몬스터 팜사이즈 원더 피규어 공식 판매 이미지 — 몬스터볼 케이스와 1탄 6종 피규어"
-               width="600" height="736" loading="lazy">
+               width="600" height="736" loading="lazy" decoding="async">
           <span class="fp-flag">GS25 NEW</span>
         </div>
         <div class="fp-body">
@@ -666,7 +703,7 @@
     <!-- ------------------------------------------------------ GS25 피규어 안내 띠 -->
     <section class="figure-strip" id="figureStrip" aria-labelledby="figureStripTitle" hidden>
       <div class="fs-main">
-        <img class="fs-thumb" src="assets/img/figure/palmsize-wonder-1.jpg" alt="GS25 팜사이즈 원더 1탄 상품 이미지" width="96" height="96" loading="lazy">
+        <img class="fs-thumb" src="assets/img/figure/palmsize-wonder-1.jpg" alt="GS25 팜사이즈 원더 1탄 상품 이미지" width="96" height="96" loading="lazy" decoding="async">
         <div class="fs-copy">
           <p class="fs-eyebrow"><span class="fs-new">NEW</span> GS25 신상 · 2026.11.20 출시</p>
           <h2 id="figureStripTitle">포켓몬스터 팜사이즈 원더 피규어</h2>
@@ -1835,11 +1872,11 @@
   </div>
 </template>
 
-<script src="assets/js/data.js?v=147"></script>
+<script src="assets/js/data.js?v=148"></script>
 <script src="assets/js/emart.js?v=141"></script>
 <script src="assets/js/lottemart.js?v=7"></script>
-<script src="assets/js/map.js?v=151"></script>
-<script src="assets/js/app.js?v=166"></script>
+<script src="assets/js/map.js?v=152"></script>
+<script src="assets/js/app.js?v=167"></script>
 <!-- GS25 팜사이즈 원더 피규어 — 안내 팝업·상품 전환·주변 GS25 재고 조회 (data.js 의 figure) -->
 <script src="assets/js/figure.js?v=145"></script>
 <!-- 공식 콜라보 — assets/data/collabs.json 을 읽어 일정·소식 > 공식 콜라보 칸을 그립니다. -->
@@ -1848,7 +1885,7 @@
      새 소식은 cardnews.json 의 items 배열에 한 건 추가하면 자동으로 표시됩니다. -->
 <script src="assets/js/cardnews.js?v=1" defer></script>
 <!-- 포켓몬 GO — assets/data/pokemongo.json 을 읽어 일정·소식 > 포켓몬 GO 칸을 그립니다. -->
-<script src="assets/js/pokemongo.js?v=142" defer></script>
+<script src="assets/js/pokemongo.js?v=143" defer></script>
 <!-- 이번 주 핵심 일정 띠 — pokemongo.json·collabs.json 의 날짜를 오늘(KST) 기준으로 계산해
      가장 가까운 1~2건만 상단에 보여 주고, 누르면 해당 일정 칸으로 이동합니다. -->
 <script src="assets/js/week-badge.js?v=2" defer></script>
