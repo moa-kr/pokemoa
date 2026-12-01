@@ -2193,18 +2193,31 @@
         origin: intent.mode === "gps" ? "geo" : intent.mode === "drag" ? "map" : "search"
       };
 
-    if (intent.source === "saved" && intent.label) {
-      toast("지난번 찾은 ‘" + intent.label + "’ 자리에서 시작합니다.");
-    } else if (intent.source === "pinned" && intent.label) {
-      toast("고정한 ‘" + intent.label + "’ 자리에서 시작합니다.");
+    /* v4.87(2026-12-02) — 접속할 때 자동으로 뜨던 시작 안내 토스트 두 개를 없앴다.
+       「지난번 찾은 ‘…’ 자리에서 시작합니다」(saved) · 「고정한 ‘…’ 자리에서 시작합니다」(pinned).
+       사용자 요청: 「포케모아 처음 접속하면 안내 문구 하나 뜨잖아?? 그거 의미 없는거 같은데 지워주라」.
+       시작 화면은 이미 지역 선택 칸(시·도/시·군·구)과 「📌 이 지역 고정」 체크 상태로 어디서
+       시작했는지 보여 주므로 토스트로 한 번 더 알리지 않는다. 사용자가 직접 「이 지역 고정」을
+       누를 때의 피드백 토스트(pinSync 쪽 「고정했습니다 / 고정을 풀었습니다」)는 그대로 둔다. */
+    if (intent.source === "default") {
+      firstVisitHint(region);
     }
     trackEvent("last_location_boot", { source: intent.source, mode: intent.mode, radius_km: filterState.radius / 1000 });
+  }
 
-    /* v4.87(2026-12-02) — 첫 접속 때 1.6초 뒤 뜨던 지역 안내 토스트(「지금은 ‘서울’ 기준이에요 …」)를 없앴다
-       (사용자 요청: 「처음 접속하면 안내 문구 하나 뜨잖아?? 그거 의미 없는거 같은데 지워주라」).
-       기본 지역(서울 광화문)은 화면의 지역 선택 칸이 그대로 보여 주고, 이 지역 고정도 같은 줄에
-       있어 따로 토스트로 알리지 않는다. 첫 방문에 자동으로 뜨는 안내는 이제 없다
-       (팝업은 어드민 설정 popup.enabled=false 로 꺼져 있다). */
+  /* 처음 온 방문자(지역 고정·저장된 마지막 위치가 없는 경우)에게만 한 번 —
+     기본 지역이 보이는 이유와 다음에 누를 곳을 부드럽게 알려 준다(v4.62, 2026-11-27). */
+  var FIRST_GUIDE_KEY = "pokemoa.firstVisitGuideAt";
+  function firstVisitHint(region) {
+    var seen = "";
+    try { seen = localStorage.getItem(FIRST_GUIDE_KEY) || ""; } catch (e) { seen = ""; }
+    if (seen) return;
+    try { localStorage.setItem(FIRST_GUIDE_KEY, new Date().toISOString()); } catch (e) {}
+    var label = region ? lastRegionLabel(region) : "기본 지역";
+    setTimeout(function () {
+      toast("처음이세요? 지금은 ‘" + label + "’ 기준이에요. ‘📌 이 지역 고정’을 누르면 다음에도 이 동네에서 시작해요.");
+    }, 1600);
+    trackEvent("first_visit_guide", { region: label });
   }
 
   /* 첫 위치: ① 주소에 붙은 ?region=·?lat=&lng= ② 저장된 마지막 검색 위치 ③ 기본(서울 광화문) */
