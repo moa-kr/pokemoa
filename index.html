@@ -46,7 +46,7 @@
 <meta name="apple-mobile-web-app-title" content="포켓몬카드모아">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/img/icons/apple-touch-icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23101f3c'/%3E%3Crect x='7' y='7' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05'/%3E%3Crect x='17.5' y='7' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05' opacity='.7'/%3E%3Crect x='7' y='17.5' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05' opacity='.7'/%3E%3Crect x='17.5' y='17.5' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/style.css?v=174">
+<link rel="stylesheet" href="assets/css/style.css?v=175">
 <!-- 카카오맵 JavaScript SDK — autoload=false로 불러 두고 map.js가 kakao.maps.load()로 초기화합니다.
      JavaScript 키 도메인에는 https://moa-kr.github.io 만 등록되어 있어, 그 밖의 주소(미등록 프리뷰)에서는
      지도 대신 내장 좌표 스냅샷 안내가 표시됩니다. -->
@@ -976,13 +976,14 @@
       <div class="section-head">
         <div>
           <span class="eyebrow" data-copy="issuesEyebrow">최근 이슈되는 카드 이슈</span>
-          <h2 id="issues-title" data-copy="issuesTitle">2026년 11월 카드 게임 소식</h2>
+          <h2 id="issues-title" data-copy="issuesTitle">카드 게임 소식</h2>
           <p data-copy-html="issuesDesc">공식 공지와 보도로 확인한 소식입니다. 지난 소식은 접어 두고, 날짜·링크는 원문 기준입니다.</p>
         </div>
         <a class="head-link" href="https://www.pokemonkorea.co.kr/" target="_blank" rel="noopener" data-copy="issuesLink">포켓몬코리아 소식 ↗</a>
       </div>
       <ol class="issue-list" id="issueList"></ol>
-      <!-- v4.79 — 오늘(KST) 이전 날짜이거나 「마감」으로 끝난 소식은 접어 둡니다(app.js renderIssues). -->
+      <!-- v4.83 — 오늘(KST)보다 지난 소식(마감·종료일 경과)은 접어 둡니다(assets/js/cardnews.js).
+           소식 목록·지난 소식 처리·제목의 연·월은 모두 assets/data/cardnews.json 에서 옵니다. -->
       <p class="issue-empty" id="issueEmpty" hidden>지금은 진행 중인 소식이 없습니다. 지난 소식은 아래에서 볼 수 있습니다.</p>
       <div class="issue-past-wrap">
         <button type="button" class="dex-more issue-past-toggle" id="issuePastToggle" aria-expanded="false" aria-controls="issuePastList" hidden>지난 소식 보기</button>
@@ -1834,17 +1835,20 @@
   </div>
 </template>
 
-<script src="assets/js/data.js?v=146"></script>
+<script src="assets/js/data.js?v=147"></script>
 <script src="assets/js/emart.js?v=141"></script>
 <script src="assets/js/lottemart.js?v=7"></script>
 <script src="assets/js/map.js?v=151"></script>
-<script src="assets/js/app.js?v=165"></script>
+<script src="assets/js/app.js?v=166"></script>
 <!-- GS25 팜사이즈 원더 피규어 — 안내 팝업·상품 전환·주변 GS25 재고 조회 (data.js 의 figure) -->
 <script src="assets/js/figure.js?v=145"></script>
 <!-- 공식 콜라보 — assets/data/collabs.json 을 읽어 일정·소식 > 공식 콜라보 칸을 그립니다. -->
 <script src="assets/js/collabs.js?v=141" defer></script>
+<!-- 카드 게임 소식 — assets/data/cardnews.json 을 읽어 일정·소식 > 카드 게임 소식 칸을 그립니다.
+     새 소식은 cardnews.json 의 items 배열에 한 건 추가하면 자동으로 표시됩니다. -->
+<script src="assets/js/cardnews.js?v=1" defer></script>
 <!-- 포켓몬 GO — assets/data/pokemongo.json 을 읽어 일정·소식 > 포켓몬 GO 칸을 그립니다. -->
-<script src="assets/js/pokemongo.js?v=141" defer></script>
+<script src="assets/js/pokemongo.js?v=142" defer></script>
 <!-- 이번 주 핵심 일정 띠 — pokemongo.json·collabs.json 의 날짜를 오늘(KST) 기준으로 계산해
      가장 가까운 1~2건만 상단에 보여 주고, 누르면 해당 일정 칸으로 이동합니다. -->
 <script src="assets/js/week-badge.js?v=2" defer></script>

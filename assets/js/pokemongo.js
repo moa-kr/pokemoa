@@ -45,7 +45,8 @@
     data: null,
     view: "calendar",
     month: "", /* YYYY-MM */
-    day: "" /* YYYY-MM-DD */
+    day: "", /* YYYY-MM-DD */
+    open: {} /* 「더 보기」로 펼친 카드 키 — 다시 그려도 펼침을 유지합니다. */
   };
 
   /* ------------------------------------------------------------ 날짜 도구 */
@@ -186,6 +187,59 @@
     return RECURRING_HEAD[p.head] ? p.head : (p.head || trimSegment(p.tail));
   }
 
+  /* ---------------------------------------------- 접기/펼치기 (v4.83)
+     목록·날짜 패널 모두 처음에는 「날짜 + 큰 제목 + 핵심 한 줄」만 보이고,
+     「더 보기」를 누를 때만 기간 전체·요약 본문·특징 목록·원문 링크가 펼쳐집니다.
+     펼친 카드는 state.open 에 키를 남겨 다시 그려도(필터·월 이동) 그대로 펼쳐 둡니다. */
+  function dowOf(key) {
+    var d = new Date(key + "T00:00:00");
+    return isFinite(d.getTime()) ? DOW[d.getDay()] : "";
+  }
+  /* 제목 위에 다는 짧은 날짜 — 12/02(수) 10:00~23:59 · 12/02(수)~12/07(월) · ~12/07(월) */
+  function whenShort(item) {
+    var s = dateOnly(item.startDate);
+    var e = dateOnly(item.endDate);
+    var st = item.startTime || "";
+    var et = item.endTime || "";
+    if (s && e && s === e) {
+      var same = st && et ? st + "~" + et : st ? st + "부터" : et ? et + "까지" : "";
+      return mmdd(s) + "(" + dowOf(s) + ")" + (same ? " " + same : "");
+    }
+    if (s && e) return mmdd(s) + "(" + dowOf(s) + ")~" + mmdd(e) + "(" + dowOf(e) + ")";
+    if (s) return mmdd(s) + "(" + dowOf(s) + ")부터" + (st ? " " + st : "");
+    if (e) return "~" + mmdd(e) + "(" + dowOf(e) + ")" + (et ? " " + et : "");
+    return "";
+  }
+  /* 접힌 상태에서 보이는 핵심 한 줄 — summary 첫 문장(너무 길면 80자에서 자름) */
+  function leadLine(item) {
+    if (item && typeof item.lead === "string" && item.lead.trim()) return item.lead.trim();
+    var s = String((item && item.summary) || "").replace(/\s+/g, " ").trim();
+    if (!s) return "";
+    var end = -1;
+    for (var i = 0; i < s.length && i < 100; i++) {
+      if ("。.!?".indexOf(s.charAt(i)) >= 0) { end = i + 1; break; }
+    }
+    var one = end > 0 ? s.slice(0, end) : s;
+    if (one.length > 80) {
+      var cut = one.lastIndexOf(" ", 80);
+      one = one.slice(0, cut > 40 ? cut : 80).replace(/[\s,·]+$/, "") + "…";
+    }
+    return one;
+  }
+  /* 제목 끝에 붙은 날짜 괄호((11/25~12/1))는 바로 위 날짜 줄과 겹치므로 화면에서만 덜어 냅니다.
+     데이터(item.title)는 그대로 두고, 제목 전문은 title 속성에 남깁니다. */
+  function cleanTitle(item) {
+    var t = String((item && item.title) || "");
+    return t.replace(/\s*\(\s*\d{1,2}\/\d{1,2}\s*[~\-–]\s*\d{1,2}\/\d{1,2}\s*\)\s*$/, "").trim() || t;
+  }
+  function isOpen(key) { return !!state.open[key]; }
+  function toggleState(key) {
+    if (state.open[key]) delete state.open[key];
+    else state.open[key] = 1;
+    return !!state.open[key];
+  }
+  function moreLabel(open) { return open ? "접기" : "더 보기"; }
+
   /* ---------------------------------------------------------- 필터 칩 */
   function chipRow(rowEl, items, current, onPick) {
     if (!rowEl) return;
@@ -243,6 +297,10 @@
   /* ------------------------------------------------------------ 카드(목록) */
   function cardHtml(item, today, nowMin) {
     var status = statusOf(item, today, nowMin);
+    var key = "l-" + String(item.id || item.title || "");
+    var open = isOpen(key);
+    var when = whenShort(item);
+    var lead = leadLine(item);
     var highlights = (item.highlights || []).map(function (h) {
       return "<li>" + escapeHtml(h) + "</li>";
     }).join("");
@@ -250,6 +308,24 @@
       return '<a href="' + escapeHtml(l.url) + '" target="_blank" rel="noopener">' + escapeHtml(l.label) + " ↗</a>";
     }).join("");
     var todayTag = isToday(item, today) && status !== "ended" ? '<span class="pgo-today">오늘</span>' : "";
+
+    /* 접힌 상태에서도 기간은 한 줄로 남깁니다(요약이 없거나 짧은 일정은 이 줄이 핵심 정보). */
+    var detail =
+      (item.summary ? '<p class="pgo-summary-text">' + escapeHtml(item.summary) + "</p>" : "") +
+      (highlights ? '<ul class="pgo-points">' + highlights + "</ul>" : "") +
+      (links ? '<div class="pgo-links">' + links + "</div>" : "");
+    var hasDetail = !!(item.summary || highlights.length || links.length);
+
+    var head =
+      '<button type="button" class="pgo-head" data-pgo-toggle="' + escapeHtml(key) + '"' +
+        ' aria-expanded="' + (open ? "true" : "false") + '" aria-controls="pgol-' + escapeHtml(key) + '">' +
+        (when ? '<span class="pgo-when">' + escapeHtml(when) + "</span>" : "") +
+        '<span class="pgo-title" title="' + escapeHtml(item.title) + '">' + escapeHtml(cleanTitle(item)) + "</span>" +
+        (lead ? '<span class="pgo-lead">' + escapeHtml(lead) + "</span>"
+              : (item.periodLabel ? '<span class="pgo-lead is-period">' + escapeHtml(item.periodLabel) + "</span>" : "")) +
+        (hasDetail ? '<span class="pgo-more">' + moreLabel(open) + ' <i aria-hidden="true">' + (open ? "▲" : "▼") + "</i></span>" : "") +
+      "</button>";
+
     return '<li class="pgo-card is-' + status + '" data-status="' + status + '" data-type="' + escapeHtml(item.type || "") + '">' +
       '<div class="pgo-top">' +
         '<span class="pgo-type">' + escapeHtml(item.typeLabel || "") + "</span>" +
@@ -258,11 +334,12 @@
           escapeHtml(item.sourceLabel || "공식") + "</span>" +
         statusChip(item, status, today) +
       "</div>" +
-      '<h3 class="pgo-title">' + escapeHtml(item.title) + "</h3>" +
-      '<p class="pgo-period">' + escapeHtml(item.periodLabel || "") + "</p>" +
-      (item.summary ? '<p class="pgo-summary-text">' + escapeHtml(item.summary) + "</p>" : "") +
-      (highlights ? '<ul class="pgo-points">' + highlights + "</ul>" : "") +
-      (links ? '<div class="pgo-links">' + links + "</div>" : "") +
+      head +
+      (hasDetail
+        ? '<div class="pgo-detail" id="pgol-' + escapeHtml(key) + '"' + (open ? "" : " hidden") + ">" +
+            '<p class="pgo-period">' + escapeHtml(item.periodLabel || "") + "</p>" + detail +
+          "</div>"
+        : "") +
       "</li>";
   }
 
@@ -279,11 +356,7 @@
     } else {
       listEl.innerHTML = list.map(function (it) { return cardHtml(it, today, nowMin); }).join("");
     }
-    listEl.querySelectorAll(".pgo-links a").forEach(function (a) {
-      a.addEventListener("click", function () {
-        track("pgo_outbound", { link: a.getAttribute("href") });
-      });
-    });
+    /* v4.83 — 원문 링크 추적은 목록 전체 클릭 처리(handleToggleClick 옆)에서 한 번만 합니다. */
   }
 
   function renderSummary(all, today, nowMin) {
@@ -462,18 +535,38 @@
     else if (r && key === r.end) dayTag = "마지막 날";
     else dayTag = "기간 중";
 
+    /* v4.83 — 날짜를 눌렀을 때 펼쳐지는 카드도 「제목 + 한 줄」만 먼저 보이고,
+       「더 보기」로 요약 본문·특징·원문 링크를 폅니다. 이어서 진행 중(compact) 카드는 원래 짧아 그대로 둡니다. */
+    var tkey = "d-" + String(item.id || item.title || "");
+    var open = isOpen(tkey);
+    var detail =
+      (item.summary ? '<p class="pgcal-ev-sum">' + escapeHtml(item.summary) + "</p>" : "") +
+      (points ? '<ul class="pgcal-ev-points">' + points + "</ul>" : "") +
+      (links ? '<div class="pgcal-ev-links">' + links + "</div>" : "");
+    var hasDetail = !!(item.summary || points || links);
+
     return '<article class="pgcal-ev ' + typeClass(item) + (compact ? " is-compact" : "") + '">' +
       '<div class="pgcal-ev-top">' +
         '<span class="pgcal-ev-type">' + escapeHtml(item.typeLabel || "") + "</span>" +
         '<span class="pgcal-ev-state is-' + status + '">' + escapeHtml(STATUS_LABEL[status] || "") + "</span>" +
         '<span class="pgcal-ev-when">' + whenLabel(item, key) + "</span>" +
       "</div>" +
-      '<h4 class="pgcal-ev-title">' + escapeHtml(item.title) + "</h4>" +
-      '<p class="pgcal-ev-meta">' + escapeHtml(item.periodLabel || "") + " · " + escapeHtml(dayTag) +
-        " · " + escapeHtml(item.sourceLabel || "공식") + "</p>" +
-      (item.summary ? '<p class="pgcal-ev-sum">' + escapeHtml(item.summary) + "</p>" : "") +
-      (!compact && points ? '<ul class="pgcal-ev-points">' + points + "</ul>" : "") +
-      (links ? '<div class="pgcal-ev-links">' + links + "</div>" : "") +
+      '<h4 class="pgcal-ev-title" title="' + escapeHtml(item.title) + '">' + escapeHtml(cleanTitle(item)) + "</h4>" +
+      (compact
+        ? '<p class="pgcal-ev-meta">' + escapeHtml(item.periodLabel || "") + " · " + escapeHtml(dayTag) +
+            " · " + escapeHtml(item.sourceLabel || "공식") + "</p>" +
+          (item.summary ? '<p class="pgcal-ev-sum">' + escapeHtml(item.summary) + "</p>" : "") +
+          (links ? '<div class="pgcal-ev-links">' + links + "</div>" : "")
+        : (hasDetail
+            ? '<button type="button" class="pgcal-ev-more" data-pgo-toggle="' + escapeHtml(tkey) + '"' +
+                ' aria-expanded="' + (open ? "true" : "false") + '" aria-controls="pgod-' + escapeHtml(tkey) + '">' +
+                moreLabel(open) + ' <i aria-hidden="true">' + (open ? "▲" : "▼") + "</i></button>" +
+              '<div class="pgcal-ev-detail" id="pgod-' + escapeHtml(tkey) + '"' + (open ? "" : " hidden") + ">" +
+                '<p class="pgcal-ev-meta">' + escapeHtml(item.periodLabel || "") + " · " + escapeHtml(dayTag) +
+                  " · " + escapeHtml(item.sourceLabel || "공식") + "</p>" +
+                detail + "</div>"
+            : '<p class="pgcal-ev-meta">' + escapeHtml(item.periodLabel || "") + " · " + escapeHtml(dayTag) +
+                " · " + escapeHtml(item.sourceLabel || "공식") + "</p>")) +
       "</article>";
   }
 
@@ -582,6 +675,43 @@
   }
 
   /* ------------------------------------------------------------ 이벤트 연결 */
+  /* 「더 보기 / 접기」 — 목록 카드와 날짜 패널 카드가 같은 규칙을 씁니다.
+     누른 카드의 aria-controls 대상만 열고 닫으며, 펼침은 state.open 에 남겨 재그리기에도 유지됩니다. */
+  function paintToggle(btn, open) {
+    var host = btn.classList && btn.classList.contains("pgo-head") ? btn.querySelector(".pgo-more") : btn;
+    if (!host) return;
+    var arrow = host.querySelector("i");
+    host.textContent = moreLabel(open) + " ";
+    if (arrow) {
+      arrow.textContent = open ? "▲" : "▼";
+      host.appendChild(arrow);
+    }
+  }
+  function handleToggleClick(e) {
+    var btn = e.target && e.target.closest ? e.target.closest("[data-pgo-toggle]") : null;
+    if (!btn) return false;
+    var key = btn.getAttribute("data-pgo-toggle");
+    if (!key) return false;
+    var panel = document.getElementById(btn.getAttribute("aria-controls") || "");
+    var open = toggleState(key);
+    if (panel) {
+      if (open) panel.removeAttribute("hidden");
+      else panel.setAttribute("hidden", "");
+    }
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    paintToggle(btn, open);
+    track("pgo_toggle", { open: open, id: key });
+    return true;
+  }
+
+  if (listEl) {
+    listEl.addEventListener("click", function (e) {
+      if (handleToggleClick(e)) return;
+      var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+      if (a) track("pgo_outbound", { link: a.getAttribute("href") });
+    });
+  }
+
   viewBtns.forEach(function (b) {
     b.addEventListener("click", function () {
       state.view = b.getAttribute("data-pgo-view") || "calendar";
@@ -627,6 +757,7 @@
 
   if (dayPanel) {
     dayPanel.addEventListener("click", function (e) {
+      if (handleToggleClick(e)) return;
       var t = e.target.closest ? e.target.closest("[data-goto]") : null;
       if (t && state.data) {
         var key = t.getAttribute("data-goto");

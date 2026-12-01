@@ -2500,64 +2500,6 @@ window.POKEMOA_DATA = (function () {
     { set: "30th CELEBRATION", total: 176, from: 17, to: 46, label: "피카츄 30종 (017~046)", note: "30명의 일러스트레이터가 한 장씩 그린 피카츄 시리즈입니다. 카드마다 01/30~30/30 마크가 들어갑니다." }
   ];
 
-  /* ---------------------------------------------------- 최근 카드 이슈 */
-  var cardIssues = [
-    {
-      date: "2026-11-18", tag: "마감", kind: "urgent",
-      title: "Team Masters 2027 추첨 발표가 11/20로 연기 · 참가 약관 동의는 11/18 23:59까지",
-      body: "주최 측이 11/13 공지에서 추첨 결과 발표를 11/13 14시에서 11/20 14시(한국 시간)로 미뤘습니다. 팀원 전원이 약관에 동의해야 엔트리가 끝나고, 동의 기간은 11/13 14시 ~ 11/18 23:59입니다. 이 기간에는 신규 접수나 멤버 변경을 받지 않습니다. 대회는 2027-01-23~24 킨텍스.",
-      links: [
-        { label: "공식 공지", url: "https://www.pokemon-team-masters.com/pages/news/news-detail/news-detail?id=8" },
-        { label: "TCG뉴스 정리", url: "https://tcgnews.kr/article/234" }
-      ]
-    },
-    {
-      date: "2026-11-18", tag: "해외", kind: "release",
-      title: "일본 「하도우시커」 11/27 발매 · 로손은 1인 10팩 제한",
-      body: "일본 포켓몬 카드 공식이 MEGA 확장팩 「하도우시커」(1팩 200엔)를 11/27 발매한다고 확정했습니다. 로손은 11/27 7시부터 계산당 10팩으로 제한하고 예약·보관은 받지 않습니다. 한국어판 발매 일정은 아직 공지되지 않았습니다.",
-      links: [
-        { label: "TCG뉴스(판매)", url: "https://tcgnews.kr/article/256" },
-        { label: "수록 카드 공개", url: "https://tcgnews.kr/article/236" }
-      ]
-    },
-    {
-      date: "2026-11-16", tag: "신제품", kind: "release",
-      title: "아크릴 카드 홀더 세트 「개굴닌자」·「님피아」 11/20 발매 · 각 30,000원",
-      body: "프로모 카드 「개굴닌자 ex」 또는 「님피아 ex」 1장 + 아크릴 카드 홀더 1개 + 30th CELEBRATION 3팩 구성입니다. 홀더는 같고 프로모만 달라, 원하는 프로모로 고르면 됩니다.",
-      links: [
-        { label: "개굴닌자", url: "https://pokemoncard.co.kr/card/990" },
-        { label: "님피아", url: "https://pokemoncard.co.kr/card/988" },
-        { label: "TCG뉴스", url: "https://tcgnews.kr/article/251" }
-      ]
-    },
-    {
-      date: "2026-11-13", tag: "대회", kind: "event",
-      title: "2027 포켓몬 카드샵 대항전 · 대표 선발전이 11/21 시작",
-      body: "전국 15개 카드샵에서 1회차 11/21~22, 2회차 11/28~29에 카드샵 대표를 뽑습니다(1회차 온라인 예약 11/17 18시 시작). 리그전 1위 500만 원, 최종 우승팀은 포켓몬 월드챔피언십 2027 참관을 지원합니다.",
-      links: [
-        { label: "대회 안내", url: "https://pokemonkorea.co.kr/2027card_shop_league/menu839" },
-        { label: "TCG뉴스", url: "https://tcgnews.kr/article/241" }
-      ]
-    },
-    {
-      date: "2026-11-03", tag: "이벤트", kind: "event",
-      title: "「메가엘레이드 ex SAR GET BATTLE」 개최",
-      body: "포켓몬코리아가 카드 게임 이벤트로 연 「메가엘레이드 ex SAR GET BATTLE」 안내를 올렸습니다. 참가 조건·일정은 공식 이벤트 페이지에서 매장별로 확인해야 합니다.",
-      links: [
-        { label: "공식 이벤트", url: "https://pokemonkorea.co.kr/PCG_Getbattle_M6" },
-        { label: "카드 게임 소식", url: "https://pokemoncard.co.kr/card" }
-      ]
-    },
-    {
-      date: "2026-11-01", tag: "시세", kind: "market",
-      title: "30주년 뮤 ex FUR 무등급 낙찰가, 3주 만에 5만 원대 → 3만 1천 원대",
-      body: "Collectory가 네이버카페 경매·번개장터 판매완료 낙찰만 골라 정리한 값입니다. BRG 10도 9만~13만 원대에서 7만 7천~8만 1천 원으로 내려왔습니다. 최근 표본이 2~3건이라 추세를 단정하기는 이릅니다.",
-      links: [
-        { label: "Collectory 기사", url: "https://collectory.cc/news/30%EC%A3%BC%EB%85%84-%EB%AE%A4-fur-%EB%AC%B4%EB%93%B1%EA%B8%89%EC%9D%80-3%EC%A3%BC-%EB%A7%8C%EC%97%90-5%EB%A7%8C-%EC%9B%90%EC%97%90%EC%84%9C-3%EB%A7%8C-1%EC%B2%9C-%EC%9B%90%EC%9D%B4-%EB%90%90%EA%B3%A0-%EB%A9%94%EA%B0%80%ED%8C%AC%ED%85%80-sar-psa10%EC%9D%80-22%EB%A7%8C-%EC%9B%90%EB%8C%80%EB%A5%BC-%EC%A7%80%EC%BC%B0%EC%8A%B5%EB%8B%88%EB%8B%A4-mvxro3ge" }
-      ]
-    },
-  ];
-
   /* -------------------------------------------------- 신규 팩 발매 소식 */
   var newReleases = [
     {
@@ -2746,7 +2688,6 @@ window.POKEMOA_DATA = (function () {
     kreamMovers: kreamMovers,
     cardNumbers: cardNumbers,
     cardRanges: cardRanges,
-    cardIssues: cardIssues,
     newReleases: newReleases,
     figure: figure,
     popTools: popTools,

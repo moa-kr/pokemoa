@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 1,
+  "site": "pokemoa",
+  "basisDate": "2026-12-01",
+  "updatedAt": "2026-12-01T14:10:00+09:00",
+  "monthLabel": "2026년 12월",
+  "title": "카드 게임 소식",
+  "lead": "포켓몬코리아·포켓몬스토어 공식 공지와 보도로 확인한 2026년 12월 카드 게임 소식입니다. 지난 소식은 접어 두고, 날짜·금액·기간은 원문 기준입니다.",
+  "items": [
+    {
+      "id": "road-to-player-2026-12",
+      "date": "2026-12-01",
+      "endDate": null,
+      "ongoing": true,
+      "tag": "이벤트",
+      "kind": "event",
+      "title": "로드 투 플레이어 — 포켓몬스쿨·카드샵 9단계 스탬프 랠리 시작",
+      "body": "포켓몬스쿨 13곳과 포켓몬 카드샵 17곳에서 1인 1매 스탬프 랠리 카드를 받아 STEP 1~9를 채우는 입문 이벤트입니다. 포켓몬스쿨 STAGE 1~3 → 카드샵 유저 등록 → 미니리그 3회 → 등록 카드샵 대회 2회 순서이고, 단계마다 프로모 「이브이」 카드·미니 앨범, 틴 케이스, 덱 케이스·카드 실드, 캔뱃지(피카츄·메타몽·뮤), 아크릴 키링이 나옵니다. 4~9단계를 마치면 일반 스페셜 구매권(6개월), 1~9단계를 모두 마치면 골드 스페셜 구매권(12개월)을 받아 신제품 사전 구매 확정과 발매일 현장 우선 입장에 쓸 수 있습니다. 12월 1일 공지이고 종료일은 따로 적혀 있지 않습니다.",
+      "links": [
+        {
+          "label": "공식 이벤트",
+          "url": "https://pokemonkorea.co.kr/road_to_player"
+        },
+        {
+          "label": "상세 안내",
+          "url": "https://pokemonkorea.co.kr/road_to_player/menu841"
+        }
+      ]
+    },
+    {
+      "id": "premium-deck-eevee-umbreon-2026-12",
+      "date": "2026-11-27",
+      "endDate": "2026-12-09",
+      "tag": "추첨",
+      "kind": "urgent",
+      "title": "「30th CELEBRATION」 프리미엄 덱 세트 에브이·블래키 — 12/2 10시부터 구매권 추첨",
+      "body": "12월 9일(수) 발매하는 구축덱으로 희망소비자가격은 62,000원(무료배송)입니다. 포켓몬스토어 응모 기간은 12월 2일(수) 10:00 ~ 12월 7일(월) 23:59이고, 추첨 결과는 12월 9일(수)에 당첨자에게 개별 연락합니다. 발매일과 같은 날 결과가 나오니 응모해 두고 기다리면 됩니다.",
+      "links": [
+        {
+          "label": "공식 공지",
+          "url": "https://www.pokemonkorea.co.kr/news/2/21588"
+        },
+        {
+          "label": "30주년 상품 정보",
+          "url": "https://www.pokemonstore.co.kr/pages/pokemoncardgame30th/product/index.html"
+        }
+      ],
+      "pin": true
+    },
+    {
+      "id": "korean-league-2027-season2",
+      "date": "2026-11-26",
+      "endDate": "2026-12-20",
+      "tag": "대회",
+      "kind": "event",
+      "title": "2027 코리안리그 시즌2 — 12/19~20 부산 BEXCO",
+      "body": "2027 코리안리그는 파이널 시즌을 포함해 모두 5번 열리고, 시즌마다 상위 입상자에게 WCS2027 대한민국 대표 선발 승점을 줍니다. 시즌2는 12월 19~20일 부산 BEXCO에서 열립니다(공식 일정표 기준). 부문별 누적 승점 1위는 WCS2027 출전권과 항공권·숙박권, 2위는 항공권, 3·4위는 숙박권을 받습니다. 일정과 장소는 바뀔 수 있습니다.",
+      "links": [
+        {
+          "label": "공식 안내",
+          "url": "https://www.pokemonkorea.co.kr/koreanleague_2027"
+        }
+      ]
+    },
+    {
+      "id": "card-shop-league-a-round1",
+      "date": "2026-11-13",
+      "endDate": "2026-12-12",
+      "tag": "대회",
+      "kind": "event",
+      "title": "2027 카드샵 대항전 A리그 1라운드 — 12/12 포켓몬 카드샵 용산",
+      "body": "11월 대표 선발전을 통과한 카드샵 대표들이 3대3 팀 배틀로 겨루는 리그전이 12월 12일 포켓몬 카드샵 용산에서 시작합니다. A리그는 승리 30점·무승부 10점·패배 0점으로 승점을 쌓고, 1R 12/12를 시작으로 2R 1/9, 3R 2/13, 4R 3/6, 5R 4/10, 6R 5/29까지 이어집니다. 대표 선발 방식과 세부 일정은 공식 대회 페이지에서 확인하세요.",
+      "links": [
+        {
+          "label": "공식 대회 안내",
+          "url": "https://pokemonkorea.co.kr/2027card_shop_league"
+        },
+        {
+          "label": "TCG뉴스 정리",
+          "url": "https://tcgnews.kr/article/241"
+        }
+      ]
+    },
+    {
+      "id": "casetify-pokemon-30th",
+      "date": "2026-12-01",
+      "endDate": null,
+      "ongoing": true,
+      "tag": "콜라보",
+      "kind": "collab",
+      "title": "CASETiFY × 포켓몬 30주년 픽셀 아트 — 12/1 17:00 동시 출시",
+      "body": "포켓몬 30주년 기념 픽셀 아트 테크 액세서리 컬렉션이 12월 1일 17:00(한국시간) 온라인과 매장에서 동시에 출시됩니다. 3D 몬스터볼 모양 이어버드 케이스, 아이폰 17·18 프로/프로맥스용 쉐이크 쉐이크 케이스, 피카츄 플래시 참과 폰 스트랩 등이고 한정 수량은 소진되면 끝납니다. 카드 게임 상품은 아니며 가격과 기기별 지원은 「공식 콜라보」 탭에 정리해 두었습니다.",
+      "links": [
+        {
+          "label": "CASETiFY 컬렉션(한국)",
+          "url": "https://www.casetify.com/ko_KR/co-lab/pokemon-2026"
+        }
+      ]
+    },
+    {
+      "id": "30th-celebration-card-set",
+      "date": "2026-11-27",
+      "endDate": null,
+      "tag": "발매",
+      "kind": "release",
+      "title": "30th CELEBRATION 카드 세트 9종 — 11/27 발매, 세트마다 12,000원",
+      "body": "지방별 첫 파트너 포켓몬 3마리 풀 아트 프로모 카드 + 확장팩 「30th CELEBRATION」 2팩 + 종이 카드 스탠드(3장용) 구성으로 9종이 11월 27일 나왔습니다. 세트마다 12,000원이고, 12월에도 카드샵·포켓몬스토어 재고 상황에 따라 구매할 수 있습니다.",
+      "links": [
+        {
+          "label": "30주년 카드 세트",
+          "url": "https://www.pokemonstore.co.kr/pages/pokemoncardgame30th/product/cardset/index.html"
+        }
+      ]
+    },
+    {
+      "id": "team-masters-2027-delay",
+      "date": "2026-11-18",
+      "endDate": null,
+      "tag": "마감",
+      "kind": "urgent",
+      "title": "Team Masters 2027 추첨 발표가 11/20로 연기 · 참가 약관 동의는 11/18 23:59까지",
+      "body": "주최 측이 11/13 공지에서 추첨 결과 발표를 11/13 14시에서 11/20 14시(한국 시간)로 미뤘습니다. 팀원 전원이 약관에 동의해야 엔트리가 끝나고, 동의 기간은 11/13 14시 ~ 11/18 23:59입니다. 이 기간에는 신규 접수나 멤버 변경을 받지 않습니다. 대회는 2027-01-23~24 킨텍스.",
+      "links": [
+        {
+          "label": "공식 공지",
+          "url": "https://www.pokemon-team-masters.com/pages/news/news-detail/news-detail?id=8"
+        },
+        {
+          "label": "TCG뉴스 정리",
+          "url": "https://tcgnews.kr/article/234"
+        }
+      ]
+    },
+    {
+      "id": "japan-hadou-seeker",
+      "date": "2026-11-18",
+      "endDate": null,
+      "tag": "해외",
+      "kind": "release",
+      "title": "일본 「하도우시커」 11/27 발매 · 로손은 1인 10팩 제한",
+      "body": "일본 포켓몬 카드 공식이 MEGA 확장팩 「하도우시커」(1팩 200엔)를 11/27 발매한다고 확정했습니다. 로손은 11/27 7시부터 계산당 10팩으로 제한하고 예약·보관은 받지 않습니다. 한국어판 발매 일정은 아직 공지되지 않았습니다.",
+      "links": [
+        {
+          "label": "TCG뉴스(판매)",
+          "url": "https://tcgnews.kr/article/256"
+        },
+        {
+          "label": "수록 카드 공개",
+          "url": "https://tcgnews.kr/article/236"
+        }
+      ]
+    },
+    {
+      "id": "acrylic-card-holder-greninja-sylveon",
+      "date": "2026-11-16",
+      "endDate": null,
+      "tag": "신제품",
+      "kind": "release",
+      "title": "아크릴 카드 홀더 세트 「개굴닌자」·「님피아」 11/20 발매 · 각 30,000원",
+      "body": "프로모 카드 「개굴닌자 ex」 또는 「님피아 ex」 1장 + 아크릴 카드 홀더 1개 + 30th CELEBRATION 3팩 구성입니다. 홀더는 같고 프로모만 달라, 원하는 프로모로 고르면 됩니다.",
+      "links": [
+        {
+          "label": "개굴닌자",
+          "url": "https://pokemoncard.co.kr/card/990"
+        },
+        {
+          "label": "님피아",
+          "url": "https://pokemoncard.co.kr/card/988"
+        },
+        {
+          "label": "TCG뉴스",
+          "url": "https://tcgnews.kr/article/251"
+        }
+      ]
+    },
+    {
+      "id": "card-shop-league-2027-start",
+      "date": "2026-11-13",
+      "endDate": null,
+      "tag": "대회",
+      "kind": "event",
+      "title": "2027 포켓몬 카드샵 대항전 · 대표 선발전이 11/21 시작",
+      "body": "전국 15개 카드샵에서 1회차 11/21~22, 2회차 11/28~29에 카드샵 대표를 뽑습니다(1회차 온라인 예약 11/17 18시 시작). 리그전 1위 500만 원, 최종 우승팀은 포켓몬 월드챔피언십 2027 참관을 지원합니다.",
+      "links": [
+        {
+          "label": "대회 안내",
+          "url": "https://pokemonkorea.co.kr/2027card_shop_league"
+        },
+        {
+          "label": "TCG뉴스",
+          "url": "https://tcgnews.kr/article/241"
+        }
+      ]
+    },
+    {
+      "id": "mega-ellade-ex-get-battle",
+      "date": "2026-11-03",
+      "endDate": null,
+      "tag": "이벤트",
+      "kind": "event",
+      "title": "「메가엘레이드 ex SAR GET BATTLE」 개최",
+      "body": "포켓몬코리아가 카드 게임 이벤트로 연 「메가엘레이드 ex SAR GET BATTLE」 안내를 올렸습니다. 참가 조건·일정은 공식 이벤트 페이지에서 매장별로 확인해야 합니다.",
+      "links": [
+        {
+          "label": "공식 이벤트",
+          "url": "https://pokemonkorea.co.kr/PCG_Getbattle_M6"
+        },
+        {
+          "label": "카드 게임 소식",
+          "url": "https://pokemoncard.co.kr/card"
+        }
+      ]
+    },
+    {
+      "id": "mew-fur-price-nov",
+      "date": "2026-11-01",
+      "endDate": null,
+      "tag": "시세",
+      "kind": "market",
+      "title": "30주년 뮤 ex FUR 무등급 낙찰가, 3주 만에 5만 원대 → 3만 1천 원대",
+      "body": "Collectory가 네이버카페 경매·번개장터 판매완료 낙찰만 골라 정리한 값입니다. BRG 10도 9만~13만 원대에서 7만 7천~8만 1천 원으로 내려왔습니다. 최근 표본이 2~3건이라 추세를 단정하기는 이릅니다.",
+      "links": [
+        {
+          "label": "Collectory 기사",
+          "url": "https://collectory.cc/news/30%EC%A3%BC%EB%85%84-%EB%AE%A4-fur-%EB%AC%B4%EB%93%B1%EA%B8%89%EC%9D%80-3%EC%A3%BC-%EB%A7%8C%EC%97%90-5%EB%A7%8C-%EC%9B%90%EC%97%90%EC%84%9C-3%EB%A7%8C-1%EC%B2%9C-%EC%9B%90%EC%9D%B4-%EB%90%90%EA%B3%A0-%EB%A9%94%EA%B0%80%ED%8C%AC%ED%85%80-sar-psa10%EC%9D%80-22%EB%A7%8C-%EC%9B%90%EB%8C%80%EB%A5%BC-%EC%A7%80%EC%BC%B0%EC%8A%B5%EB%8B%88%EB%8B%A4-mvxro3ge"
+        }
+      ]
+    }
+  ]
+}

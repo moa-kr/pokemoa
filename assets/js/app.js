@@ -3339,10 +3339,6 @@
   var kreamRelayBadge = $("#kreamRelayBadge");
   var trendStats = $("#trendStats");
   var kreamLiveLink = $("#kreamLiveLink");
-  var issueList = $("#issueList");
-  var issuePastList = $("#issuePastList");
-  var issuePastToggle = $("#issuePastToggle");
-  var issueEmpty = $("#issueEmpty");
   var releaseGrid = $("#releaseGrid");
 
   var popForm = $("#popForm");
@@ -3529,101 +3525,6 @@
       })
       .catch(function () { /* 응답이 없으면 정적 값 그대로 */ })
       .finally(function () { clearTimeout(timer); });
-  }
-
-  /* ------------------------------------------------------- 카드 이슈 */
-  /* v4.79 — 지난 소식은 접어 둡니다(2026-12-01 사용자 요청 「지나간 소식은 숨김 처리 해줘」).
-     「지난 소식」 = ① 꼬리표가 「마감」인 소식, ② 소식 날짜(date, 보도·공지 기준일)가 오늘(KST)보다 앞선 소식.
-     진행 중·예정 소식만 위 목록에 남기고, 지난 소식은 아래 접힌 목록(#issuePastList)에 모아
-     「지난 소식 보기 (N건)」 버튼으로만 펼칩니다. 지난 소식이 하나도 없으면 버튼 자체를 감춥니다. */
-  function issueCardHtml(it) {
-    var links = (it.links || []).map(function (l) {
-      return '<a href="' + l.url + '" target="_blank" rel="noopener" data-issue-out="' + escapeHtml(it.tag) + '">' + escapeHtml(l.label) + ' ↗</a>';
-    }).join("");
-    return '<li class="issue-item is-' + (it.kind || "etc") + '">' +
-      '<div class="issue-side"><span class="issue-date">' + escapeHtml(it.date) + '</span>' +
-        '<span class="issue-tag">' + escapeHtml(it.tag) + '</span></div>' +
-      '<div class="issue-body"><h3>' + escapeHtml(it.title) + '</h3>' +
-        '<p>' + escapeHtml(it.body) + '</p>' +
-        '<div class="issue-links">' + links + '</div></div>' +
-    '</li>';
-  }
-
-  /* 소식이 지났는지 — 오늘(KST) 날짜와 견줍니다. 날짜가 없는 소식은 지난 것으로 보지 않습니다. */
-  function isPastIssue(it, todayKey) {
-    if (!it) return false;
-    if (String(it.tag || "").trim() === "마감") return true;
-    var date = String(it.date || "").slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
-    return date < todayKey;
-  }
-
-  function renderIssues() {
-    if (!issueList) return;
-    var items = D.cardIssues || [];
-    var todayKey = fmtYmd(kstNow());
-    var live = [];
-    var past = [];
-    items.forEach(function (it) { (isPastIssue(it, todayKey) ? past : live).push(it); });
-
-    issueList.innerHTML = live.map(issueCardHtml).join("");
-    if (issuePastList) issuePastList.innerHTML = past.map(issueCardHtml).join("");
-
-    /* 접힌 목록 · 안내문 · 버튼 상태 */
-    if (issuePastList) {
-      var opened = !issuePastList.hasAttribute("hidden");
-      issuePastList.hidden = !opened || !past.length;
-    }
-    if (issueEmpty) {
-      var showEmpty = live.length === 0 && past.length > 0;
-      issueEmpty.hidden = !showEmpty;
-      if (showEmpty) {
-        /* 가장 최근 소식 날짜를 함께 알려 주어, 목록이 빈 이유가 「안 뜼」이 아니라 「다 지남」임을 보이게 합니다. */
-        var newest = past.reduce(function (acc, it) {
-          var d = String(it.date || "").slice(0, 10);
-          return d > acc ? d : acc;
-        }, "");
-        var when = /^\d{4}-\d{2}-\d{2}$/.test(newest)
-          ? Number(newest.slice(5, 7)) + "월 " + Number(newest.slice(8, 10)) + "일"
-          : "";
-        issueEmpty.textContent = "지금은 진행 중인 소식이 없습니다. " +
-          (when ? "가장 최근 소식은 " + when + " · " : "") +
-          "지난 소식 " + past.length + "건은 아래 「지난 소식 보기」에서 확인할 수 있습니다.";
-      }
-    }
-    if (issuePastToggle) {
-      issuePastToggle.hidden = past.length === 0;
-      var expanded = !!(issuePastList && !issuePastList.hasAttribute("hidden"));
-      issuePastToggle.setAttribute("aria-expanded", expanded ? "true" : "false");
-      issuePastToggle.textContent = issuePastLabel(expanded, past.length);
-    }
-
-    $$("[data-issue-out]", issueList).forEach(function (a) {
-      a.addEventListener("click", function () { trackEvent("issue_outbound", { tag: a.getAttribute("data-issue-out") }); });
-    });
-    if (issuePastList) {
-      $$("[data-issue-out]", issuePastList).forEach(function (a) {
-        a.addEventListener("click", function () { trackEvent("issue_outbound", { tag: a.getAttribute("data-issue-out") }); });
-      });
-    }
-  }
-
-  /* 접힌 지난 소식 버튼의 문구·상태 — 처음 그릴 때와 눌렸을 때 같은 규칙을 씁니다. */
-  function issuePastLabel(expanded, count) {
-    return (expanded ? "지난 소식 접기" : "지난 소식 보기") + (count ? " (" + count + "건)" : "");
-  }
-
-  /* 지난 소식 보기/접기 — 지난 목록은 처음부터 접힌 채로 시작합니다(들어올 때마다 펼침을 기억하지 않음). */
-  if (issuePastToggle && issuePastList) {
-    issuePastToggle.addEventListener("click", function () {
-      var open = issuePastList.hasAttribute("hidden");
-      if (open) issuePastList.removeAttribute("hidden");
-      else issuePastList.setAttribute("hidden", "");
-      var count = issuePastList.children.length;
-      issuePastToggle.setAttribute("aria-expanded", open ? "true" : "false");
-      issuePastToggle.textContent = issuePastLabel(open, count);
-      trackEvent("issue_past_toggle", { open: open, count: count });
-    });
   }
 
   /* ---------------------------------------------------- 신규 팩 발매 */
@@ -4432,7 +4333,6 @@
   renderBoxPicker();
   renderBoxBoard();
   paintStoreLogos();          /* v4.79 — 마크업에 둔 구매처 로고 배지를 SVG 로 교체 */
-  renderIssues();
   renderReleases();
   initPop();
   initSetSearch();

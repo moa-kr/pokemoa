@@ -3806,11 +3806,12 @@ body.figure-mode .map-brief-toggle { display: none; }
 .issue-item.is-release .issue-tag { background: var(--yellow-soft); color: #7a5a00; }
 .issue-item.is-market .issue-tag { background: var(--blue-soft); color: #1f4fbe; }
 .issue-item.is-event .issue-tag { background: var(--green-soft); color: var(--green); }
+.issue-item.is-collab .issue-tag { background: #fdeef6; color: #b3246e; }
 .issue-body h3 { margin: 0 0 6px; font-size: 15px; line-height: 1.4; letter-spacing: -0.02em; }
 .issue-body p { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.65; }
 .issue-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
 .issue-links a { font-size: 11.5px; font-weight: 800; color: var(--blue); }
-/* v4.79 — 지난 소식(오늘 이전 날짜·마감)은 접어 두고, 필요할 때만 펼칩니다(app.js renderIssues). */
+/* v4.79 — 지난 소식(오늘 이전 날짜·마감·종료일 경과)은 접어 두고, 필요할 때만 펼칩니다(cardnews.js). */
 .issue-empty {
   margin: 0 0 4px;
   padding: 14px 16px;
@@ -5040,6 +5041,64 @@ body.figure-mode .demo-notice .notice-figure { display: block; }
 }
 .pgo-note { margin: 14px 0 0; font-size: 11px; color: var(--muted-2); line-height: 1.6; }
 
+/* ============================================================
+   v4.83 — 포켓몬 GO 일정·소식 접기/펼치기 (목록 카드 · 날짜 패널)
+   처음에는 「날짜 + 큰 제목 + 핵심 한 줄」만, 「더 보기」를 누르면
+   기간 전체·요약 본문·특징 목록·원문 링크가 펼쳐집니다.
+   ============================================================ */
+.pgo-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 10px; width: 100%;
+  margin: 0; padding: 0; border: 0; background: none;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+  border-radius: 10px; -webkit-tap-highlight-color: transparent;
+}
+.pgo-head:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.pgo-head > .pgo-when { grid-column: 1; grid-row: 1; }
+.pgo-head > .pgo-title { grid-column: 1; display: block; }
+.pgo-head > .pgo-lead { grid-column: 1; }
+.pgo-head > .pgo-more { grid-column: 2; grid-row: 1; align-self: center; justify-self: end; }
+.pgo-when {
+  font-size: 11.5px; font-weight: 800; color: var(--navy-3);
+  font-variant-numeric: tabular-nums;
+}
+.pgo-lead {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 12.5px; color: var(--ink-2); line-height: 1.5;
+  word-break: keep-all; overflow-wrap: break-word;
+}
+.pgo-lead.is-period { font-size: 11.5px; font-weight: 700; color: var(--navy-3); }
+.pgo-more {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 5px 10px; border: 1.5px dashed #c8d4e6; border-radius: 999px;
+  background: #f7f9fc; color: var(--navy);
+  font-size: 11.5px; font-weight: 800; white-space: nowrap;
+}
+.pgo-head:hover .pgo-more,
+.pgo-head[aria-expanded="true"] .pgo-more { border-color: var(--navy); background: #eef3fb; }
+/* 펼치면 같은 문장이 상세에 다시 나오므로 「핵심 한 줄」은 숨깁니다(기간 대체 줄은 유지). */
+.pgo-head[aria-expanded="true"] .pgo-lead:not(.is-period) { display: none; }
+.pgo-more i { font-style: normal; font-size: 9px; line-height: 1; }
+.pgo-detail {
+  display: grid; gap: 7px;
+  padding-top: 9px; border-top: 1px dashed var(--line);
+}
+.pgo-detail[hidden] { display: none; }
+.pgo-detail .pgo-period { font-size: 11.5px; }
+
+.pgcal-ev-more {
+  align-self: flex-start;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 9px; border: 1.5px dashed var(--line-2); border-radius: 999px;
+  background: #fff; color: var(--navy);
+  font-size: 11px; font-weight: 800; cursor: pointer;
+}
+.pgcal-ev-more:hover,
+.pgcal-ev-more[aria-expanded="true"] { border-color: var(--navy); background: #eef3fb; }
+.pgcal-ev-more i { font-style: normal; font-size: 9px; line-height: 1; }
+.pgcal-ev-detail { display: grid; gap: 5px; }
+.pgcal-ev-detail[hidden] { display: none; }
+
 @media (min-width: 900px) {
   .pgo-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -5048,6 +5107,8 @@ body.figure-mode .demo-notice .notice-figure { display: block; }
   .pgo-card { padding: 14px; }
   .pgo-title { font-size: 14.5px; }
   .pgo-badge, .pgo-summary span { margin-left: 0; }
+  .pgo-head { gap: 2px 8px; }
+  .pgo-more { padding: 4px 8px; font-size: 11px; }
 }
 
 /* ============================================================
