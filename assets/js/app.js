@@ -4223,6 +4223,8 @@
     });
 
     apply();
+    /* v4.86 — 어드민에서 끈 섹션만 있는 하위 탭 버튼은 함께 숨깁니다 */
+    if (typeof syncSubtabVisibility === "function") syncSubtabVisibility();
 
     /* 이번 주 일정 띠(week-badge.js)가 「포켓몬 GO」·「공식 콜라보」 칸을 바로 열 수 있게 창구를 둡니다. */
     window.PokeMoaScheduleTabs = {
@@ -4245,6 +4247,36 @@
       apply();
     }
   }
+
+  /* ---------------------------------------------- 하위 탭 비우기 방지 (v4.86)
+     어드민(모아 어드민 ② 탭 안 섹션)에서 「포켓몬 GO」·「공식 콜라보」 섹션을 끄면
+     그 섹션만 들어 있는 하위 탭이 빈 채로 남습니다. 그런 하위 탭은 버튼을 함께 숨기고,
+     보고 있던 탭이 비면 남은 첫 탭으로 옮깁니다. 섹션을 다시 켜면 버튼도 다시 나옵니다
+     (매번 현재 상태로 다시 계산하므로 어느 방향이든 안전). */
+  var SUBTAB_PAIRS = [
+    ["subtabBtnGo", "subtabGo"],
+    ["subtabBtnCollab", "subtabCollab"],
+    ["subtabBtnNews", "subtabNews"],
+    ["subtabBtnCal", "subtabCal"]
+  ];
+  function syncSubtabVisibility() {
+    SUBTAB_PAIRS.forEach(function (pair) {
+      var btn = document.getElementById(pair[0]);
+      var panel = document.getElementById(pair[1]);
+      if (!btn || !panel) return;
+      var sections = panel.querySelectorAll("[data-section]");
+      var empty = sections.length > 0;
+      for (var i = 0; i < sections.length; i++) {
+        if (!sections[i].classList.contains("moa-hidden-by-config")) { empty = false; break; }
+      }
+      btn.hidden = empty;
+      if (empty && btn.classList.contains("is-active") && window.PokeMoaScheduleTabs) {
+        window.PokeMoaScheduleTabs.open("card");
+      }
+    });
+  }
+  document.addEventListener("moa:site-config-applied", syncSubtabVisibility);
+  document.addEventListener("moa:preview-applied", syncSubtabVisibility);
 
   /* ------------------------------------------------- 기준일 자동 표시 (v4.61)
      「데이터 기준일 2026-11-17」처럼 화면에 박혀 있던 날짜를 없앱니다.
