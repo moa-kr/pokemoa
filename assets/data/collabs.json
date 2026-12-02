@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "site": "pokemoa",
-  "basisDate": "2026-12-01",
-  "updatedAt": "2026-12-01T09:45:00+09:00",
+  "basisDate": "2026-12-02",
+  "updatedAt": "2026-12-02T09:55:00+09:00",
   "title": "공식 콜라보",
   "lead": "포켓몬코리아·브랜드 공식 공지와 보도로 확인한 2026년 12월 기준 콜라보입니다. 가격·기간은 공지에 적힌 값이고, 재고 소진 시 조기 종료될 수 있습니다.",
   "categories": [
@@ -13,6 +13,10 @@
     {
       "key": "cinema",
       "label": "영화관"
+    },
+    {
+      "key": "festival",
+      "label": "전시·축제"
     },
     {
       "key": "food",
@@ -40,6 +44,42 @@
     }
   ],
   "items": [
+    {
+      "id": "pokemon-tree-village-cheonggyecheon",
+      "brand": "포켓몬코리아",
+      "title": "포켓몬 트리 빌리지 — 청계천 30주년 겨울 빛 축제",
+      "category": "festival",
+      "categoryLabel": "전시·축제",
+      "region": "kr",
+      "startDate": "2026-12-11",
+      "endDate": "2027-01-31",
+      "periodLabel": "2026-12-11 ~ 2027-01-31 · 매일 18:00~23:00 · 무료",
+      "goods": [
+        "15m 초대형 포켓몬 트리 + 포켓몬 속성별 테마 미니 트리 4종",
+        "포켓몬 300여 마리가 사는 마을 디오라마 — 청계천 장통교 인근 약 60m 구간",
+        "방문 인증 이벤트 — 좋아하는 포켓몬과 찍은 사진을 SNS에 올리면 추첨 경품",
+        "현장 QR 스캔 후 포켓몬코리아 공식 인스타그램 팔로우 시 모바일 배경화면 증정"
+      ],
+      "price": "무료",
+      "note": "서울시·서울관광재단이 주최하는 '2026 서울빛초롱축제'에 포켓몬코리아가 참여해 여는 30주년 마무리 행사입니다. 점등은 매일 18:00~23:00이고 입장료는 없습니다. 행사 내용과 구성은 주최 측 사정에 따라 바뀌거나 취소될 수 있습니다.",
+      "links": [
+        {
+          "label": "2026 서울빛초롱축제 공식 안내(펀서울)",
+          "url": "https://festival.seoul.go.kr/festival/main/festivalView.do?festacode=983",
+          "type": "공식"
+        },
+        {
+          "label": "포켓몬코리아 공식 인스타그램",
+          "url": "https://www.instagram.com/pokemon_korea_official/",
+          "type": "공식"
+        },
+        {
+          "label": "ZDNet 코리아 보도(2026-12-01)",
+          "url": "https://zdnet.co.kr/view/?no=20261201144952",
+          "type": "보도"
+        }
+      ]
+    },
     {
       "id": "casetify-pokemon-30th",
       "brand": "CASETiFY",

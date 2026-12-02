@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "site": "pokemoa",
-  "basisDate": "2026-12-01",
-  "updatedAt": "2026-12-01T14:10:00+09:00",
+  "basisDate": "2026-12-02",
+  "updatedAt": "2026-12-02T09:55:00+09:00",
   "monthLabel": "2026년 12월",
   "title": "카드 게임 소식",
   "lead": "포켓몬코리아·포켓몬스토어 공식 공지와 보도로 확인한 2026년 12월 카드 게임 소식입니다. 지난 소식은 접어 두고, 날짜·금액·기간은 원문 기준입니다.",
@@ -94,6 +94,25 @@
         {
           "label": "CASETiFY 컬렉션(한국)",
           "url": "https://www.casetify.com/ko_KR/co-lab/pokemon-2026"
+        }
+      ]
+    },
+    {
+      "id": "tcg-pocket-legend-silver-ocean",
+      "date": "2026-12-01",
+      "endDate": "2026-12-16",
+      "tag": "해외",
+      "kind": "release",
+      "title": "모바일 '포켓몬 TCG 포켓' 신팩 「Legend of the Silver Ocean」 — 12/16 루기아 ex",
+      "body": "모바일 카드 게임 '포켓몬 TCG 포켓'의 다음 확장팩 C2가 루기아 ex를 간판으로 12월 16일(한국시간) 나옵니다. 메가폭염몽 ex·메가아쿠스타 ex, 팽도리 ex와 알로라 라이츄·킹드라·드래펠트 등이 공개됐고, 버려진 물 에너지 2개를 루기아 ex에 붙이는 신규 아이템 '은빛깃털'도 함께 나옵니다. 포켓몬 공식 유튜브에 트레일러가 잠시 올라왔다 내려가는 바람에 먼저 알려진 정보라, 세부 카드 목록은 정식 공지에서 달라질 수 있습니다.",
+      "links": [
+        {
+          "label": "PokéBeach 보도(2026-12-01)",
+          "url": "https://www.pokebeach.com/2026/12/legend-of-the-silver-ocean-revealed-for-pocket-starring-lugia-ex"
+        },
+        {
+          "label": "Polygon 보도(2026-12-01)",
+          "url": "https://www.polygon.com/pokemon-tcg-pocket-new-set-legend-of-the-silver-ocean-lugia/"
         }
       ]
     },
