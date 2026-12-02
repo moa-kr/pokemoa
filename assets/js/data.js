@@ -947,10 +947,14 @@ window.POKEMOA_DATA = (function () {
     gs25: { label: "GS25", short: "GS25", color: "#0f7ad4", ink: "#ffffff", soft: "#e3f1fd" },
     cu: { label: "CU", short: "CU", color: "#5aa72c", ink: "#ffffff", soft: "#ecf7e6" },
     seven: { label: "세븐일레븐", short: "세븐일레븐", color: "#d33a2c", ink: "#ffffff", soft: "#fdeceb" },
-    emart24: { label: "이마트24", short: "이마트24", color: "#f5b100", ink: "#3f2c00", soft: "#fff5dd" },
-    /* 이마트(대형마트) — 이마트24(편의점)와 다른 브랜드다. 노란 사인에 검은 글자가 기본이라
-       이마트24(#f5b100)와 헷갈리지 않도록 조금 더 진한 노랑(#ffc400)을 쓴다. */
-    emart: { label: "이마트", short: "이마트", color: "#ffc400", ink: "#2b2200", soft: "#fff8d9" },
+    /* v4.91 — 이마트24의 밝은 노랑(#f5b100)이 GS25 파랑·CU 초록 사이에서 너무 쨍하게 튄다는
+       지적("노란색이 너무 눈에 띄는데 색상 좀 다운 안되니")으로 차분한 머스타드 골드로 낮췄다.
+       흰 글씨가 읽히도록 어두운 골드(#b8860b)를 쓰고, 흰 바탕 '수량 비공개' 말풍선과는
+       배경색으로 그대로 구분된다. */
+    emart24: { label: "이마트24", short: "이마트24", color: "#b8860b", ink: "#ffffff", soft: "#fbf1d8" },
+    /* 이마트(대형마트) — 이마트24(편의점)와 다른 브랜드다. 노란 사인에 검은 글자가 기본이지만
+       v4.91 에서 이마트24와 함께 톤을 낮추고, 둘이 겹쳐 보이지 않도록 한 단계 더 진한 골드를 쓴다. */
+    emart: { label: "이마트", short: "이마트", color: "#9a6f0a", ink: "#ffffff", soft: "#f7edd2" },
     mart: { label: "이마트·롯데마트 등", short: "마트", color: "#1f6feb", ink: "#ffffff", soft: "#e6effd" },
     artbox: { label: "아트박스", short: "아트박스", color: "#ff4d8d", ink: "#ffffff", soft: "#ffe9f1" },
     vending: { label: "공식 자판기", short: "자판기", color: "#7c4dff", ink: "#ffffff", soft: "#f0eaff" },

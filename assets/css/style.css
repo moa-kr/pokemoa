@@ -2944,7 +2944,6 @@ body.figure-mode .map-brief-toggle { display: none; }
 
 /* 정렬 · 재고 토글 */
 .select-sort select { min-width: 132px; padding: 8px 30px 8px 12px; font-size: 13px; }
-.sort-row { row-gap: 8px; }
 .stock-toggle {
   position: relative;
   display: inline-flex;
@@ -3130,7 +3129,6 @@ body.figure-mode .map-brief-toggle { display: none; }
   .bs-sub { font-size: 9px; line-height: 1.25; }
   .bs-all .bs-sub { -webkit-line-clamp: 2; line-height: 1.25; }
   .map-toolbar { padding: 12px 10px; }
-  .sort-row { gap: 8px; }
   .select-sort { flex: 1 1 128px; }
   .select-sort select { min-width: 0; width: 100%; }
   .stock-toggle { flex: 0 0 auto; }
@@ -3660,25 +3658,13 @@ body.figure-mode .map-brief-toggle { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .off-chip .off-caret { transition: none; }
 }
-.offline-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: end;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--ink-2);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.offline-toggle input { width: 15px; height: 15px; accent-color: var(--navy); }
+/* v4.91 — 오프라인 판매처를 지도에 함께 볼지 정하는 「지도에 함께 보기」 체크박스는 지도 위
+   「재고 있는 매장만 보기」 하나로 합쳤다(그 토글을 끄면 오프라인 판매처도 함께 보인다).
+   여기서는 칩 줄 배치만 맡는다. */
 @media (min-width: 720px) {
-  .offline-bar { grid-template-columns: auto 1fr auto; }
+  .offline-bar { grid-template-columns: auto 1fr; }
   .offline-bar .row-label { grid-column: 1; grid-row: 1; }
   .offline-chips { grid-column: 2; grid-row: 1; flex-wrap: wrap; }
-  .offline-toggle { grid-column: 3; grid-row: 1; }
   .offline-note { grid-row: 2; }
 }
 
@@ -4887,7 +4873,7 @@ body.figure-mode .demo-notice .notice-figure { display: block; }
 
 /* 지도 말풍선 — 이마트는 재고/비공개/품절을 점 색으로 구분한다 */
 .pm-pill.is-emart { letter-spacing: -0.2px; }
-.pm-pill.is-emart.status-check { border-color: rgba(201, 162, 39, 0.45); }
+.pm-pill.is-emart.status-check { border-color: rgba(154, 111, 10, 0.45); }
 
 /* 매장 카드 — 카드 상품별 재고 목록 */
 .emart-stock {
@@ -5537,97 +5523,50 @@ body.figure-mode .demo-notice .notice-figure { display: block; }
   dd { text-wrap: pretty; }
 }
 
-/* --------------------------------------------- 「없음 숨김」·「미조회 숨김」 토글 (범례)
-   v4.89 — 2026-12-02 · v4.90(2026-12-03) 「미조회 숨김」 추가
-   수도권처럼 매장이 촘촘한 곳은 실시간 조회 전 「미조회」·조회 뒤 회색 「없음」 말풍선이
-   지도를 덮었다. 범례 오른쪽 끝에 작은 체크 칩 두 개를 두어, 켜면 그 말풍선을
-   아래 「매장별 보유 카드」 목록에서도 함께 빼고 끄면 다시 보이게 한다(둘 다 기본 켜짐).
-   켜져 있는 동안에는 범례의 해당 색 키(「없음」·「미조회」)를 흐리게 해
-   '지금 감춰져 있다'를 보여 준다.
-   범례는 flex-wrap 이라 390px 에서는 두 칩이 마지막 줄에 나란히 들어간다. */
-.map-legend .legend-toggle {
-  display: inline-flex;
+/* --------------------------------------------- 지도 위 상단 표시 필터 (v4.91 · 2026-12-03)
+   사용자가 UI 를 단순하게 정리했다 — "이 버튼들이 의미가 없네 기본값으로 재고 있는 매장만
+   이게 체크 되있으면 되잖아". 그래서 숨김 체크박스 여러 개 대신 지도 바로 위에
+   「재고 있는 매장만 보기」 체크박스(스위치) 하나만 두고, 기본값을 켜짐(체크)으로 한다.
+   지도 아래 범례는 색 안내만 남는다. */
+.map-filters {
+  display: flex;
   align-items: center;
-  gap: 4px;
-  margin-left: 1px;
-  padding: 2px 8px 2px 6px;
-  border: 1px solid #d3dbe8;
-  border-radius: 999px;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 10px 12px;
   background: #fff;
-  color: #5a6a84;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  min-width: 0;
+}
+.map-filters .mf-master { padding: 0; }
+.map-filters .mf-hint {
+  min-width: 0;
   font-size: 10.5px;
-  font-weight: 800;
-  line-height: 1.4;
+  font-weight: 700;
+  color: var(--muted-2);
   white-space: nowrap;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
-}
-.map-legend .legend-toggle input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
   overflow: hidden;
-  clip: rect(0 0 0 0);
-  border: 0;
+  text-overflow: ellipsis;
 }
-.map-legend .legend-toggle .ln-box {
-  position: relative;
-  flex: 0 0 auto;
-  width: 11px;
-  height: 11px;
-  box-sizing: border-box;
-  border: 1.5px solid #9aa7b8;
-  border-radius: 3px;
-  background: #fff;
-}
-.map-legend .legend-toggle .ln-label { display: inline-block; }
-.map-legend .legend-toggle.is-on { background: #eef2f8; border-color: #b6c3d8; color: #1b2a4a; }
-.map-legend .legend-toggle.is-on .ln-box { background: #1b2a4a; border-color: #1b2a4a; }
-.map-legend .legend-toggle.is-on .ln-box::after {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: 0.2px;
-  width: 3px;
-  height: 6px;
-  border: solid #fff;
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg);
-}
-.map-legend .legend-toggle input:focus-visible ~ .ln-box { box-shadow: 0 0 0 3px rgba(47, 109, 246, 0.28); }
-/* 켜져 있는 동안 범례의 해당 색 키를 흐리게 — 지금 지도에 그 말풍선이 없다는 표시 */
-.map-legend.is-hiding-none [data-legend="none"] { opacity: 0.42; }
-.map-legend.is-hiding-check [data-legend="check"] { opacity: 0.42; }
 @media (max-width: 679px) {
-  .map-legend .legend-toggle { gap: 3px; padding: 2px 7px 2px 5px; font-size: 10px; }
+  .map-filters { gap: 8px; padding: 9px 11px; }
+  .map-filters .mf-hint { display: none; }
 }
-/* 「표시 중」 줄 — 숨긴 매장 수는 한 톤 낮춰 적는다(지도·목록에 실제로 없는 매장) */
-.toolbar-count .mc.is-none-hidden,
-.toolbar-count .mc.is-check-hidden { color: #7b8798; }
-.toolbar-count .mc.is-none-hidden b,
-.toolbar-count .mc.is-check-hidden b { color: #64748b; }
+/* 「표시 중」 줄 — 토글 때문에 작아진 숫자를 설명하는 칩 */
+.toolbar-count .mc.is-only-stock { color: #2f6b3f; }
 
-/* --------------------------------------------- 재고 「수량 비공개」 말풍선 — 무채색
-   v4.90 — 2026-12-03
-   요청: "재고안알려주는곳은 말풍선이 주황색인데 이거 색 빼고 짧게 바꿔주라"
-   이마트24(브랜드 색 주황 #f5b100)에서 9999 '수량 비공개'만 돌아오는 매장이 지도에서
-   주황 알약으로 도드라졌다. 그 매장은 브랜드 색 대신 무채색(흰 바탕 + 회색 테두리)으로
-   그리되 재고가 있다는 건 초록 점으로 남기고, 문구는 '비공개' 한 단어로 줄인다.
-   (이마트 대형마트의 '비공개'도 같은 톤 — 금색 테두리·금색 점을 걷어냈다.) */
+/* --------------------------------------------- 재고 「수량 비공개」 말풍선 (v4.91 재수정)
+   v4.90 — 2026-12-03: 수량 비공개(9999)만 돌아온 이마트24를 주황(#f5b100) 대신 무채색 흰 알약으로
+   그렸다(브랜드 색이 지도에서 유난히 튀어서).
+   v4.91 — 브랜드 색 자체를 차분한 머스타드 골드(#b8860b)로 낮추면서, 흰색으로 따로 빼지 않고
+   「일반 이마트24와 같은 톤」으로 통일했다(사용자 확정: "수량비공개도 같은 색상으로 해주라").
+   문구는 종전처럼 「이마트24 · 비공개」로 짧게 유지한다 — 클래스는 문구·구조 표시용으로만 남긴다. */
 .pm-pill.is-qty-hidden {
-  --pill-bg: #fff;
-  --pill-bd: #dbe2ec;
-  color: #475569;
+  --pill-bg: var(--brand, #b8860b);
+  --pill-bd: var(--brand, #b8860b);
+  color: var(--brand-ink, #fff);
 }
-.pm-pill.is-qty-hidden b { color: #334155; }
-/* 5km·20km 저줌에서는 브랜드 칩도 같은 무채색으로(주황 칩이 남지 않게) */
-.pm-marker.is-compact .pm-pill.is-chip.is-qty-hidden {
-  background: #fff;
-  border: 1.5px solid #dbe2ec;
-  color: #475569;
-}
-/* 이마트 수량 비공개 — 금색 테두리(v125) 대신 기본 테두리 */
-.pm-pill.is-emart.is-qty-hidden.status-check { border-color: #dbe2ec; }
+.pm-pill.is-qty-hidden b { color: var(--brand-ink, #fff); }
+/* 이마트(대형마트) 수량 비공개 — 브랜드 골드 테두리를 그대로 쓴다(흰색으로 빼지 않음) */
+.pm-pill.is-emart.is-qty-hidden.status-check { border-color: var(--brand, #9a6f0a); }
