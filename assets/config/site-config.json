@@ -172,7 +172,7 @@
     "scheduleSubCal": "발매·재입고 일정",
     "scheduleTimelineTitle": "30th CELEBRATION 추첨·발매 타임라인",
     "scheduleTimelineSub": "2026-09 ~ 2026-11 · 공식 공지 기준 · <b>오늘 이후 일정만 표시</b> (지난 기록은 접어 둡니다)",
-    "scheduleCalTitle": "11월 입고 캘린더",
+    "scheduleCalTitle": "12월 입고 캘린더",
     "scheduleCalSub": "표시된 입고일은 참고용 예상일입니다. 공식 일정이 아닙니다.",
     "schedulePastToggle": "지난 입고일 보기",
     "scheduleNoticeTitle": "공지 확인처",
@@ -205,7 +205,7 @@
     "scheduleSubCollab": "공식 콜라보",
     "collabEyebrow": "공식 콜라보",
     "collabTitle": "대한민국 공식 포켓몬 콜라보",
-    "collabDesc": "포켓몬코리아·브랜드 공식 공지와 보도로 확인한 <b>2026년 11월 기준 콜라보</b>입니다. 진행 중·마감을 날짜로 구분하고, 굿즈 가격과 공식 출처를 함께 적었습니다. 재고 소진 시 조기 종료될 수 있습니다.",
+    "collabDesc": "포켓몬코리아·브랜드 공식 공지와 보도로 확인한 <b>2026년 12월 기준 콜라보</b>입니다. 진행 중·마감을 날짜로 구분하고, 굿즈 가격과 공식 출처를 함께 적었습니다. 재고 소진 시 조기 종료될 수 있습니다.",
     "collabLink": "포켓몬코리아 라이선스 상품 ↗",
     "scheduleMainCard": "카드 일정·소식",
     "scheduleMainGo": "포켓몬 GO 일정·소식",
@@ -433,7 +433,7 @@
   ],
   "meta": {
     "updatedBy": "moa-admin (@Acewoni)",
-    "updatedAt": "2026-12-01T22:55:22.590Z",
+    "updatedAt": "2026-12-02T00:52:00.000Z",
     "note": "모아 어드민이 관리하는 공통 설정 파일입니다. 형식: https://moa-kr.github.io/moa-admin/SCHEMA.md"
   }
 }

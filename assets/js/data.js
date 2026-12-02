@@ -643,10 +643,10 @@ window.POKEMOA_DATA = (function () {
   /* ------------------------------------------------------- 입고 캘린더 */
   var calendar = {
     year: 2026,
-    month: 11,
-    firstWeekday: 0, // 2026-11-01 = 일요일
-    days: 30,
-    today: 17,
+    month: 12,
+    firstWeekday: 2, // 2026-12-01 = 화요일
+    days: 31,
+    today: 2,
     marks: {
       3: ["cvs"], 5: ["mart"], 10: ["shop"], 12: ["cvs", "mart"],
       17: ["cvs"], 19: ["mart"], 24: ["cvs"], 26: ["shop"], 28: ["mart"]
