@@ -59,7 +59,7 @@
 <meta name="apple-mobile-web-app-title" content="포켓몬카드모아">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/img/icons/apple-touch-icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23101f3c'/%3E%3Crect x='7' y='7' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05'/%3E%3Crect x='17.5' y='7' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05' opacity='.7'/%3E%3Crect x='7' y='17.5' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05' opacity='.7'/%3E%3Crect x='17.5' y='17.5' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/style.css?v=177" fetchpriority="high">
+<link rel="stylesheet" href="assets/css/style.css?v=178" fetchpriority="high">
 <!-- v4.84 — 자주 쓰는 외부 호스트는 미리 연결해 두어 DNS·TLS 왕복을 줄입니다. -->
 <link rel="preconnect" href="https://dapi.kakao.com" crossorigin>
 <link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin>
@@ -765,13 +765,20 @@
 
         <div class="map-popup pm-card" id="mapCard" hidden></div>
 
-        <div class="map-legend" aria-hidden="true">
-          <span><i class="l-me"></i>내 위치</span>
-          <span><i class="l-in"></i>재고 있음</span>
-          <span><i class="l-none"></i>없음</span>
-          <span><i class="l-check"></i>미조회</span>
-          <span data-legend="seven"><i class="l-policy"></i>세븐 위치만</span>
-          <span data-legend="offline"><i class="l-offline"></i>오프라인 판매처</span>
+        <!-- v4.89 — 범례 오른쪽 끝에 「없음 숨김」 토글. 켜면 실시간 조회로 재고 0이 확인된
+             편의점(GS25·CU·이마트24)의 회색 「없음」 말풍선을 지도·매장 목록에서 숨긴다.
+             색 키(span)는 화면 읽기에서 숨기고(aria-hidden) 토글만 읽히게 둔다. -->
+        <div class="map-legend" id="mapLegend" role="group" aria-label="지도 범례">
+          <span aria-hidden="true"><i class="l-me"></i>내 위치</span>
+          <span aria-hidden="true"><i class="l-in"></i>재고 있음</span>
+          <span data-legend="none" aria-hidden="true"><i class="l-none"></i>없음</span>
+          <span aria-hidden="true"><i class="l-check"></i>미조회</span>
+          <span data-legend="seven" aria-hidden="true"><i class="l-policy"></i>세븐 위치만</span>
+          <span data-legend="offline" aria-hidden="true"><i class="l-offline"></i>오프라인 판매처</span>
+          <label class="legend-none" for="hideNoneToggle" title="재고 없음(회색) 매장을 지도와 목록에서 숨깁니다. 누르면 다시 표시합니다.">
+            <input type="checkbox" id="hideNoneToggle" checked>
+            <span class="ln-box" aria-hidden="true"></span><span class="ln-label">없음 숨김</span>
+          </label>
         </div>
       </div>
 
@@ -1875,8 +1882,8 @@
 <script src="assets/js/data.js?v=149"></script>
 <script src="assets/js/emart.js?v=141"></script>
 <script src="assets/js/lottemart.js?v=7"></script>
-<script src="assets/js/map.js?v=155"></script>
-<script src="assets/js/app.js?v=172"></script>
+<script src="assets/js/map.js?v=156"></script>
+<script src="assets/js/app.js?v=173"></script>
 <!-- GS25 팜사이즈 원더 피규어 — 안내 팝업·상품 전환·주변 GS25 재고 조회 (data.js 의 figure) -->
 <script src="assets/js/figure.js?v=145"></script>
 <!-- 공식 콜라보 — assets/data/collabs.json 을 읽어 일정·소식 > 공식 콜라보 칸을 그립니다. -->

@@ -101,6 +101,8 @@ window.PokeMoaMap = (function () {
     product: "all",
     stockOnly: false,
     showOffline: true,
+    hideNone: true,   /* 「없음 숨김」 — 실시간 조회로 재고 0을 확인한 편의점 말풍선을 감춘다(기본 켜짐) */
+    noneHidden: 0,    /* 이번 그리기에서 감춘 「없음」 매장 수(목록 위 「없음 N곳 숨김」에 쓴다) */
     cardShopGeo: null,   /* 공인 카드샵 좌표 캐시(카카오 장소 검색으로 한 번만 확인) */
     compact: false,
     cluster: false,
@@ -835,7 +837,19 @@ window.PokeMoaMap = (function () {
     applyZoomMode();
     if (st.ready) clearOverlays();
     var cap = st.radius >= 20000 ? MAX_MARKERS_20 : st.radius >= 5000 ? MAX_MARKERS_5 : MAX_MARKERS;
-    var list = st.all.filter(match).slice().sort(function (a, b) {
+    var list = st.all.filter(match);
+    /* 「없음 숨김」 — 상한(cap)을 적용하기 전에 거른다. 450곳 상한이 「없음」으로 차서
+       1km 밖 재고 있는 매장이 밀리는 일이 없고, 감춘 수는 반경 안 전체로 센다. */
+    var noneHidden = 0;
+    if (st.hideNone) {
+      list = list.filter(function (s) {
+        if (!hiddenByNone(s)) return true;
+        noneHidden += 1;
+        return false;
+      });
+    }
+    st.noneHidden = noneHidden;
+    list = list.sort(function (a, b) {
       return a.distance - b.distance;
     });
     /* 가까운 순으로 상한 적용 (20km는 최대 100곳) */
@@ -850,7 +864,7 @@ window.PokeMoaMap = (function () {
 
     /* 카카오맵을 그릴 수 없는 주소: 마커 대신 목록·집계만 그대로 산출한다 */
     if (!st.ready) {
-      emit("pokemoa:visible", { stores: st.visible });
+      emit("pokemoa:visible", { stores: st.visible, hiddenNone: noneHidden, hideNone: st.hideNone });
       return;
     }
 
@@ -864,7 +878,7 @@ window.PokeMoaMap = (function () {
       st.visible.forEach(drawPill);
       if (st.selectedId && !st.markers[st.selectedId]) closeCard();
     }
-    emit("pokemoa:visible", { stores: st.visible });
+    emit("pokemoa:visible", { stores: st.visible, hiddenNone: noneHidden, hideNone: st.hideNone });
   }
 
   /* 롯데마트·토이저러스 도와센터 재고 한 줄 — 카드 상품이 있으면 수량, 없으면 그 사실.
@@ -906,6 +920,13 @@ window.PokeMoaMap = (function () {
 
   function isOfflineBrand(b) { return OFFLINE_IDS.indexOf(b) >= 0; }
 
+  /* 「없음 숨김」 대상 — 실시간 재고 조회(relay)로 0을 확인한 편의점(GS25·CU·이마트24)의
+     회색 「없음」만. 「미조회」·「일부 미조회」는 재고를 모르는 값이고, 세븐일레븐 위치 안내·
+     오프라인 판매처·이마트 품절은 재고 없음 판정 대상이 아니라 그대로 둔다. */
+  function hiddenByNone(s) {
+    return !!(s && s.relay && s.status === "none" && !s.relayPartial);
+  }
+
   /* 팜사이즈 원더 피규어(GS25 단독) 모드 — 지도에 GS25 만 그리므로 상태 문구도 GS25 기준으로 쓴다 */
   function figureOnlyMode() {
     return !!(document.body && document.body.classList && document.body.classList.contains("figure-mode"));
@@ -932,8 +953,7 @@ window.PokeMoaMap = (function () {
 
   /* --------------------------------------------------------- 정보 카드 */
   function select(id, fromMap) {
-    var s = null;
-    for (var i = 0; i < st.visible.length; i++) if (st.visible[i].id === id) s = st.visible[i];
+    var s = findAnyStore(id);
     if (!s) return;
     st.selectedId = id;
     Object.keys(st.markers).forEach(function (k) {
@@ -956,6 +976,16 @@ window.PokeMoaMap = (function () {
     if (el.card) el.card.hidden = true;
     if (el.container) el.container.classList.remove("is-card-open");
     emit("pokemoa:store-cleared");
+  }
+
+  /* 매장 찾기 — 화면에 그린 매장이 먼저, 없으면 전체(st.all)에서 찾는다.
+     「없음 숨김」으로 지도에서 빠진 매장도 목록 밖에서 특정해 부를 수 있어야
+     카드(팝업)가 열린다(딥링크·외부 호출·재조회 직후). */
+  function findAnyStore(id) {
+    var i;
+    for (i = 0; i < st.visible.length; i++) if (st.visible[i].id === id) return st.visible[i];
+    for (i = 0; i < (st.all || []).length; i++) if (st.all[i].id === id) return st.all[i];
+    return null;
   }
 
   function statusLabel(s) {
@@ -1373,6 +1403,8 @@ window.PokeMoaMap = (function () {
       total: st.all.length,
       product: st.product,
       stockOnly: st.stockOnly,
+      hideNone: st.hideNone,
+      hiddenNone: st.noneHidden || 0,
       showOffline: st.showOffline,
       brand: st.brand,
       brandCounts: brandCounts(),
@@ -2488,6 +2520,13 @@ window.PokeMoaMap = (function () {
     pushData();
   }
 
+  /* 「없음 숨김」 — 켜면 재고 0이 확인된 편의점 말풍선을 지도·목록에서 함께 감춘다 */
+  function setHideNone(on) {
+    st.hideNone = !!on;
+    renderMarkers();
+    pushData();
+  }
+
   function resetStateForNewCenter() {
     st.fetchedRadius = st.radius;
     st.fetchedBand = radiusBand(st.radius);
@@ -2620,8 +2659,7 @@ window.PokeMoaMap = (function () {
   }
 
   function focusStore(id) {
-    var s = null;
-    for (var i = 0; i < st.visible.length; i++) if (st.visible[i].id === id) s = st.visible[i];
+    var s = findAnyStore(id);
     if (!s) return;
     if (st.ready) {
       programMove();
@@ -2727,6 +2765,7 @@ window.PokeMoaMap = (function () {
     setProduct: setProduct,
     setStockOnly: setStockOnly,
     setShowOffline: setShowOffline,
+    setHideNone: setHideNone,
     setRadius: setRadius,
     locate: locate,
     retry: retry,

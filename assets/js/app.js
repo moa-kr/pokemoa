@@ -212,6 +212,8 @@
   var brandSummary = $("#brandSummary");
   var sortSelect = $("#sortSelect");
   var stockToggle = $("#stockOnly");
+  var hideNoneToggle = $("#hideNoneToggle");
+  var mapLegendEl = $("#mapLegend");
   var storeListEl = $("#storeList");
   var storeSkeleton = $("#storeSkeleton");
   var mapCountEl = $("#mapCount");
@@ -243,21 +245,68 @@
   function listStartCount() { return window.innerWidth >= 980 ? LIST_START_WIDE : LIST_START; }
   function resetStoreList() { visibleCount = listStartCount(); }
   var currentStores = [];
+  /* 「없음 숨김」 — 재고 0이 확인된 편의점 말풍선을 지도·목록에서 감춘다(기본 켜짐).
+     사용자가 직접 끈 경우만 localStorage("0")에 남기고, 저장값이 없거나 막힌 브라우저는 켜짐으로 본다. */
+  var HIDE_NONE_KEY = "pokemoa.hideNone";
+  function hideNoneStored() {
+    try { return localStorage.getItem(HIDE_NONE_KEY) !== "0"; } catch (e) { return true; }
+  }
+  function hideNoneSave(on) {
+    try { localStorage.setItem(HIDE_NONE_KEY, on ? "1" : "0"); } catch (e) {}
+  }
+
   var filterState = {
     region: "seoul-gwanghwamun",
     brand: "all",
     sort: "stock",
     stockOnly: false,
     showOffline: true,
+    hideNone: hideNoneStored(),
     radius: 3000
   };
+  /* 지도가 마지막으로 감춘 「없음」 매장 수 — 목록 위 「표시 중」 줄에 함께 적는다 */
+  var noneHiddenCount = 0;
 
   var statusText = { in: "재고 있음", check: "미조회", none: "없음" };
+
+  /* 토글 모양·읽기 상태를 filterState.hideNone 에 맞춘다(체크 · 범례 「없음」 키 흐리게) */
+  function paintHideNone(on) {
+    if (hideNoneToggle) {
+      hideNoneToggle.checked = !!on;
+      hideNoneToggle.setAttribute("aria-label", "없음 숨김 — 재고 없는 매장을 지도와 목록에서 숨기기");
+    }
+    var chip = hideNoneToggle && hideNoneToggle.closest ? hideNoneToggle.closest(".legend-none") : null;
+    if (chip) chip.classList.toggle("is-on", !!on);
+    if (mapLegendEl) mapLegendEl.classList.toggle("is-hiding-none", !!on);
+  }
+
+  /* 토글 한 번 — 저장 → 지도·목록 다시 그리기 → 안내 토스트 */
+  function setHideNone(on, opts) {
+    filterState.hideNone = !!on;
+    hideNoneSave(filterState.hideNone);
+    paintHideNone(filterState.hideNone);
+    resetStoreList();
+    if (mapReady) {
+      window.PokeMoaMap.setHideNone(filterState.hideNone);
+    } else {
+      noneHiddenCount = 0;
+      drawStoreList();
+    }
+    if (!opts || !opts.silent) {
+      toast(filterState.hideNone
+        ? (noneHiddenCount
+          ? "재고 없음 " + noneHiddenCount + "곳을 숨겼습니다. 범례의 ‘없음 숨김’을 끄면 다시 보입니다."
+          : "재고 없음 매장은 지도·목록에서 숨깁니다.")
+        : "재고 없음 매장도 지도·목록에 함께 표시합니다.");
+    }
+  }
 
   function ensureMap() {
     if (mapReady || !window.PokeMoaMap || !mapShell) return;
     mapReady = true;
     window.PokeMoaMap.init({ container: mapShell, card: mapCard, start: bootMapStart });
+    /* 첫 그리기 전에 저장된 「없음 숨김」 상태를 지도에 알려 준다(기본 켜짐 — 없음 말풍선이 잠깐 보였다 사라지지 않게) */
+    if (window.PokeMoaMap.setHideNone) window.PokeMoaMap.setHideNone(filterState.hideNone);
     if (filterState.region && window.PokeMoaMap.getState().regionId !== filterState.region) {
       window.PokeMoaMap.setRegion(filterState.region);
     }
@@ -1054,6 +1103,10 @@
       if (offlineN) mcParts.push('<span class="mc">오프라인 ' + offlineN + "곳</span>");
       if (counts.in) mcParts.push('<span class="mc">재고 ' + counts.in + "</span>");
       if (counts.none) mcParts.push('<span class="mc">없음 ' + counts.none + "</span>");
+      /* 「없음 숨김」으로 빠진 매장 — 목록 숫자가 왜 적은지 바로 알 수 있게 함께 적는다 */
+      if (filterState.hideNone && noneHiddenCount) {
+        mcParts.push('<span class="mc is-none-hidden">없음 ' + noneHiddenCount + "곳 숨김</span>");
+      }
       if (pending && !preQuery) mcParts.push('<span class="mc">미조회 ' + pending + "</span>");
       /* v2.6 — 일부 상품만 확인된 점포(전종 조회가 시간 안에 다 못 끝난 경우) */
       var partialN = list.filter(function (x) { return x.relay && x.relayPartial; }).length;
@@ -1074,7 +1127,10 @@
     if (!list.length) {
       var li0 = document.createElement("li");
       li0.className = "store-empty";
-      li0.textContent = "이 조건에 맞는 매장이 없습니다. 반경을 넓히거나 다른 브랜드를 골라 보세요.";
+      /* 숨긴 「없음」 때문에 비었으면, 토글을 끄면 볼 수 있다는 사실을 함께 적는다 */
+      li0.textContent = (filterState.hideNone && noneHiddenCount)
+        ? "이 반경에는 재고 있는 매장이 없습니다. 범례의 ‘없음 숨김’을 끄면 재고 없음 매장 " + noneHiddenCount + "곳을 볼 수 있습니다."
+        : "이 조건에 맞는 매장이 없습니다. 반경을 넓히거나 다른 브랜드를 골라 보세요.";
       storeListEl.appendChild(li0);
       return;
     }
@@ -1232,6 +1288,7 @@
 
   document.addEventListener("pokemoa:visible", function (e) {
     var d = e.detail || {};
+    noneHiddenCount = Number(d.hiddenNone) || 0;
     renderStores(d.stores || []);
   });
 
@@ -2468,6 +2525,16 @@
     });
   }
 
+  if (hideNoneToggle) {
+    /* 처음 모습을 저장값에 맞춘다 — 저장값이 없으면 체크(없음 숨김)로 시작한다 */
+    paintHideNone(filterState.hideNone);
+    hideNoneToggle.addEventListener("change", function () {
+      setHideNone(hideNoneToggle.checked);
+    });
+  } else {
+    paintHideNone(filterState.hideNone);
+  }
+
   $$(".radius-btn").forEach(function (btn) {
     btn.addEventListener("click", function () {
       $$(".radius-btn").forEach(function (b) { b.classList.remove("is-active"); });
@@ -2493,6 +2560,7 @@
       filterState.stockOnly = false;
       filterState.showOffline = true;
       filterState.radius = 3000;
+      setHideNone(true, { silent: true });   /* 기본값(없음 숨김 켜짐)으로 되돌린다 */
       offlineNoteKind = null;   /* 펼쳐 둔 '가장 가까운 곳' 안내도 닫아 기본 상태로 */
       resetStoreList();
       if (sortSelect) sortSelect.value = "stock";
