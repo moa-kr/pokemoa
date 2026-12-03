@@ -1,12 +1,50 @@
 {
   "schemaVersion": 1,
   "site": "pokemoa",
-  "basisDate": "2026-12-02",
-  "updatedAt": "2026-12-02T09:55:00+09:00",
+  "basisDate": "2026-12-03",
+  "updatedAt": "2026-12-03T09:55:00+09:00",
   "monthLabel": "2026년 12월",
   "title": "카드 게임 소식",
   "lead": "포켓몬코리아·포켓몬스토어 공식 공지와 보도로 확인한 2026년 12월 카드 게임 소식입니다. 지난 소식은 접어 두고, 날짜·금액·기간은 원문 기준입니다.",
   "items": [
+    {
+      "id": "psa-gold-mega-price-surge-2026-12",
+      "date": "2026-12-02",
+      "endDate": null,
+      "tag": "시세",
+      "kind": "market",
+      "title": "PSA 10 골드 메가레쿠쟈 ex, 이베이 1,500달러 → 1만 4,100달러 (12/1 집계)",
+      "body": "PSA가 11월 25일 영어판 골드 「메가 하이퍼 레어」 9종의 등급 접수를 중단한 뒤 시세가 튀었습니다. 12월 1일 보도에서 「델타 레인」 메가레쿠쟈 ex 141/103 PSA 10이 이베이에서 약 1,500달러에서 1만 4,100달러(+827%)까지 거래됐고, 11월 30일 기준 PSA 10은 109장입니다. 다만 PSA는 이 골드 포일이 슬래브 안에서도 변색될 수 있다고 밝혔으므로, 고가 매입 전에는 표면 상태를 찍은 최근 사진을 확인해야 합니다. (현지 매체 1곳 집계로, 국내 시세와는 다릅니다.)",
+      "links": [
+        {
+          "label": "CardWire(2026-12-01)",
+          "url": "https://cardwire.com/article/psa-gold-mega-hyper-rare-prices"
+        },
+        {
+          "label": "Cardlines(2026-12-01)",
+          "url": "https://cardlines.com/psa-stops-grading-gold-mega-hyper-rare-pokemon-cards-which-cards-are-affected-and-what-it-means/"
+        }
+      ]
+    },
+    {
+      "id": "heroic-charge-tins-2027-02",
+      "date": "2026-12-02",
+      "endDate": "2027-02-12",
+      "tag": "해외",
+      "kind": "release",
+      "title": "해외 「Heroic Charge」 틴 3종 — 피카츄 ex·이브이 ex·메가레쿠쟈 ex (2027-02-12)",
+      "body": "포켓비치가 12월 2일 공개한 2027년 봄 틴입니다. 2027년 2월 12일 발매, 개당 $26.99이고 「플로잉 피스트」 부스터 2팩과 「델타 레인」·「피치 블랙」 각 1팩이 들어갑니다. 이브이 ex는 「델타 레인」에서 빠진 카드가 프로모로 나오는 것이고, 메가레쿠쟈 ex는 일본에 아직 없는 신규 일러스트입니다. 한국어판 발매 일정은 공지되지 않았습니다.",
+      "links": [
+        {
+          "label": "PokéBeach(2026-12-02)",
+          "url": "https://www.pokebeach.com/2026/12/heroic-charge-tins-revealed-for-february-featuring-pikachu-ex-eevee-ex-and-mega-rayquaza-ex"
+        },
+        {
+          "label": "PokeGuardian(2026-12-02)",
+          "url": "https://www.pokeguardian.com/3474913_heroic-charge-tin-revealed"
+        }
+      ]
+    },
     {
       "id": "road-to-player-2026-12",
       "date": "2026-12-01",
