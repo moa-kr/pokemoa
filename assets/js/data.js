@@ -1573,8 +1573,8 @@ window.POKEMOA_DATA = (function () {
      주소가 바뀌면 이 값만 고치면 사이트 전체가 새 주소로 조회합니다.
      주의: 이 페이지는 공개 사이트라 주소도 함께 공개됩니다. 조회 서버는 읽기 전용입니다. */
   var relayPreset = {
-    label: "home-tablet v2.6",
-    url: "https://lending-governance-clients-org.trycloudflare.com",
+    label: "home-tablet v2.6 · 고정 터널",
+    url: "https://relay.pokemoa.co.kr",
     updated: "2026-12-04"
   };
 
