@@ -218,11 +218,11 @@
   },
   "banner": {
     "enabled": true,
-    "text": "🔧 서버 점검 안내 (12/3 09:30 ~ 19:00) · 재고 중계 서버 재부팅으로 실시간 재고 조회가 잠시 중단됩니다.",
+    "text": "🔧 서버 점검 안내 (12/3 09:30 ~ 12/4 05:00) · 재고 중계 서버 재부팅으로 실시간 재고 조회가 잠시 중단됩니다. (지도·도감·일정은 정상)",
     "linkUrl": "",
     "linkLabel": "",
     "style": "warn",
-    "updatedAt": "2026-12-03T09:38:07.388Z"
+    "updatedAt": "2026-12-03T09:44:45.006Z"
   },
   "popup": {
     "enabled": false,
@@ -433,7 +433,7 @@
   ],
   "meta": {
     "updatedBy": "moa-admin (@Acewoni)",
-    "updatedAt": "2026-12-03T09:38:07.388Z",
+    "updatedAt": "2026-12-03T09:44:45.006Z",
     "note": "모아 어드민이 관리하는 공통 설정 파일입니다. 형식: https://moa-kr.github.io/moa-admin/SCHEMA.md",
     "maintenanceNotice": {
       "enabled": false,
