@@ -217,12 +217,12 @@
     "pgoLinksSub": "일정 확인처와 현장에서 바로 쓰는 링크입니다."
   },
   "banner": {
-    "enabled": false,
-    "text": "편의점 데이터 확인 중",
+    "enabled": true,
+    "text": "🔧 서버 점검 안내 (12/3 09:30 ~ 18:00) · 재고 중계 서버 재부팅으로 실시간 재고 조회가 잠시 중단됩니다. (지도·도감·일정은 정상)",
     "linkUrl": "",
     "linkLabel": "",
-    "style": "info",
-    "updatedAt": "2026-11-20T15:07:08.496Z"
+    "style": "warn",
+    "updatedAt": "2026-12-03T00:36:34.897Z"
   },
   "popup": {
     "enabled": false,
@@ -433,7 +433,19 @@
   ],
   "meta": {
     "updatedBy": "moa-admin (@Acewoni)",
-    "updatedAt": "2026-12-02T00:52:00.000Z",
-    "note": "모아 어드민이 관리하는 공통 설정 파일입니다. 형식: https://moa-kr.github.io/moa-admin/SCHEMA.md"
+    "updatedAt": "2026-12-03T00:36:34.897Z",
+    "note": "모아 어드민이 관리하는 공통 설정 파일입니다. 형식: https://moa-kr.github.io/moa-admin/SCHEMA.md",
+    "maintenanceNotice": {
+      "enabled": false,
+      "text": "편의점 데이터 확인 중",
+      "linkUrl": "",
+      "linkLabel": "",
+      "style": "info",
+      "at": "2026-12-03T00:36:25.389Z",
+      "window": {
+        "start": "2026-12-03T09:30",
+        "end": "2026-12-03T18:00"
+      }
+    }
   }
 }
