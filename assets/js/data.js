@@ -1569,13 +1569,13 @@ window.POKEMOA_DATA = (function () {
   ];
 
   /* ------------------------------------------- 실시간 재고 조회 서버 프리셋 */
-  /* 2026-11-18 열린 임시 터널 주소입니다. 태블릿에서 cloudflared 터널을 다시 열면
+  /* 2026-12-04 열린 임시 터널 주소입니다. 태블릿에서 cloudflared 터널을 다시 열면
      주소가 바뀌면 이 값만 고치면 사이트 전체가 새 주소로 조회합니다.
      주의: 이 페이지는 공개 사이트라 주소도 함께 공개됩니다. 조회 서버는 읽기 전용입니다. */
   var relayPreset = {
-    label: "home-tablet v1.3",
-    url: "https://nyc-rocks-epic-journalists.trycloudflare.com",
-    updated: "2026-11-18"
+    label: "home-tablet v2.6",
+    url: "https://lending-governance-clients-org.trycloudflare.com",
+    updated: "2026-12-04"
   };
 
   /* ------------------------------------------------------ 팝수 조회 도구 */
