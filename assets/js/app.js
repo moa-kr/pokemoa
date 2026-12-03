@@ -345,9 +345,8 @@
        (기본 켜짐 — 미조회 말풍선이 잠깐 보였다 사라지지 않게) */
     if (window.PokeMoaMap.setStockOnly) window.PokeMoaMap.setStockOnly(filterState.stockOnly);
     if (window.PokeMoaMap.setHideUndisclosed) window.PokeMoaMap.setHideUndisclosed(filterState.hideUndisclosed);
-    if (filterState.region && window.PokeMoaMap.getState().regionId !== filterState.region) {
-      window.PokeMoaMap.setRegion(filterState.region);
-    }
+    /* v4.93 — 시작 위치는 init 의 start(bootMapStart)가 이미 잡는다. 여기서 지역을 다시
+       setRegion 하면 조회가 함께 돌아 첫 화면이 저절로 조회되므로 부르지 않는다. */
   }
 
   /* 로딩 오버레이 */
@@ -1520,6 +1519,9 @@
     if (relay.state !== "online" || !relay.url || !mapReady || !window.PokeMoaMap) return;
     var mstate = window.PokeMoaMap.getState();
     if (!mstate || !mstate.center) return;
+    /* v4.93 — 첫 화면(조회 전)에는 재고를 묻지 않는다. 재고 조회는 [선택 지역 찾기]·
+       [내 위치로 찾기] 같은 직접 실행 뒤 load() 가 끝났을 때만 돈다. */
+    if (mstate.bootPreview) return;
     /* 응답을 기다리는 중이면 요청을 버리지 않고, 끝난 뒤 한 번 더 최신 위치로 조회한다
        (버리면 새로 그린 매장에 재고가 붙지 않아 전부 미조회로 보인다). */
     if (relay.busy) { relay.pending = true; return; }
@@ -1694,6 +1696,7 @@
      눌렀을 때만 실행한다(고르는 도중 자동으로 조회가 돌던 문제 제거). */
   var pendingRegionId = "";   /* 드롭다운에서 골랐지만 아직 조회하지 않은 지역 id */
   var pendingPlace = null;    /* 동네·장소 검색에서 골랐지만 아직 조회하지 않은 장소 */
+  var pendingPoint = null;    /* 지도를 끌어 둔 자리 — [선택 지역 찾기]가 이 자리에서 조회한다(v4.93) */
   function regionFromQuery() {
     var q = regionSearch ? String(regionSearch.value || "").trim() : "";
     if (!q) return null;
@@ -1710,6 +1713,7 @@
     regionBtn.addEventListener("click", function () {
       bp.quiet = false;
       var target = pendingPlace ? { stagedPlace: pendingPlace }
+        : pendingPoint ? { stagedPoint: pendingPoint }
         : (pendingRegionId && regionById(pendingRegionId) ? { regionId: pendingRegionId } : regionFromQuery());
       if (!target) {
         var id = pendingRegionId ||
@@ -1727,6 +1731,9 @@
       if (target.stagedPlace) {
         name = target.stagedPlace.name;
         selectPlace(target.stagedPlace);
+      } else if (target.stagedPoint) {
+        name = "지도 중심";
+        selectMapPoint(target.stagedPoint);
       } else if (target.suggest) {
         var it = target.suggest;
         if (it.kind === "place") {
@@ -1806,6 +1813,7 @@
     applyRegion(r.id);
     pendingRegionId = "";
     pendingPlace = null;
+    pendingPoint = null;
   }
 
   /* v4.92 — 드롭다운에서 고른 지역을 '선택해 두기'만 한다(조회 없음).
@@ -1816,6 +1824,7 @@
     if (!r) return null;
     pendingRegionId = r.id;
     pendingPlace = null;
+    pendingPoint = null;
     if (provinceSelect) provinceSelect.value = r.province;
     fillDistricts(r.province, r.id);
     if (!opts || !opts.silent) {
@@ -1955,6 +1964,7 @@
     if (!p) return;
     pendingPlace = p;
     pendingRegionId = "";
+    pendingPoint = null;
     if (regionSearch) regionSearch.value = p.name;
     /* 시·군·구 드롭다운에는 '검색한 장소'를 임시 항목으로 보여 준다(지역 목록을 골라 다시 이동 가능) */
     if (districtSelect) {
@@ -1977,6 +1987,7 @@
     if (!p) return;
     pendingPlace = null;
     pendingRegionId = "";
+    pendingPoint = null;
     filterState.region = "";
     gotFirstData = false;
     resetStoreList();
@@ -2005,6 +2016,51 @@
     });
   }
 
+  /* 지도를 끌어 둔 자리에서 조회 — 동네 검색 결과와 같은 방식(지도 중심 기준)으로
+     [선택 지역 찾기]가 이 함수부터 실제 조회를 시작한다(v4.93). */
+  function selectMapPoint(p) {
+    if (!p) return;
+    pendingPlace = null;
+    pendingRegionId = "";
+    pendingPoint = null;
+    filterState.region = "";
+    gotFirstData = false;
+    resetStoreList();
+    if (storeSkeleton) storeSkeleton.hidden = false;
+    if (storeListEl) storeListEl.hidden = true;
+    if (regionSearch) regionSearch.value = "";
+    /* 시·군·구 드롭다운에는 '지도 중심'을 임시 항목으로 보여 준다(지역 목록을 골라 다시 이동 가능) */
+    if (districtSelect) {
+      var tmp = districtSelect.querySelector('option[data-place-temp]');
+      if (tmp) tmp.parentNode.removeChild(tmp);
+      var opt = document.createElement("option");
+      opt.value = "";
+      opt.setAttribute("data-place-temp", "1");
+      opt.textContent = "지도 중심";
+      opt.selected = true;
+      districtSelect.insertBefore(opt, districtSelect.firstChild);
+      districtSelect.value = "";
+    }
+    closeSuggest();
+    if (mapReady) window.PokeMoaMap.setPoint({ lat: p.lat, lng: p.lng }, "map");
+    toast("지도 중심 기준으로 주변 편의점 4사를 찾습니다 · " + ((filterState.radius || 3000) / 1000) + "km");
+    trackEvent("region_search", {
+      region: "map-center",
+      radius_km: filterState.radius / 1000
+    });
+  }
+
+  /* 지도를 끌어 둔 자리 — 조회하지 않고 [선택 지역 찾기]의 대상으로만 담아 둔다(v4.93).
+     사용자 요청: 드롭다운·지도를 고르는 도중에는 조회가 돌지 않고, 버튼을 눌렀을 때만. */
+  document.addEventListener("pokemoa:center-pending", function (e) {
+    var d = e.detail || {};
+    if (!isFinite(d.lat) || !isFinite(d.lng)) return;
+    pendingPoint = { lat: Number(d.lat), lng: Number(d.lng) };
+    pendingRegionId = "";
+    pendingPlace = null;
+    toast("지도 중심이 바뀌었습니다 — ‘선택 지역 찾기’를 누르면 이 자리에서 조회합니다.");
+  });
+
   if (provinceSelect) {
     provinceSelect.addEventListener("change", function () {
       var prov = provinceSelect.value;
@@ -2031,6 +2087,7 @@
     regionSearch.addEventListener("input", function () {
       pendingPlace = null;   /* 직접 입력을 고치면 미리 골라 둔 장소 선택은 버린다 */
       pendingRegionId = "";
+      pendingPoint = null;
       renderSuggest(regionSearch.value);
     });
     regionSearch.addEventListener("focus", function () {
@@ -2453,7 +2510,7 @@
     var allSub = !all.total
       ? "주변 매장을 찾는 중"
       : preQuery
-        ? "위치 확인 · ‘내 위치로 찾기’로 조회"
+        ? "위치 확인 · ‘선택 지역 찾기’로 조회"
         : allBits.join(" · ");
     var html = '<button type="button" class="bs-card bs-all' + (activeBrand === "all" ? " is-active" : "") + '" data-brand="all">' +
       '<span class="bs-head"><span class="bs-name">전체</span></span>' +

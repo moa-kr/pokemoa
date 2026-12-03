@@ -8,10 +8,9 @@
  *   카카오 장소 검색은 한 번에 최대 45건이라, 3km 이하는 중심 1곳에서 3페이지를,
  *   5km·20km는 중심 + 방위 오프셋 격자로 여러 번 나눠 조회해 외곽 매장까지 받는다.
  * · 동네·역 이름 검색도 카카오 장소 검색(keywordSearch)으로 즉시 조회한다.
- * · 지도를 드래그해 놓으면 그 자리(지도 중심)를 새 중심으로 주변 매장을 다시 찾는다.
- *   코드로 옮기는 이동(지역 선택·반경 맞춤·클러스터 확대·매장 이동)은 900ms 가드로,
- *   연속 드래그는 450ms 디바운스와 '진행 중 조회는 끝난 뒤 한 번만' 으로 묶어
- *   중계 서버에 불필요한 요청이 쌓이지 않는다.
+ * · 지도를 드래그해 봐 둔 자리는 [선택 지역 찾기]를 눌렀을 때 조회 중심이 된다(끌기만으로는
+ *   조회하지 않는다). 코드로 옮기는 이동(지역 선택·반경 맞춤·클러스터 확대·매장 이동)은
+ *   900ms 가드로, 그 직후 들어온 dragend 는 사용자의 끌기로 보지 않는다.
  * · 매장 마커는 둥근 핀 대신 상태가 바로 읽히는 말풍선(알약) 마커
  *   (kakao.maps.CustomOverlay): 재고 있음 = 브랜드 색 말풍선(`CU · 입고 2종`),
  *   확인/없음 = 화이트·그레이 알약. 매장마다 보유·취급 카드 상품명을 함께 표시한다.
@@ -139,8 +138,8 @@ window.PokeMoaMap = (function () {
     emartSeq: 0,        /* 이마트 조회 순번 — 늦게 도착한 이전 응답을 버린다 */
     started: false,     /* 첫 자동 조회를 했는지 — 첫 화면은 진행률 패널을 띄우지 않는다 */
     programAt: 0,       /* 코드로 지도를 마지막으로 옮긴 시각(setView·fitRing·panTo·확대) */
-    dragTimer: null,    /* 드래그 후 재조회 대기 타이머 */
-    dragPoint: null     /* 드래그로 들어온 가장 최근 중심(조용해지면 이 자리로 조회) */
+    bootPreview: false, /* v4.93 — 첫 화면: 아직 조회하지 않은 상태(미리 저장한 좌표만 그린다) */
+    dragPending: null   /* v4.93 — 지도를 끌어 둔 자리. [선택 지역 찾기]가 이 자리로 조회한다 */
   };
 
   var el = {};
@@ -416,17 +415,13 @@ window.PokeMoaMap = (function () {
 
   function latlng(lat, lng) { return new window.kakao.maps.LatLng(lat, lng); }
 
-  /* --------------------------------------- 지도 드래그 → 중심 기준 재검색 */
-  /* 사용자가 지도를 끌어 놓은 자리(지도 중심)를 새 검색 중심으로 삼아 주변 매장을
-     다시 찾는다. 코드로 지도를 옮기는 동작(setView·fitRing·클러스터 확대·매장 이동)은
-     `programMove()`로 시각을 남겨 두고, 그 직후 들어온 dragend 는 재조회하지 않는다
-     (지도 이동 → 재조회 → 다시 지도 이동 같은 무한 루프 방지). */
+  /* --------------------------------------- 지도 드래그 → 자리만 골라 두기 (v4.93) */
+  /* v4.93 — 지도를 끌어 놓았다고 곧바로 조회하지 않는다(사용자 요청: 조회는 「선택 지역 찾기」
+     처럼 직접 누를 때만). 끌어 놓은 자리는 기억해 두었다가 [선택 지역 찾기]가 그 자리에서
+     조회하고, 그때까지 지도·목록은 그대로 둔다. 코드로 지도를 옮기는 동작(setView·fitRing·
+     클러스터 확대·매장 이동)은 `programMove()`로 시각을 남겨 그 직후 dragend 는 무시한다. */
   function programMove() {
     st.programAt = Date.now();
-    /* 코드로 중심을 옮겼으면 드래그로 대기하던 재조회는 취소한다(지역 선택을 되돌리지 않게) */
-    clearTimeout(st.dragTimer);
-    st.dragTimer = null;
-    st.dragPoint = null;
   }
 
   function mapCenterPoint() {
@@ -441,65 +436,21 @@ window.PokeMoaMap = (function () {
     } catch (e) { return null; }
   }
 
-  /* 드래그를 다시 시작하면 아직 대기 중인 재조회를 버린다(끌던 중간 좌표로 찾지 않게) */
-  function onMapDragStart() {
-    clearTimeout(st.dragTimer);
-    st.dragTimer = null;
-    st.dragPoint = null;
-  }
-
-  /* 드래그를 놓을 때마다 마지막 자리만 기억하고, 잠잠해지면(DRAG_WAIT) 한 번만 조회한다.
-     여러 번 끌어도 조회는 한 번이고, 새 자리가 마지막 것이 된다. */
+  /* 드래그를 놓았을 때 — 조회하지 않고 자리만 알려 준다(app.js 가 「선택 지역 찾기」의
+     대상으로 담아 둔다). 여러 번 끌어도 마지막 자리 하나만 남는다. */
   function onMapDragEnd() {
     if (!st.ready || !st.map) return;
     if (Date.now() - st.programAt < PROGRAM_GUARD) return;   /* 코드로 옮긴 직후 */
     var c = mapCenterPoint();
     if (!c) return;
-    st.dragPoint = c;
-    clearTimeout(st.dragTimer);
-    st.dragTimer = setTimeout(runDragSearch, DRAG_WAIT);
-  }
-
-  function runDragSearch() {
-    clearTimeout(st.dragTimer);
-    st.dragTimer = null;
-    var c = st.dragPoint;
-    st.dragPoint = null;
-    if (!c) return;
-    if (st.center && meters(st.center, c) < DRAG_MIN_M) return;  /* 같은 자리 — 그대로 둔다 */
-    /* 앞선 조회가 아직 도는 중이면 버리지 않고, 끝난 뒤 이 자리로 한 번만 다시 찾는다 */
-    if (st.loading.data) { st.dragPoint = c; return; }
-    searchAtCenter(c);
-  }
-
-  /* 지도 중심 기준 재조회 — 지역 선택과 같은 초기화 경로를 쓰되,
-     사용자가 끌어 놓은 화면은 되돌리지 않는다(fitRing·setView 없음). */
-  function searchAtCenter(point) {
-    st.origin = "map";
-    st.regionId = "";
-    st.center = { lat: point.lat, lng: point.lng };
-    st.metro = metroRegions().some(function (r) {
-      return meters(st.center, { lat: r.lat, lng: r.lng }) < METRO_RADIUS_M;
-    });
-    st.allow20 = !st.metro;
-    if (st.radius > 3000) st.radius = 3000;   /* 반경 버튼은 1km·3km 뿐(5·20km 제거) */
-    resetStateForNewCenter();
-    /* 반경 원이 곧 '검색 중심' 표시 — 새 중심으로 옮겨 어디를 기준으로 찾는지 보이게 한다 */
-    if (st.ring) {
-      try {
-        st.ring.setPosition(latlng(st.center.lat, st.center.lng));
-        st.ring.setRadius(st.radius);
-      } catch (e) {}
-    }
-    st.loading.tiles = false;
-    renderMarkers();
-    emit("pokemoa:center-changed", {
-      lat: st.center.lat,
-      lng: st.center.lng,
+    if (st.center && meters(st.center, c) < DRAG_MIN_M) { st.dragPending = null; return; }  /* 같은 자리 */
+    st.dragPending = { lat: c.lat, lng: c.lng, radius: st.radius };
+    emit("pokemoa:center-pending", {
+      lat: c.lat,
+      lng: c.lng,
       radius: st.radius,
       origin: "map"
     });
-    load();
   }
 
   function buildMap() {
@@ -553,9 +504,8 @@ window.PokeMoaMap = (function () {
         if (applyZoomMode()) renderMarkers();
       });
     } catch (e) {}
-    /* 사용자가 지도를 끌어 놓으면 그 중심으로 다시 찾는다(코드 이동은 programMove로 제외) */
+    /* 사용자가 지도를 끌어 놓으면 자리만 기억한다([선택 지역 찾기]가 그 자리로 조회) */
     try {
-      K.event.addListener(st.map, "dragstart", onMapDragStart);
       K.event.addListener(st.map, "dragend", onMapDragEnd);
     } catch (e) {}
   }
@@ -1337,6 +1287,16 @@ window.PokeMoaMap = (function () {
         action: true
       };
     }
+    /* v4.93 — 첫 화면(조회 전): 미리 저장한 매장 위치만 그린 상태임을 적고, 조회는 버튼으로 */
+    if (st.bootPreview) {
+      return {
+        kind: "snapshot",
+        text: st.snapshotEmpty
+          ? "매장 위치를 아직 불러오지 않았습니다 · ‘선택 지역 찾기’를 누르면 이 지역 매장·재고를 조회합니다"
+          : "매장 위치만 표시 중 · ‘선택 지역 찾기’를 누르면 실시간 매장·재고를 조회합니다",
+        action: false
+      };
+    }
     if (st.loading.data && !(st.relay && st.relay.count)) {
       return { kind: "busy", text: figureOnlyMode()
         ? "주변 GS25 매장을 찾는 중입니다 (최대 매장 조회 중 · 최대 25~30초 걸릴 수 있어요)"
@@ -1823,6 +1783,8 @@ window.PokeMoaMap = (function () {
     st.loading.data = true;
     st.lastError = null;
     st.pendingLive = false;
+    st.bootPreview = false;    /* v4.93 — 실제 조회를 시작했으니 '조회 전 첫 화면'을 끝낸다 */
+    st.dragPending = null;     /* 드래그로 골라 둔 자리는 이 조회가 소비한다 */
     pushLoading();
     pushData();
     /* 진행률 패널용 — 첫 자동 조회인지 알려 주고, 조회 시작을 알린다 */
@@ -1978,8 +1940,6 @@ window.PokeMoaMap = (function () {
       error: st.lastError
     });
     st.badgeWasSnapshot = st.source === "snapshot";
-    /* 드래그로 미뤄 둔 중심이 있으면 이 조회가 끝난 뒤 그 자리로 한 번만 다시 찾는다 */
-    if (st.dragPoint && !st.dragTimer) runDragSearch();
   }
 
   /* ------------------------------------ 실시간 재고 조회(relay) 반영 */
@@ -2550,6 +2510,8 @@ window.PokeMoaMap = (function () {
     }
     renderMarkers();
     pushData();
+    /* v4.93 — 첫 화면(조회 전)에서는 반경만 바꿔 다시 그린다. 조회는 [선택 지역 찾기]에서 */
+    if (st.bootPreview) return;
     /* 반경 구분(3·5·20km)이 바뀌었거나 조회 범위보다 넓어졌으면(스냅샷 포함)
        그 반경으로 다시 조회한다 — 격자 조회 방식이 달라 20km 결과를 5km에 그대로 쓰면
        실제 5km 매장보다 적게 보인다. */
@@ -2597,7 +2559,7 @@ window.PokeMoaMap = (function () {
     closeCard();
   }
 
-  function setRegion(id) {
+  function setRegion(id, opts) {
     var r = region(id);
     st.regionId = r.id;
     st.origin = "region";
@@ -2613,13 +2575,15 @@ window.PokeMoaMap = (function () {
       /* 20km 반경을 고른 상태에서 지역만 바꾸면 반경 전체가 보이도록 맞춘다 */
       if (st.radius >= 20000) fitRing();
     }
+    /* v4.93 — opts.preview 면 조회하지 않고 미리 저장한 좌표만 그린다(첫 화면) */
+    if (opts && opts.preview) { renderPreview(); return; }
     renderMarkers();
     load();
   }
 
   /* 동네·역 이름 검색 결과(카카오 장소 검색)로 임의 좌표를 볼 때.
      origin 을 넘기면 그 값으로 남긴다 — 마지막 검색 위치 복원(geo=내 위치, map=지도 중심)에도 쓴다. */
-  function setPoint(point, origin) {
+  function setPoint(point, origin, opts) {
     if (!point || !isFinite(point.lat) || !isFinite(point.lng)) return;
     st.origin = origin === "geo" || origin === "map" ? origin : "search";
     st.regionId = "";
@@ -2636,8 +2600,49 @@ window.PokeMoaMap = (function () {
       if (st.ring) st.ring.setRadius(st.radius);
       if (st.radius >= 20000) fitRing();
     }
+    /* v4.93 — opts.preview 면 조회하지 않고 미리 저장한 좌표만 그린다(첫 화면) */
+    if (opts && opts.preview) { renderPreview(); return; }
     renderMarkers();
     load();
+  }
+
+  /* ------------------------------------------------ 조회 전 첫 화면 (v4.93) */
+  /* 첫 진입에서는 카카오 장소 검색도, 중계 재고 조회도, 이마트·롯데 조회도 하지 않는다.
+     저장해 둔 위치로 지도만 옮기고, 미리 저장한 매장 좌표(data-osm 스냅샷)를 이름만 그려
+     화면이 비지 않게 한다. 실제 조회는 [선택 지역 찾기]·[내 위치로 찾기]·반경처럼
+     사용자가 직접 누를 때 load() 로 시작한다(사용자 요청: 2026-12-04). */
+  function renderPreview() {
+    var seq = ++st.seq;          /* 진행 중이던 조회 결과가 있으면 버린다 */
+    st.started = true;           /* v4.93 — 이제 다음 load() 는 사용자가 시작한 조회다(진행률 패널 노출) */
+    st.loading.tiles = false;
+    st.loading.data = false;
+    st.lastError = null;
+    st.pendingLive = false;
+    st.dragPending = null;
+    st.bootPreview = true;
+    st.fetchedRadius = st.radius;
+    st.fetchedBand = radiusBand(st.radius);
+    function draw(ok) {
+      if (seq !== st.seq) return;
+      var rows = ok ? snapshotList() : [];
+      st.snapshotEmpty = rows.length === 0;
+      st.all = mergeToys(prepare(rows, st.center, "snapshot")
+        .concat(prepare(builtinOffline(st.center, st.radius), "snapshot")));
+      st.source = "snapshot";
+      renderMarkers();
+      pushLoading();
+      pushData();
+      emit("pokemoa:preview", {
+        regionId: st.regionId,
+        origin: st.origin,
+        center: st.center,
+        radius: st.radius,
+        total: st.all.length
+      });
+    }
+    if (D.osmSnapshot) { draw(true); return; }
+    /* 스냅샷(152KB)은 필요해질 때 한 번만 받아 온다 */
+    loadOsmSnapshot(function (ok) { draw(ok); });
   }
 
   /* 동네·역 이름 → 좌표 (카카오 장소 검색). 결과는 callback(list)로 돌려준다. */
@@ -2787,10 +2792,11 @@ window.PokeMoaMap = (function () {
     el.container = opts.container;
     el.card = opts.card;
     var start = applyStart(opts.start);
-    /* 첫 조회 — 복원한 위치가 있으면 그 자리에서, 없으면 기본 지역(서울 광화문)에서 */
+    /* 첫 화면 — v4.93 부터는 조회하지 않는다. 저장 위치로 지도만 옮기고
+       미리 저장한 매장 좌표를 이름만 그린다. 조회는 [선택 지역 찾기]에서 시작한다. */
     function firstSearch() {
-      if (start && start.mode === "point") setPoint({ lat: start.lat, lng: start.lng }, start.origin);
-      else setRegion(st.regionId);
+      if (start && start.mode === "point") setPoint({ lat: start.lat, lng: start.lng }, start.origin, { preview: true });
+      else setRegion(st.regionId, { preview: true });
     }
 
     ensureKakao(function (ok) {
