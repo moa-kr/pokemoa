@@ -211,6 +211,7 @@
   var regionSuggest = $("#regionSuggest");
   var brandSummary = $("#brandSummary");
   var stockToggle = $("#onlyStockToggle");
+  var hideHiddenToggle = $("#hideUndisclosedToggle");
   var mapLegendEl = $("#mapLegend");
   var storeListEl = $("#storeList");
   var storeSkeleton = $("#storeSkeleton");
@@ -248,6 +249,9 @@
      위치 안내·오프라인 판매처는 함께 감춘다. 끄면 네 가지가 모두 함께 표시된다.
      사용자가 끈 경우만 localStorage 에 "0" 으로 남기고, 저장값이 없거나 저장소가 막혔으면 켜짐. */
   var ONLY_STOCK_KEY = "pokemoa.onlyStock";
+  /* 「수량 비공개 숨기기」(v4.92) — 기본값은 꺼짐(체크 해제). 켜면 수량 비공개 카드와
+     수량 비공개만 확인된 매장을 지도·목록에서 감추고, 상단 전체 모수 현황판은 그대로 둔다. */
+  var HIDE_HIDDEN_KEY = "pokemoa.hideUndisclosed";
   function flagStored(key, dflt) {
     try {
       var v = localStorage.getItem(key);
@@ -264,6 +268,7 @@
     region: "seoul-gwanghwamun",
     brand: "all",
     stockOnly: flagStored(ONLY_STOCK_KEY, true),
+    hideUndisclosed: flagStored(HIDE_HIDDEN_KEY, false),
     showOffline: true,
     radius: 3000
   };
@@ -272,12 +277,17 @@
   /* 지도가 마지막으로 감춘 매장 수 — 목록 위 「표시 중」 줄과 빈 목록 안내에 쓴다 */
   var stockHiddenCount = 0;   /* 토글 때문에 빠진 매장 수(없음·미조회·세븐·오프라인) */
   var stockHiddenCheckCount = 0;   /* 그중 아직 재고를 조회하지 않은 편의점(조회 전 판별) */
+  var hiddenUndisclosedCount = 0;  /* 「수량 비공개 숨기기」 때문에 빠진 매장 수 */
   var mapPreQuery = true;     /* 지도가 아직 라이브 재고를 못 받은 상태 — 이때는 토글이 이름만 그린다 */
 
   var statusText = { in: "재고 있음", check: "미조회", none: "없음" };
 
   function paintOnlyStock() {
     if (stockToggle) stockToggle.checked = !!filterState.stockOnly;
+  }
+
+  function paintHideUndisclosed() {
+    if (hideHiddenToggle) hideHiddenToggle.checked = !!filterState.hideUndisclosed;
   }
 
   /* 토글 한 번 — 저장 → 지도·목록 다시 그리기 → 안내 토스트 */
@@ -305,6 +315,28 @@
     }
   }
 
+  /* 「수량 비공개 숨기기」 한 번 — 저장 → 지도·목록 다시 그리기 → 안내 토스트.
+     지도가 아직 없으면 목록만 다시 그린다(상단 모수는 지도의 st.all 기준 그대로). */
+  function setHideUndisclosed(on, opts) {
+    filterState.hideUndisclosed = !!on;
+    flagSave(HIDE_HIDDEN_KEY, filterState.hideUndisclosed);
+    paintHideUndisclosed();
+    resetStoreList();
+    if (mapReady && window.PokeMoaMap && window.PokeMoaMap.setHideUndisclosed) {
+      window.PokeMoaMap.setHideUndisclosed(filterState.hideUndisclosed);
+    } else {
+      hiddenUndisclosedCount = 0;
+      drawStoreList();
+    }
+    if (!opts || !opts.silent) {
+      toast(filterState.hideUndisclosed
+        ? (hiddenUndisclosedCount
+          ? "수량 비공개 카드와 비공개만 확인된 매장 " + hiddenUndisclosedCount + "곳을 숨겼습니다. 체크를 풀면 다시 보입니다."
+          : "수량 비공개 카드를 숨깁니다. 체크를 풀면 다시 보입니다.")
+        : "수량 비공개 카드도 함께 표시합니다.");
+    }
+  }
+
   function ensureMap() {
     if (mapReady || !window.PokeMoaMap || !mapShell) return;
     mapReady = true;
@@ -312,6 +344,7 @@
     /* 첫 그리기 전에 저장된 「재고 있는 매장만 보기」를 지도에 알려 준다
        (기본 켜짐 — 미조회 말풍선이 잠깐 보였다 사라지지 않게) */
     if (window.PokeMoaMap.setStockOnly) window.PokeMoaMap.setStockOnly(filterState.stockOnly);
+    if (window.PokeMoaMap.setHideUndisclosed) window.PokeMoaMap.setHideUndisclosed(filterState.hideUndisclosed);
     if (filterState.region && window.PokeMoaMap.getState().regionId !== filterState.region) {
       window.PokeMoaMap.setRegion(filterState.region);
     }
@@ -1041,11 +1074,13 @@
   });
 
   /* 매장별 취급·재고 카드 상품명 태그 — 수량 0개 카드는 숨기고 실제 재고(>0)만 보여 준다.
-     모든 카드가 0개면 태그 줄을 비우고 상태 배지·수량 칩만 남긴다. */
+     수량 공개 매장과 같은 톤으로, 수량 비공개 카드도 카드명·‘수량 비공개’로 나열한다(v4.92).
+     「수량 비공개 숨기기」가 켜져 있으면 비공개 카드만 빼고 그린다. */
   function stockedProducts(s) {
     return (s.products || []).filter(function (p) {
+      if (p.state === "undisclosed" || p.qtyHidden) return !filterState.hideUndisclosed;
       var q = Number(p.qty);
-      if (isFinite(q)) return q > 0;
+      if (isFinite(q) && p.qty !== null) return q > 0;
       return p.state === "in" || p.state === "low";
     });
   }
@@ -1141,6 +1176,9 @@
       if (counts.in) mcParts.push('<span class="mc">재고 ' + counts.in + "</span>");
       if (counts.none) mcParts.push('<span class="mc">없음 ' + counts.none + "</span>");
       if (stockHidden && !preQuery) mcParts.push('<span class="mc">숨긴 매장 ' + stockHidden + "곳</span>");
+      if (filterState.hideUndisclosed && !mapPreQuery && hiddenUndisclosedCount) {
+        mcParts.push('<span class="mc">비공개 숨김 ' + hiddenUndisclosedCount + "곳</span>");
+      }
       if (pending && !preQuery) mcParts.push('<span class="mc">미조회 ' + pending + "</span>");
       /* v2.6 — 일부 상품만 확인된 점포(전종 조회가 시간 안에 다 못 끝난 경우) */
       var partialN = list.filter(function (x) { return x.relay && x.relayPartial; }).length;
@@ -1159,8 +1197,11 @@
     if (!list.length) {
       var li0 = document.createElement("li");
       li0.className = "store-empty";
+      /* 「수량 비공개 숨기기」 때문에 비었으면 무엇을 풀면 보이는지 적는다 */
+      if (filterState.hideUndisclosed && hiddenUndisclosedCount > 0 && !mapPreQuery) {
+        li0.textContent = "수량 비공개만 확인된 매장 " + hiddenUndisclosedCount + "곳을 숨겼습니다. ‘수량 비공개 숨기기’ 체크를 풀면 함께 보입니다.";
       /* 「재고 있는 매장만 보기」 때문에 비었으면, 무엇을 하면 볼 수 있는지 함께 적는다 */
-      if (filterState.stockOnly) {
+      } else if (filterState.stockOnly) {
         if (mapPreQuery) {
           li0.textContent = "‘선택 지역 찾기’를 누르면 재고 있는 매장만 표시됩니다 (전체 매장을 보려면 체크 해제)";
         } else if (stockHiddenCount > 0) {
@@ -1222,7 +1263,7 @@
                 : (s.relayHidden
                   ? '<span class="chip chip-relay">재고 있음</span>'
                   : '<span class="chip chip-relay">실시간 0팩</span>')) +
-                (s.relayHidden ? '<span class="chip chip-undisclosed">수량 비공개 ' + s.relayHidden + '종</span>' : "") +
+                (s.relayHidden && !filterState.hideUndisclosed ? '<span class="chip chip-undisclosed">수량 비공개 ' + s.relayHidden + '종</span>' : "") +
                 (s.relayPartial ? '<span class="chip chip-check">일부 미조회</span>' : "")
               : '<span class="chip chip-check">수량 미확인</span>')))) +
         toyChipHtml(s) +
@@ -1331,6 +1372,7 @@
     var d = e.detail || {};
     stockHiddenCount = Number(d.hiddenStock) || 0;
     stockHiddenCheckCount = Number(d.hiddenStockCheck) || 0;
+    hiddenUndisclosedCount = Number(d.hiddenUndisclosed) || 0;
     mapPreQuery = d.preQuery !== false;
     renderStores(d.stores || []);
   });
@@ -1648,6 +1690,10 @@
   /* 선택 지역 찾기 — 지금 고른 시·도/시·군·구(또는 동네 검색어의 결과)로
      카카오 매장 검색 + 실시간 재고 조회를 바로 실행한다. */
   var regionBtnTimer = null;
+  /* v4.92 — 드롭다운·동네 검색에서 고른 값만 담아 두고, 조회는 아래 [선택 지역 찾기]를
+     눌렀을 때만 실행한다(고르는 도중 자동으로 조회가 돌던 문제 제거). */
+  var pendingRegionId = "";   /* 드롭다운에서 골랐지만 아직 조회하지 않은 지역 id */
+  var pendingPlace = null;    /* 동네·장소 검색에서 골랐지만 아직 조회하지 않은 장소 */
   function regionFromQuery() {
     var q = regionSearch ? String(regionSearch.value || "").trim() : "";
     if (!q) return null;
@@ -1663,9 +1709,11 @@
   if (regionBtn) {
     regionBtn.addEventListener("click", function () {
       bp.quiet = false;
-      var target = regionFromQuery();
+      var target = pendingPlace ? { stagedPlace: pendingPlace }
+        : (pendingRegionId && regionById(pendingRegionId) ? { regionId: pendingRegionId } : regionFromQuery());
       if (!target) {
-        var id = districtSelect && districtSelect.value ? districtSelect.value : (filterState.region || "");
+        var id = pendingRegionId ||
+          (districtSelect && districtSelect.value ? districtSelect.value : (filterState.region || ""));
         if (id && regionById(id)) target = { regionId: id };
       }
       if (!target) {
@@ -1676,7 +1724,10 @@
       clearTimeout(regionBtnTimer);
       regionBtnTimer = setTimeout(function () { regionBtn.classList.remove("is-busy"); }, 12000);
       var name = "";
-      if (target.suggest) {
+      if (target.stagedPlace) {
+        name = target.stagedPlace.name;
+        selectPlace(target.stagedPlace);
+      } else if (target.suggest) {
         var it = target.suggest;
         if (it.kind === "place") {
           name = it.place.name;
@@ -1753,6 +1804,24 @@
     if (regionSearch && (!opts || !opts.keepQuery)) regionSearch.value = "";
     closeSuggest();
     applyRegion(r.id);
+    pendingRegionId = "";
+    pendingPlace = null;
+  }
+
+  /* v4.92 — 드롭다운에서 고른 지역을 '선택해 두기'만 한다(조회 없음).
+     시·도만 바꿔도 그 시·도의 첫 시·군·구가 선택된 상태로 보이고,
+     실제 조회는 「선택 지역 찾기」 버튼을 눌렀을 때 selectRegion 이 한다. */
+  function stageRegion(id, opts) {
+    var r = regionById(id);
+    if (!r) return null;
+    pendingRegionId = r.id;
+    pendingPlace = null;
+    if (provinceSelect) provinceSelect.value = r.province;
+    fillDistricts(r.province, r.id);
+    if (!opts || !opts.silent) {
+      toast("지역을 골랐습니다: " + r.name + " — ‘선택 지역 찾기’를 누르면 조회합니다.");
+    }
+    return r;
   }
 
   var suggestItems = [];
@@ -1873,17 +1942,41 @@
     regionSearch.setAttribute("aria-expanded", "true");
   }
 
-  /* 제안 선택 — 내장 지역이면 그 지역으로, 카카오 장소면 그 좌표로 지도를 연다 */
+  /* 제안 선택 — 내장 지역·카카오 장소 모두 '선택만' 해 두고 조회는 [선택 지역 찾기]에서 한다(v4.92). */
   function chooseSuggest(i) {
     var item = suggestItems[i];
     if (!item) return;
-    if (item.kind === "region") { selectRegion(item.region.id); return; }
-    selectPlace(item.place);
+    if (item.kind === "region") { stageRegion(item.region.id); return; }
+    stagePlace(item.place);
   }
 
-  /* 카카오 장소 검색 결과(동네·역·건물) 주변을 본다 */
+  /* 동네·역 이름 검색 결과를 '선택해 두기'만 한다 — 지도를 옮기거나 조회하지 않는다. */
+  function stagePlace(p) {
+    if (!p) return;
+    pendingPlace = p;
+    pendingRegionId = "";
+    if (regionSearch) regionSearch.value = p.name;
+    /* 시·군·구 드롭다운에는 '검색한 장소'를 임시 항목으로 보여 준다(지역 목록을 골라 다시 이동 가능) */
+    if (districtSelect) {
+      var tmp0 = districtSelect.querySelector('option[data-place-temp]');
+      if (tmp0) tmp0.parentNode.removeChild(tmp0);
+      var opt0 = document.createElement("option");
+      opt0.value = "";
+      opt0.setAttribute("data-place-temp", "1");
+      opt0.textContent = "검색: " + p.name;
+      opt0.selected = true;
+      districtSelect.insertBefore(opt0, districtSelect.firstChild);
+      districtSelect.value = "";
+    }
+    closeSuggest();
+    toast("장소를 골랐습니다: " + p.name + " — ‘선택 지역 찾기’를 누르면 조회합니다.");
+  }
+
+  /* 카카오 장소 검색 결과(동네·역·건물) 주변을 본다 — 실제 조회는 이 함수부터 */
   function selectPlace(p) {
     if (!p) return;
+    pendingPlace = null;
+    pendingRegionId = "";
     filterState.region = "";
     gotFirstData = false;
     resetStoreList();
@@ -1917,24 +2010,29 @@
       var prov = provinceSelect.value;
       var first = D.regions.filter(function (r) { return r.province === prov; })[0];
       if (!first) return;
-      fillDistricts(prov, first.id);
-      applyRegion(first.id);
+      /* v4.92 — 고른 값만 바꾸고 조회는 하지 않는다([선택 지역 찾기]에서 실행) */
+      stageRegion(first.id);
     });
   }
 
   if (districtSelect) {
     districtSelect.addEventListener("change", function () {
-      if (!districtSelect.value) return;
       var tmp = districtSelect.querySelector('option[data-place-temp]');
       if (tmp) tmp.parentNode.removeChild(tmp);
       if (regionSearch) regionSearch.value = "";
       closeSuggest();
-      applyRegion(districtSelect.value);
+      if (!districtSelect.value) return;
+      /* v4.92 — 고른 값만 바꾸고 조회는 하지 않는다([선택 지역 찾기]에서 실행) */
+      stageRegion(districtSelect.value);
     });
   }
 
   if (regionSearch) {
-    regionSearch.addEventListener("input", function () { renderSuggest(regionSearch.value); });
+    regionSearch.addEventListener("input", function () {
+      pendingPlace = null;   /* 직접 입력을 고치면 미리 골라 둔 장소 선택은 버린다 */
+      pendingRegionId = "";
+      renderSuggest(regionSearch.value);
+    });
     regionSearch.addEventListener("focus", function () {
       if (regionSearch.value) renderSuggest(regionSearch.value);
     });
@@ -2548,8 +2646,15 @@
     });
   }
 
+  if (hideHiddenToggle) {
+    hideHiddenToggle.addEventListener("change", function () {
+      setHideUndisclosed(hideHiddenToggle.checked);
+    });
+  }
+
   /* 처음 모습을 저장값에 맞춘다 — 저장값이 없으면 체크(재고 있는 매장만)로 시작한다 */
   paintOnlyStock();
+  paintHideUndisclosed();
 
   $$(".radius-btn").forEach(function (btn) {
     btn.addEventListener("click", function () {
@@ -2574,9 +2679,12 @@
       filterState.brand = "all";
       filterState.radius = 3000;
       filterState.stockOnly = true;   /* 기본값(체크)으로 되돌린다 */
+      filterState.hideUndisclosed = false;   /* 기본값(체크 해제 — 비공개도 노출)으로 되돌린다 */
       filterState.showOffline = false;
       flagSave(ONLY_STOCK_KEY, true);
+      flagSave(HIDE_HIDDEN_KEY, false);
       paintOnlyStock();
+      paintHideUndisclosed();
       offlineNoteKind = null;   /* 펼쳐 둔 '가장 가까운 곳' 안내도 닫아 기본 상태로 */
       resetStoreList();
       $$(".radius-btn").forEach(function (b) {
@@ -2586,9 +2694,11 @@
         window.PokeMoaMap.setBrand("all");
         window.PokeMoaMap.setRadius(3000);
         window.PokeMoaMap.setStockOnly(true);
+        if (window.PokeMoaMap.setHideUndisclosed) window.PokeMoaMap.setHideUndisclosed(false);
         window.PokeMoaMap.closeCard();
       } else {
         stockHiddenCount = stockHiddenCheckCount = 0;
+        hiddenUndisclosedCount = 0;
         drawStoreList();
       }
       renderOfflineChips(null, "all", false);

@@ -100,10 +100,12 @@ window.PokeMoaMap = (function () {
     brand: "all",
     product: "all",
     stockOnly: true,  /* 「재고 있는 매장만 보기」(v4.91) — 기본 켜짐. 재고가 확인된(재고 있음) 매장만 그린다 */
+    hideUndisclosed: false, /* 「수량 비공개 숨기기」(v4.92) — 기본 꺼짐. 켜면 수량 비공개 카드와 비공개만 있는 매장을 지도·목록에서 감춘다 */
     showOffline: true,/* 오프라인 판매처 표시 — v4.91 부터는 stockOnly 의 반대값으로만 쓰인다 */
     preQuery: true,   /* 라이브 재고 데이터가 아직 없는 상태 — 지도에는 매장 이름만 그린다 */
     stockHidden: 0,   /* 이번 그리기에서 토글 때문에 감춘 매장 수(빈 목록·「표시 중」 줄 안내에 쓴다) */
     stockHiddenCheck: 0,   /* 그중 재고를 아직 조회하지 않은 편의점 수(조회 전 판별) */
+    hiddenUndisclosed: 0,  /* 「수량 비공개 숨기기」 때문에 감춘 매장 수 */
     cardShopGeo: null,   /* 공인 카드샵 좌표 캐시(카카오 장소 검색으로 한 번만 확인) */
     compact: false,
     cluster: false,
@@ -603,6 +605,16 @@ window.PokeMoaMap = (function () {
     return !!(s && s.relay && !s.relayQty && !s.relayBoxQty && (s.relayHidden || 0) > 0);
   }
 
+  /* v4.92 — 재고 근거가 '수량 비공개'뿐인 매장.
+     「수량 비공개 숨기기」를 켜면 이런 매장은 지도·목록에서 감춘다
+     (중계 편의점: 팩·박스 수량 없이 비공개만 / 이마트: 수량 비공개만 확인). */
+  function hiddenOnlyStore(s) {
+    if (!s) return false;
+    if (s.emart) return s.emartState === "undisclosed";
+    if (s.relay) return qtyUnpublished(s);
+    return false;
+  }
+
   function pillHtml(s) {
     var b = D.brandMeta[s.brand] || { short: "?", color: "#1b2a4a", ink: "#ffffff" };
     var brandVar = '--brand:' + b.color + ';--brand-ink:' + (b.ink || "#ffffff");
@@ -887,6 +899,17 @@ window.PokeMoaMap = (function () {
     }
     st.stockHidden = stockHidden;
     st.stockHiddenCheck = stockHiddenCheck;
+    /* v4.92 — 「수량 비공개 숨기기」. 상한(cap) 전에 걸어 비공개만 있는 매장이 자리를 차지하지 않게 한다.
+       상단 브랜드 요약·진행률은 st.all 로 세므로 이 필터와 무관하게 전체 모수를 유지한다. */
+    var hiddenUndisclosed = 0;
+    if (st.hideUndisclosed && !st.preQuery) {
+      list = list.filter(function (s) {
+        if (!hiddenOnlyStore(s)) return true;
+        hiddenUndisclosed += 1;
+        return false;
+      });
+    }
+    st.hiddenUndisclosed = hiddenUndisclosed;
     list = list.sort(function (a, b) {
       return a.distance - b.distance;
     });
@@ -903,7 +926,8 @@ window.PokeMoaMap = (function () {
     /* 카카오맵을 그릴 수 없는 주소: 마커 대신 목록·집계만 그대로 산출한다 */
     if (!st.ready) {
       emit("pokemoa:visible", { stores: st.visible, stockOnly: st.stockOnly,
-        hiddenStock: stockHidden, hiddenStockCheck: stockHiddenCheck, preQuery: st.preQuery });
+        hiddenStock: stockHidden, hiddenStockCheck: stockHiddenCheck,
+        hiddenUndisclosed: hiddenUndisclosed, hideUndisclosed: st.hideUndisclosed, preQuery: st.preQuery });
       return;
     }
 
@@ -918,7 +942,8 @@ window.PokeMoaMap = (function () {
       if (st.selectedId && !st.markers[st.selectedId]) closeCard();
     }
     emit("pokemoa:visible", { stores: st.visible, stockOnly: st.stockOnly,
-      hiddenStock: stockHidden, hiddenStockCheck: stockHiddenCheck, preQuery: st.preQuery });
+      hiddenStock: stockHidden, hiddenStockCheck: stockHiddenCheck,
+      hiddenUndisclosed: hiddenUndisclosed, hideUndisclosed: st.hideUndisclosed, preQuery: st.preQuery });
   }
 
   /* 롯데마트·토이저러스 도와센터 재고 한 줄 — 카드 상품이 있으면 수량, 없으면 그 사실.
@@ -1027,9 +1052,9 @@ window.PokeMoaMap = (function () {
   /* 실제 재고가 있는 카드만 — 수량 0개(품절) 태그는 목록·팝업 어디에도 그리지 않는다.
      그래서 모든 카드가 0개인 매장은 태그 줄 없이 상태 배지만 남는다. */
   function stockedProducts(s) {
+    var hideHidden = !!(typeof st !== "undefined" && st && st.hideUndisclosed);
     return (s.products || []).filter(function (p) {
-      if (p.state === "undisclosed") return true;      /* 수량 비공개 = 재고 있음 */
-      if (p.qtyHidden) return true;
+      if (p.state === "undisclosed" || p.qtyHidden) return !hideHidden;  /* 수량 비공개 = 재고 있음(숨기기가 켜지면 뺀다) */
       var q = Number(p.qty);
       if (isFinite(q) && p.qty !== null) return q > 0;
       return p.state === "in" || p.state === "low";
@@ -1065,7 +1090,10 @@ window.PokeMoaMap = (function () {
   /* ------------------------------------------------ 이마트(대형마트) 카드 */
   /* 이마트 앱 점포 재고를 상품별로 그대로 보여 준다 — 수량 비공개·미취급도 숨기지 않는다. */
   function emartStockRows(s) {
-    return (s.products || []).map(function (p) {
+    return (s.products || []).filter(function (p) {
+      /* v4.92 — 「수량 비공개 숨기기」가 켜져 있으면 비공개 행은 그리지 않는다 */
+      return !(st.hideUndisclosed && p.state === "undisclosed");
+    }).map(function (p) {
       var cls = p.state === "in" ? "is-in"
         : p.state === "undisclosed" ? "is-undisclosed"
         : p.state === "soldout" ? "is-none" : "is-na";
@@ -1241,7 +1269,7 @@ window.PokeMoaMap = (function () {
           ? '<span class="chip chip-policy">' + POLICY_NOTICE + "</span>"
           : (s.relay
             ? '<span class="chip chip-relay">실시간 재고</span>' +
-              (s.relayHidden ? '<span class="chip chip-undisclosed">수량 비공개 ' + s.relayHidden + '종</span>' : "") +
+              (s.relayHidden && !st.hideUndisclosed ? '<span class="chip chip-undisclosed">수량 비공개 ' + s.relayHidden + '종</span>' : "") +
               (s.relayPartial ? '<span class="chip chip-check">일부 미조회</span>' : "")
             : '<span class="chip chip-check">수량 미확인</span>'))) +
       (s.observed ? '<span class="chip">' + s.observed + "</span>" : "") +
@@ -1255,7 +1283,7 @@ window.PokeMoaMap = (function () {
           : (s.relay
             ? '<p class="pm-card-note">편의점 앱에서 <b>실시간으로 조회한 실제 재고</b>입니다(조회 ' + escapeHtml(s.observed) + '). ' +
               (s.skuCount ? '카드 ' + s.skuCount + '종을 전부 물었습니다. ' : '') +
-              (s.relayHidden ? '<b>수량 비공개</b>는 매장이 수량을 공개하지 않는 상품(예: 이마트24 30주년)이라 재고가 있다는 뜻이며, 9,999팩으로 세지 않습니다. ' : '') +
+              (s.relayHidden && !st.hideUndisclosed ? '<b>수량 비공개</b>는 매장이 수량을 공개하지 않는 상품(예: 이마트24 30주년)이라 재고가 있다는 뜻이며, 9,999팩으로 세지 않습니다. ' : '') +
               (s.relayPartial ? '일부 상품은 조회하지 못해 <b>「일부 미조회」</b>로 표시했습니다 — 「없음」으로 단정하지 않습니다. ' : '') +
               '수량은 조회 시점 기준이므로 방문 전 매장 전화로 한 번 더 확인하세요.</p>'
             : '<p class="pm-card-note">매장 위치·상호는 카카오맵 장소 정보입니다. 이 매장은 <b>재고 수량을 확인하지 못해</b> 「미조회」로 표시합니다. 조회가 되면 실제 재고가 자동으로 채워지고, 그 전에는 방문 전 앱·매장 전화로 확인하세요.</p>'))) +
@@ -1438,6 +1466,8 @@ window.PokeMoaMap = (function () {
       preQuery: !!st.preQuery,
       hiddenStock: st.stockHidden || 0,
       hiddenStockCheck: st.stockHiddenCheck || 0,
+      hiddenUndisclosed: st.hiddenUndisclosed || 0,
+      hideUndisclosed: !!st.hideUndisclosed,
       showOffline: !st.stockOnly,
       brand: st.brand,
       brandCounts: brandCounts(),
@@ -2550,6 +2580,14 @@ window.PokeMoaMap = (function () {
     pushData();
   }
 
+  /* 「수량 비공개 숨기기」(v4.92) — 켜면 수량 비공개 카드와 비공개만 있는 매장을
+     지도·목록에서 감춘다. 전체 모수 현황판(st.all 기준)은 그대로 둔다. */
+  function setHideUndisclosed(on) {
+    st.hideUndisclosed = !!on;
+    renderMarkers();
+    pushData();
+  }
+
   function resetStateForNewCenter() {
     st.fetchedRadius = st.radius;
     st.fetchedBand = radiusBand(st.radius);
@@ -2787,6 +2825,7 @@ window.PokeMoaMap = (function () {
     setBrand: setBrand,
     setProduct: setProduct,
     setStockOnly: setStockOnly,
+    setHideUndisclosed: setHideUndisclosed,
     setRadius: setRadius,
     locate: locate,
     retry: retry,
