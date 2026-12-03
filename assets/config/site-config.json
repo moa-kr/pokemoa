@@ -222,7 +222,7 @@
     "linkUrl": "",
     "linkLabel": "",
     "style": "warn",
-    "updatedAt": "2026-12-03T09:17:55.303Z"
+    "updatedAt": "2026-12-03T09:37:18.241Z"
   },
   "popup": {
     "enabled": false,
@@ -433,7 +433,7 @@
   ],
   "meta": {
     "updatedBy": "moa-admin (@Acewoni)",
-    "updatedAt": "2026-12-03T09:17:55.303Z",
+    "updatedAt": "2026-12-03T09:37:18.241Z",
     "note": "모아 어드민이 관리하는 공통 설정 파일입니다. 형식: https://moa-kr.github.io/moa-admin/SCHEMA.md",
     "maintenanceNotice": {
       "enabled": false,
