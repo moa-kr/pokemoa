@@ -11,6 +11,10 @@
  * · 지도를 드래그해 봐 둔 자리는 [선택 지역 찾기]를 눌렀을 때 조회 중심이 된다(끌기만으로는
  *   조회하지 않는다). 코드로 옮기는 이동(지역 선택·반경 맞춤·클러스터 확대·매장 이동)은
  *   900ms 가드로, 그 직후 들어온 dragend 는 사용자의 끌기로 보지 않는다.
+ * · v4.94 — 지도를 직접 끌어 옮기면 지도 위 상단 중앙에 「🔄 이 지역 재검색」 플로팅 필을
+ *   띄운다(자동 조회 없음). 누르면 버튼을 숨기고 그 자리(현재 지도 중심)에서 바로 실시간
+ *   매장·재고를 조회하며(app.js selectMapPoint), [선택 지역 찾기]·[내 위치로 찾기]처럼
+ *   새 조회가 시작될 때도 자동으로 숨긴다.
  * · 매장 마커는 둥근 핀 대신 상태가 바로 읽히는 말풍선(알약) 마커
  *   (kakao.maps.CustomOverlay): 재고 있음 = 브랜드 색 말풍선(`CU · 입고 2종`),
  *   확인/없음 = 화이트·그레이 알약. 매장마다 보유·취급 카드 상품명을 함께 표시한다.
@@ -422,6 +426,73 @@ window.PokeMoaMap = (function () {
      클러스터 확대·매장 이동)은 `programMove()`로 시각을 남겨 그 직후 dragend 는 무시한다. */
   function programMove() {
     st.programAt = Date.now();
+    /* 코드로 지도를 옮기면 「이 지역 재검색」이 가리키던 자리는 의미가 없다 */
+    hideResearch();
+  }
+
+  /* ------------------------------------- 「🔄 이 지역 재검색」 플로팅 필 (v4.94) */
+  /* 사용자가 지도를 직접 끌어 옮겼을 때만 지도 위 상단 중앙에 띄운다. 자동 조회는 하지 않고,
+     누를 때 그 자리(현재 지도 중심)로 실시간 매장·재고 조회를 시작한다(app.js 가 듣는다). */
+  function researchButton() {
+    if (el.research) return el.research;
+    if (!el.container) return null;
+    var b = el.container.querySelector("#mapResearchBtn");
+    if (!b) {
+      /* index.html 에 버튼이 없어도 동작하도록 여기서 만든다(구 캐시 HTML 대비) */
+      b = document.createElement("button");
+      b.type = "button";
+      b.id = "mapResearchBtn";
+      b.className = "map-research";
+      b.hidden = true;
+      b.setAttribute("aria-label", "이 지역 재검색 — 지금 지도 중심에서 실시간 매장·재고를 다시 조회합니다");
+      b.innerHTML = '<span class="mr-icon" aria-hidden="true">🔄</span>' +
+        '<span class="mr-label">이 지역 재검색</span>';
+      el.container.appendChild(b);
+    }
+    if (!b.__moaResearchBound) {
+      b.__moaResearchBound = true;
+      b.addEventListener("click", onResearchClick);
+    }
+    el.research = b;
+    return b;
+  }
+
+  /* 버튼을 보이게 한다 — 이번에 처음 떴는지(true)를 돌려준다(토스트를 한 번만 띄울 때 쓴다) */
+  function showResearch() {
+    var b = researchButton();
+    if (!b) return false;
+    if (!b.hidden) return false;
+    b.hidden = false;
+    return true;
+  }
+
+  function hideResearch() {
+    var b = el.research || (el.container && el.container.querySelector("#mapResearchBtn"));
+    if (!b || b.hidden) return false;
+    b.hidden = true;
+    return true;
+  }
+
+  function researchPoint() {
+    var c = mapCenterPoint();
+    if (c) return c;
+    if (st.dragPending) return { lat: st.dragPending.lat, lng: st.dragPending.lng };
+    return null;
+  }
+
+  /* 버튼 클릭 — 버튼부터 숨기고 현재 지도 중심으로 조회 시작을 알린다(app.js: selectMapPoint) */
+  function onResearchClick(ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    var c = researchPoint();
+    hideResearch();
+    if (!c) return;
+    st.dragPending = { lat: c.lat, lng: c.lng, radius: st.radius };
+    emit("pokemoa:research-here", {
+      lat: c.lat,
+      lng: c.lng,
+      radius: st.radius,
+      origin: "map"
+    });
   }
 
   function mapCenterPoint() {
@@ -436,20 +507,28 @@ window.PokeMoaMap = (function () {
     } catch (e) { return null; }
   }
 
-  /* 드래그를 놓았을 때 — 조회하지 않고 자리만 알려 준다(app.js 가 「선택 지역 찾기」의
-     대상으로 담아 둔다). 여러 번 끌어도 마지막 자리 하나만 남는다. */
+  /* 드래그를 놓았을 때 — 조회하지 않고 자리만 알려 주고 「🔄 이 지역 재검색」을 띄운다
+     (app.js 가 [선택 지역 찾기]의 대상으로도 담아 둔다). 여러 번 끌어도 버튼과
+     마지막 자리 하나만 남는다. */
   function onMapDragEnd() {
     if (!st.ready || !st.map) return;
     if (Date.now() - st.programAt < PROGRAM_GUARD) return;   /* 코드로 옮긴 직후 */
     var c = mapCenterPoint();
     if (!c) return;
-    if (st.center && meters(st.center, c) < DRAG_MIN_M) { st.dragPending = null; return; }  /* 같은 자리 */
+    if (st.center && meters(st.center, c) < DRAG_MIN_M) {
+      /* 지금 보고 있는 자리와 같은 곳 — 재조회할 것이 없으니 버튼도 내린다 */
+      st.dragPending = null;
+      hideResearch();
+      return;
+    }
     st.dragPending = { lat: c.lat, lng: c.lng, radius: st.radius };
+    var first = showResearch();
     emit("pokemoa:center-pending", {
       lat: c.lat,
       lng: c.lng,
       radius: st.radius,
-      origin: "map"
+      origin: "map",
+      first: first
     });
   }
 
@@ -508,6 +587,8 @@ window.PokeMoaMap = (function () {
     try {
       K.event.addListener(st.map, "dragend", onMapDragEnd);
     } catch (e) {}
+    /* 「이 지역 재검색」 바인딩 — 카카오 SDK 가 컨테이너를 비웠을 수도 있으니 지도 생성 뒤에 잡는다 */
+    researchButton();
   }
 
   /* ------------------------------------------------------------- 마커 */
@@ -1785,6 +1866,7 @@ window.PokeMoaMap = (function () {
     st.pendingLive = false;
     st.bootPreview = false;    /* v4.93 — 실제 조회를 시작했으니 '조회 전 첫 화면'을 끝낸다 */
     st.dragPending = null;     /* 드래그로 골라 둔 자리는 이 조회가 소비한다 */
+    hideResearch();            /* v4.94 — 새 조회가 시작되면 플로팅 버튼은 숨긴다 */
     pushLoading();
     pushData();
     /* 진행률 패널용 — 첫 자동 조회인지 알려 주고, 조회 시작을 알린다 */
@@ -2676,6 +2758,7 @@ window.PokeMoaMap = (function () {
       emit("pokemoa:geo-error", { message: "이 브라우저는 위치 정보를 지원하지 않습니다. 지역을 선택해 주세요." });
       return;
     }
+    hideResearch();   /* v4.94 — [내 위치로 찾기]가 새 조회를 시작하니 플로팅 버튼은 내린다 */
     st.geoBusy = true;
     pushData();
     emit("pokemoa:geo-start", {});

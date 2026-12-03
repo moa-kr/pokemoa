@@ -2017,8 +2017,8 @@
   }
 
   /* 지도를 끌어 둔 자리에서 조회 — 동네 검색 결과와 같은 방식(지도 중심 기준)으로
-     [선택 지역 찾기]가 이 함수부터 실제 조회를 시작한다(v4.93). */
-  function selectMapPoint(p) {
+     [선택 지역 찾기]·「🔄 이 지역 재검색」이 이 함수부터 실제 조회를 시작한다(v4.93·v4.94). */
+  function selectMapPoint(p, via) {
     if (!p) return;
     pendingPlace = null;
     pendingRegionId = "";
@@ -2043,7 +2043,9 @@
     }
     closeSuggest();
     if (mapReady) window.PokeMoaMap.setPoint({ lat: p.lat, lng: p.lng }, "map");
-    toast("지도 중심 기준으로 주변 편의점 4사를 찾습니다 · " + ((filterState.radius || 3000) / 1000) + "km");
+    toast(via === "research"
+      ? "‘이 지역 재검색’ — 지도 중심 기준으로 주변 매장·재고를 다시 찾습니다 · " + ((filterState.radius || 3000) / 1000) + "km"
+      : "지도 중심 기준으로 주변 편의점 4사를 찾습니다 · " + ((filterState.radius || 3000) / 1000) + "km");
     trackEvent("region_search", {
       region: "map-center",
       radius_km: filterState.radius / 1000
@@ -2051,14 +2053,26 @@
   }
 
   /* 지도를 끌어 둔 자리 — 조회하지 않고 [선택 지역 찾기]의 대상으로만 담아 둔다(v4.93).
-     사용자 요청: 드롭다운·지도를 고르는 도중에는 조회가 돌지 않고, 버튼을 눌렀을 때만. */
+     사용자 요청: 드롭다운·지도를 고르는 도중에는 조회가 돌지 않고, 버튼을 눌렀을 때만.
+     v4.94 — 그 자리에는 지도 위 「🔄 이 지역 재검색」이 뜨므로, 안내 토스트는 버튼이 처음
+     떴을 때 한 번만 띄운다(끌 때마다 겁치지 않게). */
   document.addEventListener("pokemoa:center-pending", function (e) {
     var d = e.detail || {};
     if (!isFinite(d.lat) || !isFinite(d.lng)) return;
     pendingPoint = { lat: Number(d.lat), lng: Number(d.lng) };
     pendingRegionId = "";
     pendingPlace = null;
-    toast("지도 중심이 바뀌었습니다 — ‘선택 지역 찾기’를 누르면 이 자리에서 조회합니다.");
+    if (d.first === false) return;
+    toast("지도 중심이 바뀌었습니다 — ‘🔄 이 지역 재검색’ 또는 ‘선택 지역 찾기’로 이 자리를 조회합니다.");
+  });
+
+  /* v4.94 — 「🔄 이 지역 재검색」 클릭: 그 자리에서 바로 실시간 매장·재고 조회.
+     버튼은 map.js 가 먼저 숨기고 여기로 중심 좌표를 넘긴다(selectMapPoint 가 조회를 시작). */
+  document.addEventListener("pokemoa:research-here", function (e) {
+    var d = e.detail || {};
+    if (!isFinite(d.lat) || !isFinite(d.lng)) return;
+    bp.quiet = false;
+    selectMapPoint({ lat: Number(d.lat), lng: Number(d.lng) }, "research");
   });
 
   if (provinceSelect) {

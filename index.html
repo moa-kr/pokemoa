@@ -59,7 +59,7 @@
 <meta name="apple-mobile-web-app-title" content="포켓몬카드모아">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/img/icons/apple-touch-icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23101f3c'/%3E%3Crect x='7' y='7' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05'/%3E%3Crect x='17.5' y='7' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05' opacity='.7'/%3E%3Crect x='7' y='17.5' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05' opacity='.7'/%3E%3Crect x='17.5' y='17.5' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/style.css?v=182" fetchpriority="high">
+<link rel="stylesheet" href="assets/css/style.css?v=183" fetchpriority="high">
 <!-- v4.84 — 자주 쓰는 외부 호스트는 미리 연결해 두어 DNS·TLS 왕복을 줄입니다. -->
 <link rel="preconnect" href="https://dapi.kakao.com" crossorigin>
 <link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin>
@@ -767,6 +767,14 @@
         </div>
 
         <div class="map-popup pm-card" id="mapCard" hidden></div>
+
+        <!-- v4.94 — 지도를 직접 끌어 옮겼을 때만 지도 위에 뜨는 「이 지역 재검색」 플로팅 필.
+             클릭하면 이 자리(현재 지도 중심)에서 바로 실시간 매장·재고를 조회하고 스스로 사라진다.
+             [선택 지역 찾기]·[내 위치로 찾기]처럼 새 조회가 시작되면 map.js 가 숨긴다. -->
+        <button type="button" class="map-research" id="mapResearchBtn" hidden
+                aria-label="이 지역 재검색 — 지금 지도 중심에서 실시간 매장·재고를 다시 조회합니다">
+          <span class="mr-icon" aria-hidden="true">🔄</span><span class="mr-label">이 지역 재검색</span>
+        </button>
 
         <!-- v4.91 — 숨김 체크박스는 지도 위 상단 필터(#mapFilters)로 올렸다. 범례는 색 안내만
              남긴다(390px 에서 한 줄·넘침 없음). 켜져 있으면 해당 색 키가 흐려진다. -->
@@ -1880,8 +1888,8 @@
 <script src="assets/js/data.js?v=154"></script>
 <script src="assets/js/emart.js?v=141"></script>
 <script src="assets/js/lottemart.js?v=7"></script>
-<script src="assets/js/map.js?v=161"></script>
-<script src="assets/js/app.js?v=178"></script>
+<script src="assets/js/map.js?v=162"></script>
+<script src="assets/js/app.js?v=179"></script>
 <!-- GS25 팜사이즈 원더 피규어 — 안내 팝업·상품 전환·주변 GS25 재고 조회 (data.js 의 figure) -->
 <script src="assets/js/figure.js?v=145"></script>
 <!-- 공식 콜라보 — assets/data/collabs.json 을 읽어 일정·소식 > 공식 콜라보 칸을 그립니다. -->
