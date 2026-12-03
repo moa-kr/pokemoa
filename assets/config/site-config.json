@@ -217,7 +217,7 @@
     "pgoLinksSub": "일정 확인처와 현장에서 바로 쓰는 링크입니다."
   },
   "banner": {
-    "enabled": true,
+    "enabled": false,
     "text": "🔧 서버 점검 안내 (12/3 09:30 ~ 12/4 05:00) · 재고 중계 서버 재부팅으로 실시간 재고 조회가 잠시 중단됩니다.",
     "linkUrl": "",
     "linkLabel": "",
@@ -433,7 +433,7 @@
   ],
   "meta": {
     "updatedBy": "moa-admin (@Acewoni)",
-    "updatedAt": "2026-12-03T09:57:40.450Z",
+    "updatedAt": "2026-12-03T21:03:11.531Z",
     "note": "모아 어드민이 관리하는 공통 설정 파일입니다. 형식: https://moa-kr.github.io/moa-admin/SCHEMA.md",
     "maintenanceNotice": {
       "enabled": false,
