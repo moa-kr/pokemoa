@@ -1129,6 +1129,23 @@
     return '<span class="s-products">' + tags + "</span>";
   }
 
+  /* v4.95 — 매장 목록의 실시간 재고 칩. 낱팩(relayQty)과 박스(relayBoxQty)를 따로 센다.
+     스타터 세트·덱처럼 **박스 단위로만** 잡히는 상품(포켓몬)나오하마스카나ex·이브이ex·
+     조로아조아크ex …)은 relayQty 가 0 이라, 종전에는 재고가 있는데도 「실시간 0팩」으로 적혔다.
+     지도 말풍선(relayStackTail)과 같은 순서로 읽는다 — 팩 → 박스 → 비공개 → 0팩. */
+  function relayChipHtml(s) {
+    var q = s.relayQty || 0;
+    var boxQ = s.relayBoxQty || 0;
+    var label = q && boxQ
+      ? "실시간 " + q + "팩 · 박스 " + boxQ + "개"
+      : q
+        ? "실시간 " + q + "팩"
+        : boxQ
+          ? "실시간 박스 " + boxQ + "개"
+          : (s.relayHidden ? "재고 있음" : "실시간 0팩");
+    return '<span class="chip chip-relay">' + label + "</span>";
+  }
+
   /* 정렬: v4.91 부터 매장 목록은 언제나 가까운 거리순이다
      (「재고 우선 / 가까운 거리순」 선택 UI 를 걷어냈다 — 사용자 요청). */
   function sortStores(list) {
@@ -1257,11 +1274,7 @@
           : (policyOnlyBrand(s.brand)
             ? '<span class="chip chip-policy">앱에서 확인</span>'
             : (s.relay
-              ? (s.relayQty
-                ? '<span class="chip chip-relay">실시간 ' + s.relayQty + '팩</span>'
-                : (s.relayHidden
-                  ? '<span class="chip chip-relay">재고 있음</span>'
-                  : '<span class="chip chip-relay">실시간 0팩</span>')) +
+              ? relayChipHtml(s) +
                 (s.relayHidden && !filterState.hideUndisclosed ? '<span class="chip chip-undisclosed">수량 비공개 ' + s.relayHidden + '종</span>' : "") +
                 (s.relayPartial ? '<span class="chip chip-check">일부 미조회</span>' : "")
               : '<span class="chip chip-check">수량 미확인</span>')))) +
