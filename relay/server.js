@@ -238,6 +238,17 @@
  *     사이트가 「일부 미조회」로 구분 표시하게 했습니다. sources.*.coverage 에 진행률을 남깁니다.
  *   · 새 진단 경로 `GET /api/skus` — 레지스트리 내용과 체인별 종수를 그대로 보여 줍니다.
  *
+ * 2026-12-04 개정(v2.7) — 상품 단위를 팩 · 박스 2단위로 바로잡음 (하이클래스 1팩 교정)
+ *   · 사용자 결정: **1팩 상품은 pack, 상자형 상품은 box.** 상자형에는 30팩 통박스(`스톰에메랄다(박스)`·
+ *     `어비스아이(박스)`)와 스타터 세트·구축 덱(`나오하마스카나ex`·`이브이ex`·`조로아조로아크ex`·
+ *     `스타트덱배틀컬렉션`·`포켓몬카드게임3000`)이 모두 들어갑니다.
+ *   · v2.6 은 가격 4,500원 이상을 box 로 묶어 **하이클래스 1팩**
+ *     (`메가드림EX`·`메가엘레이드EX`·`테라스탈페스타EX`)을 통박스처럼 box 로 잘못 분류했습니다.
+ *     이제 이 세 상품은 pack 입니다(1팩 판매 단위). 박스 1개 ≠ 1팩 이므로 둘은 서로 더하지 않고,
+ *     응답 점포에 `packs`·`boxes` 를 따로 적습니다.
+ *   · 태블릿이 v2.6 인 채로도 사이트가 바로 보이도록, 웹(`assets/js/map.js`)이 바코드·상품명으로
+ *     같은 보정을 한 번 더 합니다(중계 응답 unit 을 쓰되 하이클래스 바코드는 pack 으로 되돌림).
+ *
  * 주의: 이 서버는 조회만 합니다. 주문·결제·선점 같은 쓰기 요청은 없습니다
  *       (자기 파일을 바꾸는 /admin/update 만 예외).
  */
@@ -250,7 +261,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const cp = require('node:child_process');
 
-const VERSION = '2.6';
+const VERSION = '2.7';
 const SERVICE = 'pokemoa-relay';
 
 const PORT = Number(process.env.PORT || 3100);
@@ -752,14 +763,14 @@ const SKU_REGISTRY_BUILTIN = [
   {"code":"8809945338085","name":"포켓몬카드)나이트원더러","names":{"cu":"포켓몬)나이트원더러카드"},"unit":"pack","priority":1,"brands":["cu","emart24","gs25"]},
   {"code":"8800286279143","name":"포켓몬카드)니힐제로","names":{"cu":"포켓몬)니힐제로카드"},"unit":"pack","priority":1,"brands":["cu","emart24","gs25"]},
   {"code":"8800286279372","name":"포켓몬카드)닌자스피너","names":{"cu":"포켓몬)닌자스피너카드"},"unit":"pack","priority":1,"brands":["cu","emart24","gs25"]},
+  {"code":"8800286278689","name":"포켓몬카드)메가드림EX","names":{"cu":"포켓몬)MEGA드림ex카드"},"unit":"pack","priority":1,"brands":["cu","emart24","gs25"]},
   {"code":"8800286278085","name":"포켓몬카드)메가브레이브","names":{"cu":"포켓몬)메가브레이브"},"unit":"pack","priority":1,"brands":["cu","emart24","gs25"]},
   {"code":"8800286278115","name":"포켓몬카드)메가심포니아","names":{"cu":"포켓몬)메가심포니아"},"unit":"pack","priority":1,"brands":["cu","emart24","gs25"]},
+  {"code":"8800286279273","name":"포켓몬카드)메가엘레이드EX","unit":"pack","priority":1,"brands":["emart24","gs25"]},
   {"code":"8800286279709","name":"포켓몬카드)스톰에메랄다","names":{"cu":"포켓몬)스톰에메랄다카드"},"unit":"pack","priority":1,"brands":["cu","emart24","gs25"]},
   {"code":"8800286278535","name":"포켓몬카드)인페르노X","names":{"cu":"포켓몬)인페르노X카드"},"unit":"pack","priority":1,"brands":["cu","emart24","gs25"]},
   {"code":"8809945338207","name":"포켓몬카드)초전브레이커","unit":"pack","priority":1,"brands":["emart24","gs25"]},
-  {"code":"8800286278689","name":"포켓몬카드)메가드림EX","names":{"cu":"포켓몬)MEGA드림ex카드"},"unit":"box","priority":1,"brands":["cu","emart24","gs25"]},
-  {"code":"8800286279273","name":"포켓몬카드)메가엘레이드EX","unit":"box","priority":1,"brands":["emart24","gs25"]},
-  {"code":"8809945338399","name":"포켓몬카드)테라스탈페스타EX","names":{"cu":"포켓몬)테라스탈카드"},"unit":"box","priority":1,"brands":["cu","emart24","gs25"]},
+  {"code":"8809945338399","name":"포켓몬카드)테라스탈페스타EX","names":{"cu":"포켓몬)테라스탈카드"},"unit":"pack","priority":1,"brands":["cu","emart24","gs25"]},
   {"code":"2202000150121","name":"앤소울)포켓몬카드151","unit":"pack","priority":2,"brands":["cu","emart24"]},
   {"code":"8809581507876","name":"포켓몬)강화확장팩151카드","unit":"pack","priority":2,"brands":["cu","emart24"]},
   {"code":"8809581509528","name":"포켓몬)로스트어비스카드","unit":"pack","priority":2,"brands":["cu","emart24"]},

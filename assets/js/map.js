@@ -617,7 +617,7 @@ window.PokeMoaMap = (function () {
     return n;
   }
 
-  /* 말풍선 재고 꼬리표 — 일반 낱팩이 있으면 팩 수만 적고, 없으면 박스 수, 둘 다 없으면
+  /* 말풍선 재고 꼬리표 — 낱팩이 있으면 팩 수만 적고, 없으면 박스 수, 둘 다 없으면
      '수량 비공개'. 같은 매장에 수량 비공개 상품이 섞여 있어도 팩이 있으면 '비공개 N종'은
      붙이지 않는다(상세 카드·목록에서 종수는 그대로 보인다 — 말풍선은 한눈에 읽히게). */
   function relayStackTail(s) {
@@ -625,7 +625,7 @@ window.PokeMoaMap = (function () {
     var boxQ = s.relayBoxQty || 0;
     var hiddenN = s.relayHidden || 0;
     if (q) return " · " + q + "팩";
-    if (boxQ) return " · 박스 " + boxQ + "개";
+    if (boxQ) return " · " + boxQ + "박스";
     if (hiddenN) return " · 수량 비공개";
     return "";
   }
@@ -2064,9 +2064,45 @@ window.PokeMoaMap = (function () {
     return CARD_ACCESSORY_WORDS.test(s);
   }
 
+  /* v4.96 — 팩 · 박스 2단위 보정.
+     태블릿이 중계 v2.6 을 돌리는 동안에도 라이브 웹이 바로 정확히 보여야 하므로,
+     중계 응답의 unit(pack|box)을 바코드와 상품명으로 한 번 더 바로잡는다.
+       · pack = 1팩 상품 — 하이클래스 1팩(메가드림EX·메가엘레이드EX·테라스탈페스타EX)은
+         가격이 4,500원 이상이라 v2.6 이 box 로 보내므로 바코드로 pack 으로 되돌린다
+       · box  = 상자형 상품 — 20~30팩 통박스(이름에 '박스')와 스타터 세트·구축 덱
+         (나오하마스카나ex·이브이ex·조로아조로아크ex·스타트덱배틀컬렉션·포켓몬카드게임3000)
+     바코드 표가 먼저고, 표에 없는 바코드는 중계 unit 을 따르되 이름에 상자형 낱말이
+     있으면 box, 하이클래스 낱말이면 pack 으로 바로잡는다. */
+  var UNIT_BY_CODE = {
+    "8800286278689": "pack",   /* 포켓몬카드)메가드림EX — 하이클래스 1팩 */
+    "8800286279273": "pack",   /* 포켓몬카드)메가엘레이드EX — 하이클래스 1팩 */
+    "8809945338399": "pack",   /* 포켓몬카드)테라스탈페스타EX — 하이클래스 1팩 */
+    "8800286279693": "box",    /* 포켓몬카드)스톰에메랄다(박스) — 30팩 통박스 */
+    "8800286279532": "box",    /* 포켓몬카드)어비스아이(박스) — 30팩 통박스 */
+    "8800286279891": "box",    /* 포켓몬)나오하마스카나ex — 스타터 세트 */
+    "8800286279877": "box",    /* 포켓몬)이브이ex — 스타터 세트 */
+    "8800286279914": "box",    /* 포켓몬)조로아조로아크ex — 스타터 세트 */
+    "8800286278801": "box",    /* 포켓몬카드)스타트덱배틀컬렉션 */
+    "8809286671049": "box"     /* 포켓몬카드게임3000 */
+  };
+  var UNIT_BOX_NAME = /(박스|box|스타트|스타터|구축\s*덱|프리미엄\s*덱|덱\s*세트|게임\s*3000|나오하마스카나|이브이ex|조로아조로아크)/i;
+  var UNIT_PACK_NAME = /(하이클래스|메가드림|메가엘레이드|테라스탈페스타)/i;
+
+  function relayUnitOf(it) {
+    var code = String((it && it.code) || "").replace(/[^0-9]/g, "");
+    if (UNIT_BY_CODE[code]) return UNIT_BY_CODE[code];
+    var given = it && it.unit === "box" ? "box" : "pack";
+    var name = String((it && it.name) || "");
+    if (UNIT_BOX_NAME.test(name)) return "box";
+    if (UNIT_PACK_NAME.test(name)) return "pack";
+    return given;
+  }
+
   function relayProducts(items) {
     /* 카드 용품은 상품 목록에서 뺀다 — 남은 상품이 없으면 그 점포는 '카드 보유'가 아니다.
        중계 v2.6 은 상품마다 unit(pack|box) · state(in|undisclosed|out|unknown) · qtyHidden 을 준다.
+       v4.96 부터는 셋을 팩 · 박스 두 단위로만 읽고(relayUnitOf 로 바코드·이름 보정),
+       상품 태그에 '· N팩 / · N박스'로 적는다.
        undisclosed = 이마트24 BIZQTY 9999 — 수량이 아니라 '재고 있음(수량 비공개)' 표식이므로
        절대 9,999개로 읽지 않는다. */
     return (items || []).filter(function (it) {
@@ -2080,15 +2116,17 @@ window.PokeMoaMap = (function () {
       else if (state === "out") state = "soldout";
       else if (state === "unknown") state = "check";
       else if (state === "in" && !(qty > 0)) state = "soldout";
+      var unit = relayUnitOf(it);
+      var unitWord = unit === "box" ? "박스" : "팩";
       return {
         id: String(it.code || it.name || ""),
         name: String(it.name || it.code || ""),
         short: String(it.name || it.code || ""),
-        unit: it && it.unit === "box" ? "box" : "pack",
+        unit: unit,
         qty: qty,
         qtyHidden: hidden,
         state: state,
-        stateLabel: hidden ? "수량 비공개" : (qty > 0 ? qty + "개" : state === "check" ? "미조회" : "0개")
+        stateLabel: hidden ? "수량 비공개" : (qty > 0 ? qty + unitWord : state === "check" ? "미조회" : "0" + unitWord)
       };
     });
   }

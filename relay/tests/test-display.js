@@ -21,6 +21,7 @@ function grab(name) {
 
 const parts = [
   grab('isCardAccessory'),
+  grab('relayUnitOf'),
   grab('relayProducts'),
   grab('relayTimeLabel'),
   grab('toRelayStore'),
@@ -30,6 +31,8 @@ const parts = [
 ].join('\n');
 const consts = src.match(/  var CARD_PRODUCT_WORDS = [^\n]+\n  var CARD_ACCESSORY_WORDS = [^\n]+\n/)[0];
 const relayConsts = src.match(/  var RELAY_ORDER = [^\n]+\n  var RELAY_LABEL = [^\n]+\n/)[0];
+/* v4.96 — 팩·박스 2단위 보정 표(하이클래스 1팩을 바코드로 pack 으로 되돌린다) */
+const unitConsts = src.match(/  var UNIT_BY_CODE = \{[\s\S]*?\n  var UNIT_PACK_NAME = [^\n]+\n/)[0];
 
 const sandbox = {
   D: {
@@ -43,7 +46,7 @@ const sandbox = {
   console
 };
 vm.createContext(sandbox);
-vm.runInContext(consts + relayConsts + parts, sandbox);
+vm.runInContext(consts + relayConsts + unitConsts + parts, sandbox);
 
 let failures = 0;
 function check(name, cond, detail) {
@@ -105,7 +108,7 @@ check('일부 미조회 표시(relayPartial)', partial.relayPartial === true);
 /* ⑤ 상품 태그 HTML 에 '수량 비공개'가 그려진다 */
 const tags = sandbox.productTagsHtml(em, 'pm-card-products', true);
 check('카드 태그에 수량 비공개', /수량 비공개/.test(tags), tags.slice(0, 160));
-check('카드 태그에 1개', /1개/.test(tags));
+check('카드 태그에 1팩', /1팩/.test(tags));
 
 /* ⑥ 말풍선 꼬리표 — 일반 팩이 있으면 'N팩'만, 비공개 종수는 붙이지 않는다 */
 check('혼합(팩 1 + 비공개 1) 말풍선은 " · 1팩"만',
@@ -131,10 +134,37 @@ const boxOnly = sandbox.toRelayStore({
     { name: '포켓몬카드)30주년셀레브레이션', code: '8800286275732', unit: 'pack', state: 'undisclosed', qty: null, qtyHidden: true, label: '재고 있음 (수량 비공개)' }
   ]
 });
-check('박스만 + 비공개 말풍선은 " · 박스 2개"',
-  sandbox.relayStackTail(boxOnly) === ' · 박스 2개', JSON.stringify(sandbox.relayStackTail(boxOnly)));
+check('박스만 + 비공개 말풍선은 " · 2박스"',
+  sandbox.relayStackTail(boxOnly) === ' · 2박스', JSON.stringify(sandbox.relayStackTail(boxOnly)));
 check('재고 있는 상품이 없으면 꼬리표 없음',
   sandbox.relayStackTail({}) === '', JSON.stringify(sandbox.relayStackTail({})));
+
+/* ⑦ 하이클래스 1팩 — 중계 v2.6 은 box 로 보내지만 웹이 바코드로 pack 으로 되돌린다 */
+const hc = sandbox.toRelayStore({
+  id: 'HC', brand: 'gs25', name: '하이클래스점', lat: 37.5, lng: 127,
+  checked: true, items: [
+    { name: '포켓몬카드)메가드림EX', code: '8800286278689', unit: 'box', state: 'in', qty: 2 },
+    { name: '포켓몬카드)메가엘레이드EX', code: '8800286279273', unit: 'box', state: 'in', qty: 1 }
+  ]
+});
+check('하이클래스 1팩(박스로 온 응답)은 낱팩으로 센다 → relayQty 3', hc.relayQty === 3, 'qty=' + hc.relayQty);
+check('하이클래스는 박스 합계에 안 들어간다 → relayBoxQty 0', hc.relayBoxQty === 0, 'box=' + hc.relayBoxQty);
+check('하이클래스 상품 태그는 「2팩」', /2팩/.test(sandbox.productTagsHtml(hc, 'pm-card-products', true)));
+check('하이클래스 말풍선은 " · 3팩"', sandbox.relayStackTail(hc) === ' · 3팩', sandbox.relayStackTail(hc));
+
+/* ⑧ 상자형 상품(스타터 세트·스타트덱·게임3000)은 박스, 태그는 「N박스」 */
+const sets = sandbox.toRelayStore({
+  id: 'ST', brand: 'cu', name: '세트점', lat: 37.5, lng: 127,
+  checked: true, items: [
+    { name: '포켓몬)조로아조로아크ex', code: '8800286279914', unit: 'box', state: 'in', qty: 1 },
+    { name: '포켓몬카드)스타트덱배틀컬렉션', code: '8800286278801', unit: 'box', state: 'in', qty: 2 },
+    { name: '포켓몬카드게임3000', code: '8809286671049', unit: 'box', state: 'in', qty: 1 }
+  ]
+});
+check('스타터 세트 4개는 relayBoxQty 4', sets.relayBoxQty === 4, 'box=' + sets.relayBoxQty);
+check('스타터 세트는 낱팩 합계에 안 들어간다(relayQty 0)', sets.relayQty === 0, 'qty=' + sets.relayQty);
+check('스타터 세트 태그는 「1박스」', /1박스/.test(sandbox.productTagsHtml(sets, 'pm-card-products', true)));
+check('스타터 세트 말풍선은 " · 4박스"', sandbox.relayStackTail(sets) === ' · 4박스', sandbox.relayStackTail(sets));
 
 console.log('\n결과: ' + (failures ? failures + '개 실패' : '모두 통과'));
 process.exit(failures ? 1 : 0);

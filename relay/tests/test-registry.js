@@ -78,10 +78,22 @@ check('30주년은 pack', anniversary && anniversary.unit === 'pack');
 check('30주년 이마트24 이름이 셀레브레이션', anniversary && /셀레브레이션/.test(anniversary.names));
 check('크림슨헤이즈(8809945337583) 포함', b.some((r) => r.code === '8809945337583'));
 
-/* 단위 구분 — 박스가 낱팩으로 새지 않는지 */
+/* 단위 구분(v4.96 — 팩·박스 2단위) — 박스가 낱팩으로 새지 않는지,
+   하이클래스 1팩이 박스로 잘못 묶이지 않는지 */
 const boxes = b.filter((r) => r.unit === 'box');
 check('박스 SKU 가 따로 표시된다', boxes.length > 0, boxes.length + '종');
+check('단위는 pack|box 둘뿐(세트 단위 없음)', b.every((r) => r.unit === 'pack' || r.unit === 'box'),
+  b.filter((r) => r.unit !== 'pack' && r.unit !== 'box').map((r) => r.code).join(','));
 check('스톰에메랄다(박스)는 box', (b.find((r) => r.code === '8800286279693') || {}).unit === 'box');
+check('어비스아이(박스)는 box', (b.find((r) => r.code === '8800286279532') || {}).unit === 'box');
+/* 하이클래스 1팩 3종은 pack (예전에는 가격 4,500원 이상이라 box 로 묶였다) */
+for (const [code, label] of [['8800286278689', '메가드림EX'], ['8800286279273', '메가엘레이드EX'], ['8809945338399', '테라스탈페스타EX']]) {
+  check('하이클래스 1팩 ' + label + ' 는 pack', (b.find((r) => r.code === code) || {}).unit === 'pack');
+}
+/* 상자형 단품(스타터 세트·구축 덱)은 box */
+for (const [code, label] of [['8800286279891', '나오하마스카나ex'], ['8800286279877', '이브이ex'], ['8800286279914', '조로아조로아크ex'], ['8800286278801', '스타트덱배틀컬렉션'], ['8809286671049', '포켓몬카드게임3000']]) {
+  check('상자형 ' + label + ' 은 box', (b.find((r) => r.code === code) || {}).unit === 'box');
+}
 
 console.log('\n결과: ' + (failures ? failures + '개 실패' : '모두 통과'));
 process.exit(failures ? 1 : 0);

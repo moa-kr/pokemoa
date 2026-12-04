@@ -1129,20 +1129,20 @@
     return '<span class="s-products">' + tags + "</span>";
   }
 
-  /* v4.95 — 매장 목록의 실시간 재고 칩. 낱팩(relayQty)과 박스(relayBoxQty)를 따로 센다.
-     스타터 세트·덱처럼 **박스 단위로만** 잡히는 상품(포켓몬)나오하마스카나ex·이브이ex·
-     조로아조아크ex …)은 relayQty 가 0 이라, 종전에는 재고가 있는데도 「실시간 0팩」으로 적혔다.
-     지도 말풍선(relayStackTail)과 같은 순서로 읽는다 — 팩 → 박스 → 비공개 → 0팩. */
+  /* v4.96 — 매장 목록의 실시간 재고 칩. 낱팩(relayQty)과 박스(relayBoxQty)를 따로 세어
+     **팩 · 박스 두 단위로만** 적는다(사용자 결정 — 세트 단위는 쓰지 않고, 상자형 상품
+     [30팩 통박스·스타터 세트·구축 덱]은 모두 박스다).
+     팩만 「실시간 N팩」 · 박스만 「실시간 M박스」 · 둘 다 「실시간 N팩 · M박스」 ·
+     비공개만 「재고 있음」 · 그 외 「실시간 0팩」. 지도 말풍선(relayStackTail)과 같은 순서다. */
   function relayChipHtml(s) {
     var q = s.relayQty || 0;
     var boxQ = s.relayBoxQty || 0;
-    var label = q && boxQ
-      ? "실시간 " + q + "팩 · 박스 " + boxQ + "개"
-      : q
-        ? "실시간 " + q + "팩"
-        : boxQ
-          ? "실시간 박스 " + boxQ + "개"
-          : (s.relayHidden ? "재고 있음" : "실시간 0팩");
+    var bits = [];
+    if (q) bits.push(q + "팩");
+    if (boxQ) bits.push(boxQ + "박스");
+    var label = bits.length
+      ? "실시간 " + bits.join(" · ")
+      : (s.relayHidden ? "재고 있음" : "실시간 0팩");
     return '<span class="chip chip-relay">' + label + "</span>";
   }
 

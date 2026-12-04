@@ -8,11 +8,11 @@
    네트워크로 보내고(패스스루) 실패한 '페이지 열기'만 오프라인 안내로 받습니다.
    v2(2026-11-29) — 진행률·피규어 수정(v4.68)을 폰에서도 바로 받도록 캐시 이름을 올리고,
    설치 때 skipWaiting·활성화 때 clients.claim 으로 구버전이 남지 않게 합니다.
-   v3(2026-12-04, 사이트 v4.95) — 자산은 캐시하지 않는 규칙 그대로. 사이트 버전 표기(v4.95)에
+   v4(2026-12-04, 사이트 v4.96) — 자산은 캐시하지 않는 규칙 그대로. 사이트 버전 표기(v4.96)에
    맞춰 오프라인 캐시 이름만 올려, 열어 둔 탭이 옛 서비스 워커를 붙들지 않게 합니다.
    ========================================================================= */
 
-const CACHE = 'pokemoa-offline-v3';
+const CACHE = 'pokemoa-offline-v4';
 const OFFLINE_URL = new URL('offline.html', self.registration.scope).href;
 
 self.addEventListener('install', (event) => {

@@ -1,7 +1,7 @@
 {
  "generatedAt": "2026-12-02",
  "source": "GS25 상품검색 83건 + CU 카드완구 34건 + 이마트24 매장 전용 3건 (2026-12-02 수집)",
- "note": "unit=pack 은 낱팩, box 는 박스·스페셜 세트. 박스는 낱팩 합계에 더하지 않는다.",
+ "note": "unit=pack 은 1팩(하이클래스 1팩 포함), box 는 상자형 상품(20~30팩 통박스·스타터 세트·구축 덱). 박스는 낱팩 합계에 더하지 않는다.",
  "items": [
   {
    "code": "8800286279549",
@@ -97,6 +97,22 @@
    "source": "cu+gs25"
   },
   {
+   "code": "8800286278689",
+   "name": "포켓몬카드)메가드림EX",
+   "names": {
+    "cu": "포켓몬)MEGA드림ex카드"
+   },
+   "unit": "pack",
+   "priority": 1,
+   "brands": [
+    "cu",
+    "emart24",
+    "gs25"
+   ],
+   "price": 5000,
+   "source": "cu+gs25"
+  },
+  {
    "code": "8800286278085",
    "name": "포켓몬카드)메가브레이브",
    "names": {
@@ -127,6 +143,19 @@
    ],
    "price": 1000,
    "source": "cu+gs25"
+  },
+  {
+   "code": "8800286279273",
+   "name": "포켓몬카드)메가엘레이드EX",
+   "names": {},
+   "unit": "pack",
+   "priority": 1,
+   "brands": [
+    "emart24",
+    "gs25"
+   ],
+   "price": 16000,
+   "source": "gs25"
   },
   {
    "code": "8800286279709",
@@ -174,41 +203,12 @@
    "source": "gs25"
   },
   {
-   "code": "8800286278689",
-   "name": "포켓몬카드)메가드림EX",
-   "names": {
-    "cu": "포켓몬)MEGA드림ex카드"
-   },
-   "unit": "box",
-   "priority": 1,
-   "brands": [
-    "cu",
-    "emart24",
-    "gs25"
-   ],
-   "price": 5000,
-   "source": "cu+gs25"
-  },
-  {
-   "code": "8800286279273",
-   "name": "포켓몬카드)메가엘레이드EX",
-   "names": {},
-   "unit": "box",
-   "priority": 1,
-   "brands": [
-    "emart24",
-    "gs25"
-   ],
-   "price": 16000,
-   "source": "gs25"
-  },
-  {
    "code": "8809945338399",
    "name": "포켓몬카드)테라스탈페스타EX",
    "names": {
     "cu": "포켓몬)테라스탈카드"
    },
-   "unit": "box",
+   "unit": "pack",
    "priority": 1,
    "brands": [
     "cu",

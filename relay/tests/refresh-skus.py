@@ -8,7 +8,9 @@
   ① GS25 상품 검색(인증 없음)을 여러 키워드로 훑어 '포켓몬카드…' 카드 상품을 모은다.
   ② CU 재고 검색(인증 없음)을 '포켓몬카드'·'포켓몬' 으로 페이지 끝까지 읽어 분류가 '카드완구' 인 상품을 모은다.
   ③ 판정 규칙(map.js·relay 와 같은 isCardAccessory/looksLikeCard)으로 카드만 남기고,
-     이름·가격으로 unit(pack|box) 을 나눈 뒤 OVERRIDES(사람이 확인한 예외)를 덮어쓴다.
+     이름으로 unit(pack|box) 을 나눈 뒤 OVERRIDES(사람이 확인한 예외)를 덮어쓴다.
+     · pack = 1팩 상품(하이클래스 1팩 포함 — 가격이 비싸도 1팩이다)
+     · box  = 상자형 상품(20~30팩 통박스·스타터 세트·구축 덱)
   ④ relay/pokemon-skus.json 을 쓰고, server.js 안의 SKU_REGISTRY_BUILTIN 도 같은 내용으로 바꾼다.
   ⑤ relay/tests/test-registry.js 로 드리프트가 없는지 확인한다.
 
@@ -53,9 +55,9 @@ OVERRIDES = {
     '8800286279549': {'unit': 'pack', 'priority': 1},
     '8800286278801': {'unit': 'box', 'priority': 2},
     '8809286671049': {'unit': 'box', 'priority': 3},
-    '8800286278689': {'unit': 'box', 'priority': 1},
-    '8800286279273': {'unit': 'box', 'priority': 1},
-    '8809945338399': {'unit': 'box', 'priority': 1},
+    '8800286278689': {'unit': 'pack', 'priority': 1},
+    '8800286279273': {'unit': 'pack', 'priority': 1},
+    '8809945338399': {'unit': 'pack', 'priority': 1},
     '8800286279891': {'unit': 'box', 'priority': 2},
     '8800286279877': {'unit': 'box', 'priority': 2},
     '8800286279914': {'unit': 'box', 'priority': 2},
@@ -71,6 +73,15 @@ MANUAL = [
 ]
 
 HOT = re.compile(r'(30\s*주년|celebration|닌자스피너|인페르노|스톰에메랄|니힐제로|초전브레이커|메가브레이브|메가심포니아|크림슨헤이즈|나이트원더러|어비스아이)')
+
+# v2.7 — 2단위 판정. 예전에는 `가격 >= 4,500원` 을 box 로 묶어 하이클래스 1팩
+# (메가드림EX·메가엘레이드EX·테라스탈페스타EX)이 통박스로 잘못 분류됐다.
+# 이제 box 는 이름이 상자형(박스·스타터·구축 덱·게임3000·스타터 세트)일 때만이다.
+BOX_NAME = re.compile(r'(박스|box|스타트|스타터|구축\s*덱|프리미엄\s*덱|덱\s*세트|게임\s*3000|나오하마스카나|이브이ex|조로아조로아크)', re.I)
+
+
+def unit_of(name: str) -> str:
+    return 'box' if BOX_NAME.search(name or '') else 'pack'
 
 
 def is_card_accessory(name: str) -> bool:
@@ -157,7 +168,7 @@ def build(gs_rows, cu_rows):
         name = re.sub(r'^\[[^\]]+\]', '', name).strip()
         row = skus.get(code)
         if not row:
-            unit = 'box' if (re.search(r'박스|box', name, re.I) or (price and float(price) >= 4500)) else 'pack'
+            unit = unit_of(name)
             row = skus[code] = {'code': code, 'name': name, 'unit': unit,
                                 'priority': 1 if HOT.search(name) else 2,
                                 'brands': set(), 'names': {}, 'price': None}
@@ -235,7 +246,7 @@ def main():
     for it in items:
         for b in it['brands']:
             by[b] = by.get(b, 0) + 1
-    print('③ 레지스트리 %d종 (낱팩 %d · 박스 %d) · 체인별 %s' % (
+    print('③ 레지스트리 %d종 (팩 %d · 박스 %d) · 체인별 %s' % (
         len(items), sum(1 for i in items if i['unit'] == 'pack'),
         sum(1 for i in items if i['unit'] == 'box'), by))
     if dry:
@@ -245,7 +256,7 @@ def main():
     payload = {
         'generatedAt': __import__('datetime').date.today().isoformat(),
         'source': 'GS25 상품검색 + CU 카드완구 분류 + 이마트24 매장 전용 수동 목록',
-        'note': 'unit=pack 은 낱팩, box 는 박스·스페셜 세트. 박스는 낱팩 합계에 더하지 않는다.',
+        'note': 'unit=pack 은 1팩(하이클래스 1팩 포함), box 는 상자형 상품(20~30팩 통박스·스타터 세트·구축 덱). 박스는 낱팩 합계에 더하지 않는다.',
         'items': items,
     }
     with open(JSON_FILE, 'w', encoding='utf-8') as f:
