@@ -1,12 +1,46 @@
 {
   "schemaVersion": 1,
   "site": "pokemoa",
-  "basisDate": "2026-12-03",
-  "updatedAt": "2026-12-03T09:55:00+09:00",
+  "basisDate": "2026-12-04",
+  "updatedAt": "2026-12-04T09:50:00+09:00",
   "monthLabel": "2026년 12월",
   "title": "카드 게임 소식",
   "lead": "포켓몬코리아·포켓몬스토어 공식 공지와 보도로 확인한 2026년 12월 카드 게임 소식입니다. 지난 소식은 접어 두고, 날짜·금액·기간은 원문 기준입니다.",
   "items": [
+    {
+      "id": "psa-bulk-grading-return-2026-12",
+      "date": "2026-12-03",
+      "endDate": "2026-12-17",
+      "tag": "시세",
+      "kind": "market",
+      "title": "PSA 벌크 등급 접수 재개 — 장당 $31.99, 최소 15장 (12/1부터)",
+      "body": "PSA가 6월 2일 중단했던 벌크(Bulk) 등급 접수를 12월 1일 다시 열었습니다. 가격은 장당 24.99달러에서 31.99달러로 올랐고, 최소 제출 수량은 20장에서 15장으로 낮아졌습니다. 회원당 월 50장 한도, 카드당 최대 보증가액 500달러, 예상 처리 기간 90~110영업일이며 Collectors Club 활성 회원만 낼 수 있습니다. 같은 날 PSA는 백로그 트래커 공개도 마무리한다고 밝혔고, 마지막 공개치는 6.1M장(11/17)이었습니다. 국내 발송·수수료까지 감안하면 장당 실비는 더 올라갑니다.",
+      "links": [
+        {
+          "label": "PSA 공식 공지(2026-12-01)",
+          "url": "https://www.psacard.com/articles/articleview/15785/bulk-grading-returns"
+        },
+        {
+          "label": "ICv2 보도(2026-12-03)",
+          "url": "https://icv2.com/articles/news/view/64017/psas-bulk-grading-returns"
+        }
+      ]
+    },
+    {
+      "id": "korean-market-weekly-dec-2026",
+      "date": "2026-12-03",
+      "endDate": "2026-12-17",
+      "tag": "시세",
+      "kind": "market",
+      "title": "한글판 주간 시세 — 메가팬텀 SAR '50만 원'은 단건, 메가리자몽X SAR은 22% 하락",
+      "body": "11월 26일~12월 2일 한글판 무등급 단품 거래를 모은 집계에서 메가팬텀 ex SAR이 12만 원에서 50만 원(+317%)으로 1위에 올랐지만, 그 50만 원은 당근마켓 판매완료 1건뿐이고 같은 카드의 최근 6건은 10만4천~15만5천 원, PSA 10도 21만7천~22만5천 원대였습니다. 반대로 메가리자몽X ex SAR 110/080은 무등급 중간값이 15만9,500원에서 12만4,000원으로 22% 내렸고, PSA 10 낙찰은 10월 39만 원대에서 11월 29만8천~31만 원대로 내려왔습니다. 표본이 2~7건으로 얇아 한 주 수치만으로 추세를 단정하기는 이릅니다.",
+      "links": [
+        {
+          "label": "Collectory 주간 집계(2026-12-03)",
+          "url": "https://collectory.cc/news/mega-gengar-charizard-x-weekly-dec-2026"
+        }
+      ]
+    },
     {
       "id": "psa-gold-mega-price-surge-2026-12",
       "date": "2026-12-02",
