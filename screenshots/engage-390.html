@@ -17,11 +17,11 @@
 <body>
   <div class="wrap">
     <div><span class="cap">① 오늘의 10초 카드 퀴즈 · 390×844</span>
-      <div class="frame"><iframe src="../index.html?v=498#guide" title="퀴즈 모바일 화면"></iframe></div></div>
+      <div class="frame"><iframe src="../index.html?v=157#guide" title="퀴즈 모바일 화면"></iframe></div></div>
     <div><span class="cap">② 지금 주목받는 카드 TOP 5 · 390×844</span>
-      <div class="frame"><iframe src="../index.html?v=498#guide" title="TOP 5 모바일 화면"></iframe></div></div>
+      <div class="frame"><iframe src="../index.html?v=157#guide" title="TOP 5 모바일 화면"></iframe></div></div>
     <div><span class="cap">③ 카드 도감 (30th CELEBRATION) · 390×844</span>
-      <div class="frame"><iframe src="../index.html?v=498#cards" title="카드 도감 모바일 화면"></iframe></div></div>
+      <div class="frame"><iframe src="../index.html?v=157#cards" title="카드 도감 모바일 화면"></iframe></div></div>
   </div>
   <script>
     function jump(frame, targetId, pad) {
@@ -41,8 +41,8 @@
       }, 250);
     }
     var frames = document.querySelectorAll('iframe');
-    jump(frames[0], 'priceTop', 250);   /* 퀴즈 바로 아래 — 퀴즈 + TOP 5가 함께 보이도록 */
-    jump(frames[1], 'priceTop', 60);
+    jump(frames[0], 'quizBody', 20);
+    jump(frames[1], 'priceTop', 20);
     jump(frames[2], 'dexGrid', 120);
   </script>
 </body>
