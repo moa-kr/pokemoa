@@ -39,6 +39,12 @@
                        실패하면 데이터 경로(data-config)의 정적 JSON 으로 조용히 넘어갑니다.
    - 받은 곳은 window.MoaSiteConfig.source, 화면 이벤트 detail.source 로 알 수 있습니다(api|file).
 
+   v4.6 — 첫 페인트 전 숨김(pre-paint) (2026-12-05)
+   새로고침할 때 꺼 둔 섹션과 그 ‘바로가기’ 칩이 한 프레임 먼저 보였다 사라지는 문제를 고칩니다.
+   - 적용 결과(숨길 선택자)를 localStorage ‘moa:prepaint:v1:<site>’ 에 남기고, index.html 의
+     <head> 인라인 스크립트가 첫 페인트 전에 <style id="moa-prepaint"> 로 먼저 감춥니다.
+   - 꺼진 섹션을 가리키는 [data-quick-target] 칩도 같이 감춥니다(칩 타깃은 섹션 안쪽 id라
+     스스로는 display:none 이 아니어서, 종전에는 칩만 남아 있었습니다).
    v4 — 모아 어드민의 실제 미리보기(iframe) 연동
    모아 어드민(https://moa-kr.github.io/moa-admin/)이 이 사이트를 390px iframe 으로 띄우고
    저장 전 draft 설정을 보내면, 이 로더가 받아 화면에 바로 적용합니다(새로고침 없이).
@@ -67,7 +73,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "4.5";
+  const VERSION = "4.6";
   const STYLE_ID = "moa-site-config-style";
   const DISMISS_PREFIX = "moa:popup:";
   const TAB_SELECTOR = "[data-tab],[data-nav]";
@@ -139,6 +145,14 @@
      배너·팝업 모두 꺼진 화면에서도 동작하도록 규칙 하나를 따로 보장한다. */
   const HIDDEN_STYLE_ID = "moa-hidden-style";
   const PREVIEW_STYLE_ID = "moa-preview-style";
+  /* 첫 페인트 전(pre-paint) 숨김 — 2026-12-05
+     설정은 defer 스크립트가 받아 오므로, 그 전에 한 프레임이라도 숨긴 섹션·바로가기 칩이
+     그려지면 새로고침할 때 ‘숨겨 둔 글이 잠깐 보였다 사라진다’. 그래서 적용 결과를
+     localStorage 에 남겨 두고, index.html 의 <head> 인라인 스크립트가 첫 페인트 전에
+     같은 id 의 <style> 로 먼저 감춘다. 이 로더는 적용 때마다 그 스타일과 저장값을 실제
+     설정에 맞춰 다시 쓴다(설정이 바뀌면 다음 방문부터 곧바로 반영). */
+  const PREPAINT_STYLE_ID = "moa-prepaint";
+  const PREPAINT_KEY_PREFIX = "moa:prepaint:v1:";
   function ensureHiddenStyle() {
     if (document.getElementById(STYLE_ID) || document.getElementById(HIDDEN_STYLE_ID)) return;
     const style = document.createElement("style");
@@ -675,9 +689,93 @@
       const flag = el.getAttribute("data-feature");
       if (flag) setFeatureElement(el, featureOn(cfg, flag));
     });
+    hideChipsOfHiddenSections();
     // 5km·20km 반경은 화면에서 걷어냈습니다 — 설정 키가 와도 쓸 버튼이 없고,
     // 예전 저장값·공유 링크(?r=20000)가 남아 있으면 3km 로 되돌립니다.
     fallbackRadius(RETIRED_RADII);
+  }
+
+  /* ───────────── 첫 페인트 전 숨김(pre-paint) 저장 ─────────────
+     숨긴 섹션과 그 섹션을 가리키는 바로가기 칩을 첫 프레임부터 감추기 위해,
+     적용이 끝난 화면에서 ‘지금 숨겨야 하는 것’의 CSS 선택자를 모아 둔다.
+     · 섹션 감싸개(.moa-hidden-by-config) → [data-section="id"]
+     · 꺼진 섹션 안/자체를 가리키는 칩    → [data-quick-target="id"]
+       (칩의 타깃은 섹션 안쪽 id라 스스로는 display:none 이 아니다. 2026-12-05
+        GS25 피규어 섹션을 꺼도 ‘바로가기’ 칩이 남아 있던 원인.)
+     · 기능 스위치로 꺼진 요소             → [data-feature="flag"] */
+  function cssAttrValue(value) {
+    return String(value).replace(/(["\\])/g, "\\$1");
+  }
+
+  function prepaintSiteId(cfg) {
+    const raw = (cfg && cfg.site) || (state.config && state.config.site) || "site";
+    return String(raw).replace(/[^a-z0-9_-]/gi, "") || "site";
+  }
+
+  function collectHideSelectors() {
+    const selectors = [];
+    const seen = Object.create(null);
+    const add = (sel) => {
+      if (!sel || seen[sel]) return;
+      seen[sel] = 1;
+      selectors.push(sel);
+    };
+    Array.prototype.forEach.call(document.querySelectorAll("[data-section]"), (el) => {
+      if (!el.classList.contains(HIDDEN_CLASS)) return;
+      const id = el.getAttribute("data-section");
+      if (id) add('[data-section="' + cssAttrValue(id) + '"]');
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-quick-target]"), (chip) => {
+      const id = chip.getAttribute("data-quick-target");
+      if (!id) return;
+      const target = document.getElementById(id);
+      const off = !target ||
+        (target.closest && target.closest("." + HIDDEN_CLASS)) ||
+        (chip.closest && chip.closest("." + HIDDEN_CLASS));
+      if (off) add('[data-quick-target="' + cssAttrValue(id) + '"]');
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-feature]"), (el) => {
+      if (!el.classList.contains(HIDDEN_CLASS)) return;
+      const flag = el.getAttribute("data-feature");
+      if (flag) add('[data-feature="' + cssAttrValue(flag) + '"]');
+    });
+    return selectors;
+  }
+
+  /* 바로가기 칩도 같은 class 로 감춘다 — 사이트 스크립트가 칩을 다시 그려도
+     (hidden=false) class 규칙이 우선이라 되살아나지 않는다. 설정에서 섹션을 다시 켜면
+     applySections 가 class 를 풀고, 이 함수가 칩 class 도 함께 푼다. */
+  function hideChipsOfHiddenSections() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-quick-target]"), (chip) => {
+      const id = chip.getAttribute("data-quick-target");
+      const target = id ? document.getElementById(id) : null;
+      const off = !target ||
+        (target.closest && target.closest("." + HIDDEN_CLASS)) ||
+        (chip.closest && chip.closest("." + HIDDEN_CLASS));
+      chip.classList.toggle(HIDDEN_CLASS, Boolean(off));
+    });
+  }
+
+  function writePrepaint(cfg) {
+    const selectors = collectHideSelectors();
+    let style = document.getElementById(PREPAINT_STYLE_ID);
+    if (!style) {
+      style = document.createElement("style");
+      style.id = PREPAINT_STYLE_ID;
+      document.head.appendChild(style);
+    }
+    const css = selectors.map((sel) => sel + "{display:none !important}").join("\n");
+    if (style.textContent !== css) style.textContent = css;
+    /* 어드민 미리보기(draft)는 방문자 저장소에 남기지 않는다. */
+    if (state.preview) return selectors;
+    try {
+      localStorage.setItem(PREPAINT_KEY_PREFIX + prepaintSiteId(cfg), JSON.stringify({
+        v: 1,
+        at: Date.now(),
+        selectors: selectors
+      }));
+    } catch (err) { /* 저장소가 막혀도 화면은 그대로 */ }
+    return selectors;
   }
 
   function apply(cfg, options) {
@@ -695,6 +793,7 @@
     applySections(opts.sectionRoot || document.body, cfg);
     applyCopy(cfg, opts.copyRoot || document.body);
     applyFeatures(cfg);
+    writePrepaint(cfg);
     return cfg;
   }
 
@@ -707,6 +806,7 @@
     applySections(opts.sectionRoot || document.body, cfg);
     applyCopy(cfg, opts.copyRoot || document.body);
     applyFeatures(cfg);
+    writePrepaint(cfg);
     return cfg;
   }
 

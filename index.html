@@ -61,6 +61,45 @@
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='9'%20fill='%23F5B301'/%3E%3Crect%20x='7.0'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'/%3E%3Crect%20x='17.5'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E%3Crect%20x='7.0'%20y='17.5'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E%3Cpath%20d='M22.02%2017.46L18.30%2021.59L20.83%2021.59L20.37%2025.04L24.20%2020.91L21.67%2020.91Z'%20fill='%23FFFFFF'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/css/style.css?v=190" fetchpriority="high">
+
+<!-- 첫 페인트 전 숨김(pre-paint) — 2026-12-05
+     어드민에서 꺼 둔 섹션(첫 화면 소개 · GS25 팝업/피규어 등)은 site-config-loader 가
+     defer 로 설정을 받은 뒤에야 감춥니다. 그 사이 한 프레임이 그려져 ‘새로고침하면
+     숨겨 둔 글이 잠깐 보였다 사라지는’ 문제가 있었습니다.
+     지난 방문 때 로더가 저장해 둔 숨김 선택자(moa:prepaint:v1:pokemoa)를 여기서 즉시
+     <style> 로 넣어, 본문이 그려지기 전에 섹션과 그 ‘바로가기’ 칩을 감춥니다.
+     저장값이 없는 첫 방문은 아래 DEFAULT(현재 어드민 숨김 상태의 스냅샷)를 쓰고,
+     로더가 설정을 적용하면 실제 값으로 다시 씁니다(섹션을 다시 켜면 곧바로 풀림). -->
+<script>
+  (function () {
+    try {
+      var DEFAULT = ['[data-section="hero"]', '[data-section="figure"]', '[data-quick-target="figurePromo"]'];
+      var KEY = "moa:prepaint:v1:pokemoa";
+      var MAX_AGE = 2592000000; /* 30일 — 그보다 오래된 저장값은 쓰지 않는다 */
+      var list = DEFAULT;
+      var raw = null;
+      try { raw = localStorage.getItem(KEY); } catch (e) { raw = null; }
+      if (raw) {
+        var saved = null;
+        try { saved = JSON.parse(raw); } catch (e) { saved = null; }
+        if (saved && saved.v === 1 && Object.prototype.toString.call(saved.selectors) === "[object Array]" &&
+            (!saved.at || Date.now() - Number(saved.at) < MAX_AGE)) {
+          list = saved.selectors;
+        }
+      }
+      if (!list || !list.length) return;
+      var css = [];
+      for (var i = 0; i < list.length; i++) {
+        if (typeof list[i] === "string" && list[i]) css.push(list[i] + "{display:none !important}");
+      }
+      if (!css.length) return;
+      var style = document.createElement("style");
+      style.id = "moa-prepaint";
+      style.textContent = css.join("\n");
+      document.head.appendChild(style);
+    } catch (e) { /* 저장소·DOM 이 막혀도 화면은 그대로 */ }
+  })();
+</script>
 <!-- v4.84 — 자주 쓰는 외부 호스트는 미리 연결해 두어 DNS·TLS 왕복을 줄입니다. -->
 <link rel="preconnect" href="https://dapi.kakao.com" crossorigin>
 <link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin>
@@ -1948,7 +1987,7 @@
 <script src="assets/js/emart.js?v=141"></script>
 <script src="assets/js/lottemart.js?v=7"></script>
 <script src="assets/js/map.js?v=163"></script>
-<script src="assets/js/app.js?v=186"></script>
+<script src="assets/js/app.js?v=187"></script>
 <!-- GS25 팜사이즈 원더 피규어 — 안내 팝업·상품 전환·주변 GS25 재고 조회 (data.js 의 figure) -->
 <script src="assets/js/figure.js?v=145"></script>
 <!-- 공식 콜라보 — assets/data/collabs.json 을 읽어 일정·소식 > 공식 콜라보 칸을 그립니다. -->
@@ -1963,7 +2002,7 @@
 <script src="assets/js/week-badge.js?v=2" defer></script>
 <!-- 모아 어드민(moa-kr/moa-admin)이 커밋하는 assets/config/site-config.json 을 화면에 적용합니다.
      공지 바·팝업·탭/섹션 순서와 노출·문구가 이 파일 값으로 바뀝니다. -->
-<script src="assets/js/site-config-loader.js?v=142" defer
+<script src="assets/js/site-config-loader.js?v=143" defer
         data-config="assets/config/site-config.json"
         data-config-api="https://bokjimoa.onrender.com/api/site-config?site=pokemoa"
         data-track-site="pokemoa"

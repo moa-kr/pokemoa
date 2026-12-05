@@ -5374,13 +5374,26 @@
       var h = g.nav && g.nav.getBoundingClientRect ? Math.round(g.nav.getBoundingClientRect().height) : 0;
       return h > 0 ? h : 46;
     }
-    /* 어드민이 끈 섹션(로더가 붙이는 class)과 마크업에서 빠진 섹션은 칩도 감춥니다. */
-    function isOff(el) {
+    /* 어드민이 끈 섹션(로더가 붙이는 class)과 마크업에서 빠진 섹션은 칩도 감춥니다.
+       2026-12-05 — 칩의 타깃은 섹션 ‘안쪽’ id(예: #figurePromo)라서 그 자신은 display:none 이
+       아닙니다. 어드민은 감싸개(.wrap[data-section="figure"])만 끄므로, 위로 올라가며 꺼진
+       섹션이 있는지도 봐야 합니다(GS25 피규어를 꺼도 ‘바로가기’ 칩이 남던 원인). */
+    function offNode(el) {
       if (!el) return true;
       if (el.hidden || el.classList.contains("moa-hidden-by-config")) return true;
       var cs = null;
       try { cs = window.getComputedStyle ? window.getComputedStyle(el) : null; } catch (e) { cs = null; }
       return !!(cs && cs.display === "none");
+    }
+    function isOff(el) {
+      if (offNode(el)) return true;
+      if (!el || !el.parentElement) return false;
+      var node = el.parentElement;
+      while (node && node !== document.body) {
+        if (node.hasAttribute && node.hasAttribute("data-section") && offNode(node)) return true;
+        node = node.parentElement;
+      }
+      return false;
     }
     function visibleItems(g) {
       return g.items.filter(function (it) {
@@ -5447,7 +5460,10 @@
     }
     function syncChips(g) {
       g.items.forEach(function (it) {
-        it.chip.hidden = !it.target || isOff(it.target);
+        /* 로더가 붙인 숨김 class 도 함께 푼다 — 섹션을 다시 켜면 칩도 돌아와야 한다. */
+        var off = !it.target || isOff(it.target);
+        it.chip.hidden = off;
+        if (!off) it.chip.classList.remove("moa-hidden-by-config");
       });
     }
     function updateSpy() {
