@@ -1433,6 +1433,11 @@ window.POKEMOA_DATA = (function () {
    *   파일이 없는 카드는 예전처럼 그라데이션 카드로 그립니다.
    * ================================================================ */
   var CARD_IMG = {
+    "lugia-rs": 1,
+    "mew-fur": 1,
+    "mewtwo-fur": 1,
+    "charizard-rh": 1,
+    "magikarp-ar": 1,
     "pikachu-ex-126": 1,
     "ar-chandelure": 1,
     "ar-drifloon": 1,
