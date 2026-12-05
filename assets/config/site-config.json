@@ -297,7 +297,7 @@
       {
         "id": "map-channels",
         "label": "공식 채널 바로가기",
-        "visible": true,
+        "visible": false,
         "order": 2,
         "tab": "map"
       },
@@ -433,7 +433,7 @@
   ],
   "meta": {
     "updatedBy": "moa-admin (@Acewoni)",
-    "updatedAt": "2026-12-05T10:02:31.229Z",
+    "updatedAt": "2026-12-05T13:31:22.265Z",
     "note": "모아 어드민이 관리하는 공통 설정 파일입니다. 형식: https://moa-kr.github.io/moa-admin/SCHEMA.md",
     "maintenanceNotice": {
       "enabled": false,
