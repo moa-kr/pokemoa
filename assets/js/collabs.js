@@ -27,6 +27,35 @@
 
   var state = { status: "all", cat: "all", data: null };
 
+  /* --------------------------------------------------------- 내 찜 (v4.97)
+     카드(도감)의 찜과 같은 저장소(app.js: pokemoa.wishlist.v1)를 씁니다.
+     collabs 쪽은 { collabs: { [id]: 저장시각 } } 만 읽고 씁니다. */
+  var WISH_KEY = "pokemoa.wishlist.v1";
+  function wishRead() {
+    try {
+      var raw = window.localStorage.getItem(WISH_KEY);
+      var o = raw ? JSON.parse(raw) : null;
+      if (!o || typeof o !== "object") o = {};
+      if (!o.cards || typeof o.cards !== "object") o.cards = {};
+      if (!o.collabs || typeof o.collabs !== "object") o.collabs = {};
+      return o;
+    } catch (e) { return { cards: {}, collabs: {} }; }
+  }
+  function wishWrite(o) {
+    try { window.localStorage.setItem(WISH_KEY, JSON.stringify(o)); } catch (e) { /* 저장소가 막혀도 화면은 그대로 */ }
+  }
+  function collabWished(id) { return !!wishRead().collabs[id]; }
+  function collabWishCount() { return Object.keys(wishRead().collabs).length; }
+  function toggleCollabWish(id) {
+    var o = wishRead();
+    var on;
+    if (o.collabs[id]) { delete o.collabs[id]; on = false; }
+    else { o.collabs[id] = new Date().toISOString(); on = true; }
+    wishWrite(o);
+    if (window.gtag) window.gtag("event", "wishlist_toggle", { item_type: "collab", item_id: id, on: on });
+    return on;
+  }
+
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function todayKey() {
     var d = new Date();
@@ -84,7 +113,8 @@
       ["ongoing", "진행 중"],
       ["upcoming", "예정"],
       ["global", "해외"],
-      ["ended", "마감"]
+      ["ended", "마감"],
+      ["wish", "★ 찜 " + collabWishCount()]
     ];
     statusRow.innerHTML = '<span class="collab-filter-label">상태</span>' + items.map(function (p) {
       return '<button type="button" class="collab-chip' + (p[0] === state.status ? " is-on" : "") +
@@ -120,6 +150,7 @@
   function cardHtml(item, today) {
     var status = statusOf(item, today);
     var isGlobal = item.region === "global";
+    var wished = collabWished(item.id);
     var goods = (item.goods || []).map(function (g) {
       return "<li>" + escapeHtml(g) + "</li>";
     }).join("");
@@ -133,6 +164,11 @@
         '<span class="collab-brand">' + escapeHtml(item.brand) + "</span>" +
         '<span class="collab-cat">' + escapeHtml(item.categoryLabel || "") + "</span>" +
         statusChip(item, status, today) +
+        '<button type="button" class="collab-star' + (wished ? " is-on" : "") + '"' +
+          ' data-collab-wish="' + escapeHtml(item.id) + '"' +
+          ' aria-pressed="' + (wished ? "true" : "false") + '"' +
+          ' aria-label="' + escapeHtml(item.title) + (wished ? " 찜 해제" : " 찜하기") + '">' +
+          '<span aria-hidden="true">★</span><span class="cs-label">' + (wished ? "찜함" : "찜") + "</span></button>" +
       "</div>" +
       '<h3 class="collab-title">' + escapeHtml(item.title) + "</h3>" +
       '<p class="collab-period">' + escapeHtml(item.periodLabel || "") + "</p>" +
@@ -163,7 +199,9 @@
 
     var list = all.filter(function (it) {
       var s = statusOf(it, today);
-      if (state.status !== "all") {
+      if (state.status === "wish") {
+        if (!collabWished(it.id)) return false;
+      } else if (state.status !== "all") {
         if (state.status === "global") { if (it.region !== "global") return false; }
         else if (it.region === "global" || s !== state.status) return false;
       }
@@ -183,7 +221,9 @@
     });
 
     if (!list.length) {
-      listEl.innerHTML = '<li class="collab-empty">조건에 맞는 콜라보가 없습니다. 다른 필터를 눌러 보세요.</li>';
+      listEl.innerHTML = state.status === "wish"
+        ? '<li class="collab-empty">아직 찜한 콜라보가 없습니다. 콜라보 오른쪽 <b>★ 찜</b>을 누르면 여기에 모입니다.</li>'
+        : '<li class="collab-empty">조건에 맞는 콜라보가 없습니다. 다른 필터를 눌러 보세요.</li>';
     } else {
       listEl.innerHTML = list.map(function (it) { return cardHtml(it, today); }).join("");
     }
@@ -200,6 +240,20 @@
       });
     });
   }
+
+  /* ★ 찜 토글 — 목록을 다시 그리지 않고 그 카드의 별만 바꿉니다(필터 칩의 개수는 다시 그림). */
+  listEl.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("[data-collab-wish]") : null;
+    if (!b || !listEl.contains(b)) return;
+    var id = b.getAttribute("data-collab-wish");
+    var on = toggleCollabWish(id);
+    b.classList.toggle("is-on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    var label = b.querySelector(".cs-label");
+    if (label) label.textContent = on ? "찜함" : "찜";
+    buildStatusRow();
+    if (state.status === "wish" && !on) render();   /* 찜 보기에서 해제하면 목록에서 빠짐 */
+  });
 
   /* ------------------------------------------------------------ 로드 */
   function load() {

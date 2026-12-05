@@ -59,7 +59,7 @@
 <meta name="apple-mobile-web-app-title" content="포켓몬카드모아">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/img/icons/apple-touch-icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23101f3c'/%3E%3Crect x='7' y='7' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05'/%3E%3Crect x='17.5' y='7' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05' opacity='.7'/%3E%3Crect x='7' y='17.5' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05' opacity='.7'/%3E%3Crect x='17.5' y='17.5' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/style.css?v=183" fetchpriority="high">
+<link rel="stylesheet" href="assets/css/style.css?v=184" fetchpriority="high">
 <!-- v4.84 — 자주 쓰는 외부 호스트는 미리 연결해 두어 DNS·TLS 왕복을 줄입니다. -->
 <link rel="preconnect" href="https://dapi.kakao.com" crossorigin>
 <link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin>
@@ -571,6 +571,21 @@
         } catch (e) {}
       })();
     </script>
+
+    <!-- ---------------------------------------- 구경거리 바로가기 (v4.97)
+         체류 시간을 늘리기 위한 두 가지 — 오늘의 카드 퀴즈와 주목 카드 TOP 5 — 로 가는
+         얇은 띠입니다. 내용은 「도감·시세」 탭 위쪽(#quizCard · #priceTop)에 있습니다.
+         숫자는 모두 실제 값(내 브라우저 연속 정답 기록 · KREAM 공개 체결가)입니다. -->
+    <div class="play-strip" id="playStrip" role="group" aria-label="구경거리 바로가기">
+      <button type="button" class="play-chip" data-play="quiz">
+        <span class="pc-ico" aria-hidden="true">🎲</span>
+        <span class="pc-body"><b>오늘의 카드 퀴즈</b><small id="playQuizMeta">10초</small></span>
+      </button>
+      <button type="button" class="play-chip" data-play="top">
+        <span class="pc-ico" aria-hidden="true">📈</span>
+        <span class="pc-body"><b>주목 카드 TOP 5</b><small id="playTopMeta">KREAM 시세</small></span>
+      </button>
+    </div>
 
     <!-- ------------------------------------------------ 찾을 상품 고르기 (카드 / GS25 피규어) -->
     <div class="product-picker" id="productPicker" role="group" aria-label="찾을 상품 고르기">
@@ -1215,6 +1230,42 @@
 
   <div class="wrap">
 
+    <!-- ================================================================ 오늘의 10초 카드 퀴즈 (v4.97)
+         로그인 없이 한 문제. 날짜(한국 시간)를 시드로 삼아 매일 같은 문제가 열리고,
+         다음 날 자정에 새 문제로 바뀝니다. 문제·정답·해설은 assets/js/data.js 의 카드
+         (이름·레어도·번호·일러스트레이터·설명)만으로 만듭니다 — 지어낸 통계는 없습니다. -->
+    <section class="section quiz-section" id="quizCard" aria-labelledby="quizTitle">
+      <div class="quiz-card">
+        <div class="quiz-head">
+          <span class="eyebrow">오늘의 카드 퀴즈</span>
+          <span class="quiz-streak" id="quizStreakBox" hidden></span>
+        </div>
+        <h2 class="quiz-title" id="quizTitle">오늘의 10초 카드 퀴즈</h2>
+        <p class="quiz-lead">도감에 실제로 실린 카드로 만든 4지선다 한 문제입니다. 로그인 없이 풀 수 있고, 매일 새 문제로 바뀝니다.</p>
+        <div class="quiz-body" id="quizBody"></div>
+        <p class="quiz-foot" id="quizFoot">정답과 연속 정답 기록은 이 브라우저에만 저장됩니다.</p>
+      </div>
+    </section>
+
+    <!-- ==================================================== 지금 주목받는 카드 TOP 5 (v4.97)
+         KREAM 공개 최근 체결(data.js kreamMovers, 중계가 살아 있으면 실시간 값)만 씁니다.
+         「시세 TOP 5」는 최근 체결가가 높은 순, 「급등·급락」은 직전 체결 대비 변동 폭이 큰 순입니다. -->
+    <section class="section price-top" id="priceTop" aria-labelledby="priceTopTitle">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">시세 구경</span>
+          <h2 id="priceTopTitle">지금 주목받는 카드 TOP 5</h2>
+          <p id="priceTopSub">최근 체결가와 직전 체결 대비 변동을 함께 봅니다. 카드를 누르면 KREAM 원본으로 갑니다.</p>
+        </div>
+      </div>
+      <div class="pt-modes" role="group" aria-label="보기 방식">
+        <button type="button" class="pt-mode is-on" data-ptmode="price" aria-pressed="true">시세 TOP 5</button>
+        <button type="button" class="pt-mode" data-ptmode="move" aria-pressed="false">급등·급락</button>
+      </div>
+      <ol class="pt-list" id="priceTopList"></ol>
+      <p class="src-note" id="priceTopNote">KREAM 한글판 · 비로그인 공개 최근 체결 · 확인 시점 값이라 지금과 다를 수 있습니다(수수료·배송비 별도).</p>
+    </section>
+
     <!-- 실시간 환율 (USD · JPY) — 무료 공개 API 실시간 호출 -->
     <section class="fx-widget" id="fxWidget" aria-labelledby="fxTitle" data-section="rates">
       <div class="fx-head">
@@ -1447,6 +1498,13 @@
           <button type="button" class="rarity-chip" data-rarity="FUR">FUR</button>
           <button type="button" class="rarity-chip" data-rarity="SAR">SAR</button>
           <button type="button" class="rarity-chip" data-rarity="AR">AR</button>
+        </div>
+        <div class="wish-row">
+          <button type="button" class="wish-filter" id="wishFilterBtn" aria-pressed="false">
+            <span class="wish-star" aria-hidden="true">★</span> 내 찜만 보기
+            <span class="wish-badge" id="wishCardCount">0</span>
+          </button>
+          <span class="wish-hint">카드 오른쪽 아래 <b>★ 찜</b>을 누르면 여기에 모입니다.</span>
         </div>
         <div class="dex-meta"><span id="dexCount">전체 34장</span><span data-copy="cardsRarityNote">레어도 표기는 카드 공식 표기를 따릅니다.</span></div>
       </div>
@@ -1889,11 +1947,11 @@
 <script src="assets/js/emart.js?v=141"></script>
 <script src="assets/js/lottemart.js?v=7"></script>
 <script src="assets/js/map.js?v=163"></script>
-<script src="assets/js/app.js?v=181"></script>
+<script src="assets/js/app.js?v=182"></script>
 <!-- GS25 팜사이즈 원더 피규어 — 안내 팝업·상품 전환·주변 GS25 재고 조회 (data.js 의 figure) -->
 <script src="assets/js/figure.js?v=145"></script>
 <!-- 공식 콜라보 — assets/data/collabs.json 을 읽어 일정·소식 > 공식 콜라보 칸을 그립니다. -->
-<script src="assets/js/collabs.js?v=141" defer></script>
+<script src="assets/js/collabs.js?v=142" defer></script>
 <!-- 카드 게임 소식 — assets/data/cardnews.json 을 읽어 일정·소식 > 카드 게임 소식 칸을 그립니다.
      새 소식은 cardnews.json 의 items 배열에 한 건 추가하면 자동으로 표시됩니다. -->
 <script src="assets/js/cardnews.js?v=1" defer></script>

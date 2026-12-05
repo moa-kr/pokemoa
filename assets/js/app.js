@@ -13,6 +13,33 @@
     if (typeof window.gtag === "function") window.gtag("event", name, params || {});
   }
 
+  /* ------------------------------------------------- SPA 탭 전환 페이지뷰 (v4.97)
+     GA4 는 페이지를 처음 열 때 page_view 를 한 번 자동으로 보냅니다. 이 사이트는 탭을
+     바꿔도 주소만 #해시로 바뀌고 새 문서를 받지 않으므로, 탭 전환은 GA4 에 아무 기록도
+     남기지 않았습니다(어느 탭에서 머물렀는지 알 수 없음). 탭을 바꿀 때마다 page_view 를
+     직접 보내 page_path 를 /#guide 처럼 해시 경로로 남깁니다.
+     첫 화면(initial)은 자동 page_view 와 겹치므로 보내지 않습니다. */
+  var TAB_PAGE_TITLES = {
+    map: "동네에서 찾기 — 주변 편의점·오프라인 매장 재고",
+    home: "정가 구매처 — 포켓몬 카드 정가",
+    schedule: "일정·소식 — 카드·포켓몬 GO 일정",
+    guide: "도감·시세 — 수록 카드 도감과 리셀 시세",
+    trends: "팝수 조회 — 등급별 팝 리포트"
+  };
+  function trackPageView(pagePath, pageTitle) {
+    if (typeof window.gtag !== "function") return;
+    var path = pagePath || "/";
+    var title = pageTitle || "";
+    try {
+      window.gtag("event", "page_view", {
+        page_path: path,
+        page_location: (location.origin || "") + path,
+        page_title: title,
+        page_referrer: document.referrer || ""
+      });
+    } catch (e) { /* 측정이 막혀도 화면은 그대로 */ }
+  }
+
   /* ------------------------------------------------- 구매처 로고 (v4.79)
      외부 이미지·핫링크 없이 인라인 SVG 로 그립니다(깨질 일 없고 다크·라이트·폰 폭 모두 같습니다).
      배지 배경은 브랜드 컬러(--logo / --brand), 글자는 --logo-ink / --brand-ink 를 따릅니다.
@@ -156,6 +183,12 @@
     var tabEntry = tabBooted ? "switch" : "initial";
     tabBooted = true;
     trackEvent("tab_view", { tab: name, entry: tabEntry });
+    /* 탭 전환을 GA4 페이지뷰로 남깁니다(첫 화면은 자동 page_view 가 이미 보냄).
+       지금 보고 있는 탭을 다시 눌렀을 때는 화면이 바뀌지 않으므로 보내지 않습니다. */
+    if (tabEntry === "switch" && name !== prevTab) {
+      trackPageView("/" + (name === "map" ? "" : "#" + name),
+        (TAB_PAGE_TITLES[name] || name) + " | 포켓몬카드모아");
+    }
     if (name === "map") {
       ensureMap();
       if (mapReady && window.PokeMoaMap) {
@@ -2912,6 +2945,7 @@
   var calcPerPackLabel = $("#calcPerPackLabel");
   var query = "";
   var rarity = "all";
+  var wishOnly = false;   /* ★ 내 찜만 보기 (v4.97) */
 
   var won = function (n) { return Number(n).toLocaleString("ko-KR") + "원"; };
   function signedRate(v) {
@@ -3096,46 +3130,103 @@
       : "더보기 (" + (total - DEX_PAGE) + "장 더 보기)";
   }
 
+  /* 도감 카드 한 칸 (v4.97) — 카드 정보 열기는 안쪽 버튼(.dex-main), 찜은 아래 별(.dex-wish).
+     카드 전체를 <button> 으로 두면 그 안에 찜 버튼을 넣을 수 없어(버튼 안 버튼 금지)
+     칸을 div 로 두고 두 버튼을 나란히 둡니다. */
+  function dexCardEl(set, card, showSet) {
+    var wrap = document.createElement("div");
+    wrap.className = "dex-card";
+    wrap.setAttribute("data-card", card.id);
+
+    var main = document.createElement("button");
+    main.type = "button";
+    main.className = "dex-main";
+    main.setAttribute("aria-label", card.name + " 카드 정보 보기");
+    main.innerHTML =
+      '<span class="dex-art ' + (artClass[card.tag] || "art-energy") + '" data-mark="' + (set.mark || "") + '" style="' + artStyle(card) + '">' +
+      '<span class="rarity-tag">' + card.rarity + "</span>" +
+      (card.num ? '<span class="art-num">' + card.num + "</span>" : "") +
+      '<span class="art-name">' + card.name + "</span>" +
+      "</span>" +
+      '<span class="dex-info">' +
+      "<strong>" + card.name + "</strong>" +
+      "<small>" + (showSet ? set.short + " · " : "") + card.rarity + (card.num ? " · " + card.num : "") + (card.illus ? " · " + card.illus : "") + "</small>" +
+      '<span class="dex-note">' + card.note + "</span>" +
+      "</span>";
+    main.addEventListener("click", function () { openCardModal(card); });
+    wrap.appendChild(main);
+
+    var wished = isCardWished(set.id, card.id);
+    var foot = document.createElement("div");
+    foot.className = "dex-foot";
+    var star = document.createElement("button");
+    star.type = "button";
+    star.className = "dex-wish" + (wished ? " is-on" : "");
+    star.setAttribute("data-wish", wishCardKey(set.id, card.id));
+    star.setAttribute("aria-pressed", wished ? "true" : "false");
+    star.setAttribute("aria-label", card.name + (wished ? " 찜 해제" : " 찜하기"));
+    star.innerHTML = '<span class="dw-star" aria-hidden="true">★</span><span class="dw-label">' +
+      (wished ? "찜함" : "찜") + "</span>";
+    star.addEventListener("click", function () {
+      var on = toggleCardWish(set.id, card.id);
+      star.classList.toggle("is-on", on);
+      star.setAttribute("aria-pressed", on ? "true" : "false");
+      star.setAttribute("aria-label", card.name + (on ? " 찜 해제" : " 찜하기"));
+      star.querySelector(".dw-label").textContent = on ? "찜함" : "찜";
+      /* 찜 보기에서 별을 끄면 그 카드는 목록에서 빠진다 */
+      if (wishOnly && !on) renderDex();
+    });
+    foot.appendChild(star);
+    wrap.appendChild(foot);
+    return wrap;
+  }
+
   function renderDex() {
     if (!dexGrid) return;
     var s = activeSet();
-    var list = s.cards.filter(cardMatches);
+    var entries;
+    if (wishOnly) {
+      entries = wishedCardEntries().map(function (e) {
+        return { set: e.set, card: e.card, showSet: true };
+      });
+    } else {
+      entries = s.cards.filter(cardMatches).map(function (card) {
+        return { set: s, card: card, showSet: false };
+      });
+    }
     dexGrid.innerHTML = "";
-    if (!list.length) {
+    if (!entries.length) {
       var empty = document.createElement("div");
       empty.className = "dex-empty";
       empty.style.gridColumn = "1 / -1";
-      empty.textContent = "‘" + query + "’에 해당하는 카드가 없습니다. 다른 이름이나 레어도로 찾아보세요.";
+      empty.innerHTML = wishOnly
+        ? '아직 찜한 카드가 없습니다. 카드마다 오른쪽 아래 <b>★ 찜</b>을 누르면 여기에 모입니다.'
+        : "‘" + escapeHtml(query) + "’에 해당하는 카드가 없습니다. 다른 이름이나 레어도로 찾아보세요.";
       dexGrid.appendChild(empty);
     }
-    var shown = dexExpanded ? list : list.slice(0, DEX_PAGE);
-    shown.forEach(function (card) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "dex-card";
-      btn.setAttribute("data-card", card.id);
-      btn.innerHTML =
-        '<span class="dex-art ' + (artClass[card.tag] || "art-energy") + '" data-mark="' + (s.mark || "") + '" style="' + artStyle(card) + '">' +
-        '<span class="rarity-tag">' + card.rarity + "</span>" +
-        (card.num ? '<span class="art-num">' + card.num + "</span>" : "") +
-        '<span class="art-name">' + card.name + "</span>" +
-        "</span>" +
-        '<span class="dex-info">' +
-        "<strong>" + card.name + "</strong>" +
-        "<small>" + card.rarity + (card.num ? " · " + card.num : "") + (card.illus ? " · " + card.illus : "") + "</small>" +
-        '<span class="dex-note">' + card.note + "</span>" +
-        "</span>";
-      btn.addEventListener("click", function () { openCardModal(card); });
-      dexGrid.appendChild(btn);
+    var shown = dexExpanded ? entries : entries.slice(0, DEX_PAGE);
+    shown.forEach(function (e) {
+      dexGrid.appendChild(dexCardEl(e.set, e.card, e.showSet));
     });
     if (dexCount) {
-      dexCount.textContent = query || rarity !== "all" ? "검색 결과 " + list.length + "장" : "전체 " + s.cards.length + "장";
+      dexCount.textContent = wishOnly
+        ? "내 찜 " + entries.length + "장"
+        : (query || rarity !== "all" ? "검색 결과 " + entries.length + "장" : "전체 " + s.cards.length + "장");
     }
-    if (searchClear) searchClear.hidden = !query;
-    if (dexEyebrow) dexEyebrow.textContent = s.short + " 도감";
-    if (dexDesc) dexDesc.innerHTML = "<strong>" + s.total + "</strong> · " + s.summary;
-    if (dexNoteEl) dexNoteEl.textContent = s.dexNote || "";
-    syncDexMore(list.length);
+    if (searchClear) searchClear.hidden = wishOnly || !query;
+    if (dexEyebrow) dexEyebrow.textContent = wishOnly ? "내 찜 카드" : s.short + " 도감";
+    if (dexDesc) {
+      dexDesc.innerHTML = wishOnly
+        ? "<strong>" + entries.length + "장</strong> · 세트를 넘어 내가 찜한 카드만 모았습니다."
+        : "<strong>" + s.total + "</strong> · " + s.summary;
+    }
+    if (dexNoteEl) {
+      dexNoteEl.textContent = wishOnly
+        ? "찜은 이 브라우저에만 저장됩니다. 같은 별을 다시 누르면 해제되고, 세트 칩을 누르면 도감으로 돌아갑니다."
+        : (s.dexNote || "");
+    }
+    syncDexMore(entries.length);
+    renderWishBadge();
   }
 
   function selectSet(id) {
@@ -3143,6 +3234,7 @@
     activeSetId = id;
     rarity = "all";
     dexExpanded = false; /* 세트를 바꾸면 다시 4장만 */
+    if (wishOnly) { wishOnly = false; syncWishFilterUi(); }
     renderSetNav();
     renderSetSummary();
     renderCompare();
@@ -3154,6 +3246,7 @@
   if (searchInput) {
     searchInput.addEventListener("input", function () {
       query = searchInput.value.trim();
+      if (wishOnly) { wishOnly = false; syncWishFilterUi(); }
       renderDex();
     });
   }
@@ -3172,6 +3265,7 @@
       $$(".rarity-chip", rarityChipsEl).forEach(function (b) { b.classList.remove("is-active"); });
       btn.classList.add("is-active");
       rarity = btn.getAttribute("data-rarity");
+      if (wishOnly) { wishOnly = false; syncWishFilterUi(); }
       renderDex();
     });
   }
@@ -3795,6 +3889,9 @@
     renderMovers(list);
     renderKreamTable(list);
     renderKreamNote(list);
+    /* 구경거리(주목 카드 TOP 5 · 지도 탭 띠)도 같은 값으로 다시 그립니다 (v4.97) */
+    renderPriceTop();
+    updatePlayStrip();
     if (kreamRelayBadge) {
       kreamRelayBadge.textContent = source === "relay" ? "실시간 확인" : "정적 데이터";
       kreamRelayBadge.className = "chip " + (source === "relay" ? "chip-yellow" : "chip-line");
@@ -4474,6 +4571,10 @@
 
     var MAIN_PANELS = { card: "subtabCard", go: "subtabGo", collab: "subtabCollab" };
     var INNER_PANELS = { news: "subtabNews", cal: "subtabCal" };
+    var SUB_PAGE_TITLES = {
+      card: "카드 일정·소식", go: "포켓몬 GO 일정·소식", collab: "공식 콜라보",
+      news: "카드 뉴스·소식", cal: "발매·재입고 일정"
+    };
     var state = { main: "card", inner: "news" };
 
     function setPressed(btns, attr, activeKey) {
@@ -4502,6 +4603,8 @@
         state.main = b.getAttribute("data-subtab") || "card";
         apply();
         trackEvent("schedule_subtab", { tab: state.main });
+        trackPageView("/#schedule/" + state.main,
+          (SUB_PAGE_TITLES[state.main] || state.main) + " | 포켓몬카드모아");
       });
     });
 
@@ -4510,6 +4613,8 @@
         state.inner = b.getAttribute("data-subtab2") || "news";
         apply();
         trackEvent("schedule_subtab", { tab: state.inner });
+        trackPageView("/#schedule/" + state.main + "/" + state.inner,
+          (SUB_PAGE_TITLES[state.inner] || state.inner) + " | 포켓몬카드모아");
       });
     });
 
@@ -4652,6 +4757,493 @@
   /* 로더가 같은 이벤트에서 문구를 먼저 다시 칠하므로 한 박자 뒤에 한 번 더 맞춘다. */
   document.addEventListener("moa:route-rendered", function () { setTimeout(applyFreshness, 0); });
 
+  /* =========================================================================
+   * 구경거리 — 오늘의 카드 퀴즈 · 주목 카드 TOP 5 · 내 찜 (v4.97, 2026-12-05)
+   *
+   * 사용자 요청: "포케모아 체류 시간이 너무 짧으네 ㅠㅠㅠ" — 도감은 그대로 두고 나머지 세 가지
+   *   (① 실제 시세 TOP 5 / 급등·급락, ② 로그인 없는 10초 카드 퀴즈, ③ 카드·콜라보 찜)를 구현.
+   *
+   * 원칙 — 지어낸 숫자는 쓰지 않는다.
+   *   · 시세: data.js kreamMovers(KREAM 공개 체결, 확인일 KC.KREAM_CHECKED)와, 중계가 살아 있으면
+   *     그 실시간 응답(applyMovers)을 그대로 씁니다. 상승 카드가 없으면 비우고 그렇게 적습니다.
+   *   · 퀴즈: data.js SETS[].cards 의 이름·레어도·번호·일러·설명만으로 문제·보기·해설을 만듭니다.
+   *     날짜(한국 시간)를 시드로 삼아 매일 같은 문제가 열리고 자정에 바뀝니다.
+   *   · 연속 정답·찜은 방문자 브라우저(localStorage)에만 남습니다. 다른 사람 통계는 없습니다.
+   * ========================================================================= */
+  var WISH_KEY = "pokemoa.wishlist.v1";
+  var QUIZ_KEY = "pokemoa.quiz.v1";
+  var priceTopMode = "price";    /* price | move */
+  var ENGAGE = { quizDay: "", quiz: null };
+
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function kstDateKey(offsetDays) {
+    var t = Date.now() + ((Number(offsetDays) || 0) * 86400000) + (9 * 3600000);
+    var d = new Date(t);
+    return d.getUTCFullYear() + "-" + pad2(d.getUTCMonth() + 1) + "-" + pad2(d.getUTCDate());
+  }
+  function kstDayNumber() { return Math.floor((Date.now() + (9 * 3600000)) / 86400000); }
+
+  function storeRead(key) {
+    try {
+      var raw = window.localStorage.getItem(key);
+      if (!raw) return {};
+      var o = JSON.parse(raw);
+      return o && typeof o === "object" ? o : {};
+    } catch (e) { return {}; }
+  }
+  function storeWrite(key, value) {
+    try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* 저장소가 막혀도 화면은 그대로 */ }
+    if (key === WISH_KEY) wishCache.raw = null;
+  }
+
+  /* ---------------------------------------------------------------- 내 찜 */
+  var wishCache = { raw: null, val: null };
+  function wishData() {
+    var raw = null;
+    try { raw = window.localStorage.getItem(WISH_KEY); } catch (e) { raw = null; }
+    if (raw === wishCache.raw && wishCache.val) return wishCache.val;
+    var o = {};
+    try { o = raw ? JSON.parse(raw) : {}; } catch (e) { o = {}; }
+    if (!o || typeof o !== "object") o = {};
+    if (!o.cards || typeof o.cards !== "object") o.cards = {};
+    if (!o.collabs || typeof o.collabs !== "object") o.collabs = {};
+    wishCache.raw = raw;
+    wishCache.val = o;
+    return o;
+  }
+  function wishCardKey(setId, cardId) { return setId + ":" + cardId; }
+  function isCardWished(setId, cardId) { return !!wishData().cards[wishCardKey(setId, cardId)]; }
+  function wishCardCount() { return Object.keys(wishData().cards).length; }
+  function toggleCardWish(setId, cardId) {
+    var d = wishData();
+    var k = wishCardKey(setId, cardId);
+    var on;
+    if (d.cards[k]) { delete d.cards[k]; on = false; }
+    else { d.cards[k] = new Date().toISOString(); on = true; }
+    storeWrite(WISH_KEY, d);
+    trackEvent("wishlist_toggle", { item_type: "card", item_id: cardId, set_id: setId, on: on });
+    renderWishBadge();
+    updatePlayStrip();
+    return on;
+  }
+  function wishedCardEntries() {
+    var w = wishData().cards;
+    var out = [];
+    SETS.forEach(function (s) {
+      (s.cards || []).forEach(function (c) {
+        var ts = w[wishCardKey(s.id, c.id)];
+        if (!ts) return;
+        out.push({ set: s, card: c, ts: String(ts) });
+      });
+    });
+    /* 최근에 찜한 카드가 앞으로 (같은 시각이면 이름순) */
+    out.sort(function (a, b) {
+      if (a.ts !== b.ts) return a.ts < b.ts ? 1 : -1;
+      return a.card.name < b.card.name ? -1 : 1;
+    });
+    return out;
+  }
+  function renderWishBadge() {
+    var el = document.getElementById("wishCardCount");
+    if (el) el.textContent = String(wishCardCount());
+  }
+  function syncWishFilterUi() {
+    var btn = document.getElementById("wishFilterBtn");
+    if (!btn) return;
+    btn.classList.toggle("is-on", !!wishOnly);
+    btn.setAttribute("aria-pressed", wishOnly ? "true" : "false");
+    renderWishBadge();
+  }
+  function setWishOnly(on, opts) {
+    wishOnly = !!on;
+    dexExpanded = false;
+    syncWishFilterUi();
+    if (!opts || !opts.silent) trackEvent("wishlist_filter", { on: wishOnly, count: wishCardCount() });
+    renderDex();
+  }
+
+  /* --------------------------------------------------------- 오늘의 퀴즈 */
+  function quizState() {
+    var st = storeRead(QUIZ_KEY);
+    return st && typeof st === "object" ? st : {};
+  }
+  function quizPool() {
+    var out = [];
+    SETS.forEach(function (s) {
+      (s.cards || []).forEach(function (c) {
+        if (!c || !c.name || !c.num) return;
+        if (/한눈에/.test(c.name)) return;   /* 「피카츄 30종 한눈에」는 안내용 항목 */
+        out.push({ set: s, card: c });
+      });
+    });
+    return out;
+  }
+  function rngOf(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffled(list, rnd) {
+    var a = list.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(rnd() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function buildQuiz() {
+    var pool = quizPool();
+    if (!pool.length) return null;
+    var day = kstDayNumber();
+    var rnd = rngOf((day * 2654435761 + 12345) % 4294967296);
+    var type = ["name", "rarity", "set"][day % 3];
+    var entry = pool[Math.floor(rnd() * pool.length)];
+    var card = entry.card, set = entry.set;
+    var ask = "", hint = "";
+    var options = [];
+
+    if (type === "rarity") {
+      var universe = [];
+      SETS.forEach(function (s) {
+        (s.cards || []).forEach(function (c) {
+          var r = String((c && c.rarity) || "");
+          if (/^[A-Z]{2,4}$/.test(r) && universe.indexOf(r) === -1) universe.push(r);
+        });
+      });
+      var decoysR = shuffled(universe.filter(function (r) { return r !== card.rarity; }), rnd).slice(0, 3);
+      options = shuffled([{ label: card.rarity, correct: true }].concat(decoysR.map(function (r) {
+        return { label: r, correct: false };
+      })), rnd);
+      ask = "이 카드의 레어도는 무엇일까요?";
+      hint = set.short + " · " + (card.num || "") + (card.illus ? " · Illus. " + card.illus : "");
+    } else if (type === "set") {
+      var otherSets = SETS.map(function (s) { return s.short; }).filter(function (n) { return n !== set.short; });
+      var decoysS = shuffled(otherSets, rnd).slice(0, 3);
+      options = shuffled([{ label: set.short, correct: true }].concat(decoysS.map(function (n) {
+        return { label: n, correct: false };
+      })), rnd);
+      ask = "이 카드는 어느 세트에 들어 있을까요?";
+      hint = card.rarity + " · " + (card.num || "") + (card.illus ? " · Illus. " + card.illus : "");
+    } else {
+      var names = [];
+      (set.cards || []).forEach(function (c) {
+        if (!c || !c.name || c.name === card.name) return;
+        if (names.indexOf(c.name) === -1) names.push(c.name);
+      });
+      var decoysN = shuffled(names, rnd).slice(0, 3);
+      if (decoysN.length < 3) {
+        var more = [];
+        pool.forEach(function (p) {
+          if (p.card.name === card.name || decoysN.indexOf(p.card.name) !== -1) return;
+          if (more.indexOf(p.card.name) === -1) more.push(p.card.name);
+        });
+        decoysN = decoysN.concat(shuffled(more, rnd).slice(0, 3 - decoysN.length));
+      }
+      options = shuffled([{ label: card.name, correct: true }].concat(decoysN.map(function (n) {
+        return { label: n, correct: false };
+      })), rnd);
+      ask = "이 카드는 어떤 카드일까요?";
+      hint = set.short + " · " + card.rarity + " · " + (card.num || "") + (card.illus ? " · Illus. " + card.illus : "");
+    }
+    return {
+      type: type, set: set, card: card, ask: ask, hint: hint, options: options,
+      revealName: type !== "name"   /* 이름·레어도 맞히기가 아니면 이름은 처음부터 보인다 */
+    };
+  }
+
+  function renderQuizStreak(st) {
+    var el = document.getElementById("quizStreakBox");
+    if (!el) return;
+    st = st || quizState();
+    var streak = Number(st.streak) || 0;
+    var best = Math.max(Number(st.best) || 0, streak);
+    if (!best) { el.hidden = true; el.textContent = ""; return; }
+    el.hidden = false;
+    el.textContent = (streak ? "🔥 " + streak + "일 연속" : "🔥 최고 " + best + "일") +
+      (streak && best > streak ? " · 최고 " + best + "일" : "");
+  }
+
+  function quizResultHtml(q, right) {
+    var st = quizState();
+    var streak = Number(st.streak) || 0;
+    var answer = "";
+    q.options.forEach(function (o) { if (o.correct) answer = o.label; });
+    var head = right
+      ? "정답! " + (streak > 1 ? "🔥 " + streak + "일 연속" : "오늘 한 장 맞혔습니다")
+      : "아쉬워요 — 정답은 <b>" + escapeHtml(answer) + "</b>";
+    return '<p class="quiz-result">' + head + "<br>" +
+      escapeHtml(q.card.name) + " · " + escapeHtml(q.set.short) + " · " + escapeHtml(q.card.rarity || "") +
+      (q.card.num ? " · " + escapeHtml(q.card.num) : "") + "<br>" +
+      escapeHtml(q.card.note || "") + "</p>" +
+      '<button type="button" class="quiz-more" data-quiz-more>도감에서 이 카드 보기 →</button>';
+  }
+
+  function paintQuiz() {
+    var box = document.getElementById("quizBody");
+    if (!box) return;
+    var day = kstDateKey();
+    if (!ENGAGE.quiz || ENGAGE.quizDay !== day) {
+      ENGAGE.quiz = buildQuiz();
+      ENGAGE.quizDay = day;
+    }
+    var q = ENGAGE.quiz;
+    if (!q) {
+      box.innerHTML = '<p class="quiz-result">퀴즈를 준비하지 못했습니다. 잠시 뒤 새로고침해 주세요.</p>';
+      return;
+    }
+    var st = quizState();
+    var solved = st.day === day && typeof st.choice === "number";
+    var chosen = solved ? Number(st.choice) : -1;
+    var correctIdx = -1;
+    q.options.forEach(function (o, i) { if (o.correct) correctIdx = i; });
+    var right = solved && chosen === correctIdx;
+
+    box.innerHTML = '<div class="quiz-grid">' +
+      '<span class="quiz-art ' + (artClass[q.card.tag] || "art-energy") + '" data-mark="' + escapeHtml(q.set.mark || "") + '" style="' + artStyle(q.card) + '">' +
+        '<span class="rarity-tag">' + escapeHtml(q.card.rarity || "") + '</span>' +
+        (q.card.num ? '<span class="art-num">' + escapeHtml(q.card.num) + '</span>' : '') +
+        '<span class="quiz-mark" aria-hidden="true">?</span>' +
+        '<span class="art-name">' + escapeHtml(q.card.name) + '</span>' +
+      '</span>' +
+      '<div class="quiz-q">' +
+        '<p class="quiz-ask">' + escapeHtml(q.ask) + '</p>' +
+        '<p class="quiz-hint">' + escapeHtml(q.hint) + '</p>' +
+        '<div class="quiz-options" role="group" aria-label="보기">' +
+          q.options.map(function (o, i) {
+            var cls = "quiz-opt";
+            if (solved) {
+              if (i === correctIdx) cls += " is-correct";
+              else if (i === chosen) cls += " is-wrong";
+            }
+            return '<button type="button" class="' + cls + '" data-quiz-idx="' + i + '"' + (solved ? " disabled" : "") + '>' +
+              escapeHtml(o.label) + "</button>";
+          }).join("") +
+        '</div>' +
+        (solved ? quizResultHtml(q, right) : "") +
+      '</div>' +
+    '</div>';
+
+    var art = box.querySelector(".quiz-art");
+    if (art && (solved || q.revealName)) art.classList.add("is-revealed");
+    if (solved) {
+      var more = box.querySelector("[data-quiz-more]");
+      if (more) more.addEventListener("click", openQuizCard);
+    } else {
+      $$("[data-quiz-idx]", box).forEach(function (b) {
+        b.addEventListener("click", function () { answerQuiz(Number(b.getAttribute("data-quiz-idx"))); });
+      });
+    }
+    renderQuizStreak(st);
+  }
+
+  function answerQuiz(idx) {
+    var q = ENGAGE.quiz;
+    if (!q || typeof idx !== "number" || !q.options[idx]) return;
+    var day = kstDateKey();
+    var st = quizState();
+    if (st.day === day) return;
+    var correct = !!q.options[idx].correct;
+    var yKey = kstDateKey(-1);
+    var prevCorrect = st.day === yKey ? !!st.correct : false;
+    var prevStreak = st.day === yKey ? (Number(st.streak) || 0) : 0;
+    var streak = correct ? (prevCorrect ? prevStreak + 1 : 1) : 0;
+    var best = Math.max(Number(st.best) || 0, streak);
+    storeWrite(QUIZ_KEY, { day: day, choice: idx, correct: correct, streak: streak, best: best, type: q.type });
+    trackEvent("quiz_answer", { quiz_type: q.type, correct: correct, streak: streak, day: day });
+    paintQuiz();
+    updatePlayStrip();
+  }
+
+  function openQuizCard() {
+    var q = ENGAGE.quiz;
+    if (!q) return;
+    trackEvent("quiz_dex_open", { set_id: q.set.id, card_id: q.card.id });
+    activeSetId = q.set.id;
+    rarity = "all";
+    dexExpanded = false;
+    wishOnly = false;
+    syncWishFilterUi();
+    renderSetNav();
+    renderSetSummary();
+    renderCompare();
+    renderRarityChips();
+    renderDex();
+    var anchor = document.getElementById("cards");
+    if (anchor) {
+      try { anchor.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {}
+    }
+    openCardModal(q.card);
+  }
+
+  /* -------------------------------------------------------- 주목 카드 TOP 5 */
+  function priceTopSourceLabel() {
+    return (KC.label || "KREAM") + " · " + (KC.date || "") + (KC.time ? " " + KC.time : "") + " 확인";
+  }
+  function priceTopRows() {
+    var list = (MOVERS || []).filter(function (m) { return m && typeof m.lastPrice === "number" && m.lastPrice > 0; });
+    var rows;
+    if (priceTopMode === "move") {
+      rows = list.filter(function (m) {
+        var d = relDirection(m);
+        return d === "up" || d === "down";
+      });
+      rows.sort(function (a, b) { return Math.abs(b.pct || 0) - Math.abs(a.pct || 0); });
+      return rows.slice(0, 5);
+    }
+    return list.slice().sort(function (a, b) { return b.lastPrice - a.lastPrice; }).slice(0, 5);
+  }
+  function renderPriceTop() {
+    var ol = document.getElementById("priceTopList");
+    if (!ol) return;
+    var rows = priceTopRows();
+    if (!rows.length) {
+      ol.innerHTML = '<li class="pt-empty">' +
+        (priceTopMode === "move" ? "지금은 직전 체결과 비교해 오르거나 내린 카드가 없습니다." : "확인된 최근 체결이 없습니다.") +
+        " 아래 시세 확인처에서 직접 볼 수 있습니다.</li>";
+    } else {
+      ol.innerHTML = rows.map(function (m, i) {
+        var dir = relDirection(m);
+        var delta = dir === "na" ? "비교 불가"
+          : dir === "flat" ? "보합"
+          : (dir === "up" ? "▲ " : "▼ ") + pctAbs(m.pct);
+        var deltaCls = "pt-delta is-" + dir;
+        var body =
+          '<span class="pt-rank" aria-hidden="true">' + (i + 1) + '</span>' +
+          '<span class="pt-art ' + artFor(m) + '" style="' + artGradient(m) + '" aria-hidden="true">' +
+            '<span class="rarity-tag">' + escapeHtml(m.rarity || "") + '</span>' +
+          '</span>' +
+          '<span class="pt-body"><strong>' + escapeHtml(m.name) + '</strong>' +
+            '<span class="pt-meta">' + escapeHtml(m.num || "") +
+              (m.rarity ? " · " + escapeHtml(m.rarity) : "") +
+              " · 최근 " + escapeHtml(m.lastWhen || "") + " · 누적 " + (m.trades || 0) + "건</span></span>" +
+          '<span class="pt-price"><b>' + won(m.lastPrice) + '</b><span class="' + deltaCls + '">' + delta + '</span></span>';
+        if (m.url) {
+          return '<li><a class="pt-row" href="' + escapeHtml(m.url) + '" target="_blank" rel="noopener"' +
+            ' data-pt-out="' + (i + 1) + '" data-pt-name="' + escapeHtml(m.name) + '"' +
+            ' aria-label="' + escapeHtml(m.name) + " " + won(m.lastPrice) + ' — KREAM에서 보기">' + body + "</a></li>";
+        }
+        return '<li><span class="pt-row">' + body + "</span></li>";
+      }).join("");
+    }
+    var note = document.getElementById("priceTopNote");
+    if (note) {
+      note.textContent = priceTopSourceLabel() + " · 한글판 · 비로그인 공개 최근 체결" +
+        (rows.length ? " · 위 " + rows.length + "장" : "") +
+        " · 수수료·배송비 별도 · 확인 시점 값이라 지금과 다를 수 있습니다.";
+    }
+    var sub = document.getElementById("priceTopSub");
+    if (sub) {
+      sub.textContent = priceTopMode === "move"
+        ? "직전 체결과 비교해 오르거나 내린 폭이 큰 카드부터 봅니다. 카드를 누르면 KREAM 원본으로 갑니다."
+        : "최근 체결가가 높은 카드부터 봅니다. 등락은 직전 체결 대비입니다. 카드를 누르면 KREAM 원본으로 갑니다.";
+    }
+    $$("[data-pt-out]", ol).forEach(function (a) {
+      a.addEventListener("click", function () {
+        trackEvent("price_top_click", {
+          mode: priceTopMode,
+          rank: Number(a.getAttribute("data-pt-out")),
+          card: a.getAttribute("data-pt-name")
+        });
+      });
+    });
+  }
+  function initPriceTop() {
+    $$("[data-ptmode]").forEach(function (b) {
+      if (b.getAttribute("data-wired") === "1") return;
+      b.setAttribute("data-wired", "1");
+      b.addEventListener("click", function () {
+        var m = b.getAttribute("data-ptmode");
+        if (m === priceTopMode) return;
+        priceTopMode = m;
+        $$("[data-ptmode]").forEach(function (o) {
+          var on = o.getAttribute("data-ptmode") === m;
+          o.classList.toggle("is-on", on);
+          o.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        trackEvent("price_top_mode", { mode: m });
+        renderPriceTop();
+      });
+    });
+    renderPriceTop();
+  }
+
+  /* ------------------------------------------------- 지도 탭의 구경거리 띠 */
+  function updatePlayStrip() {
+    var qm = document.getElementById("playQuizMeta");
+    if (qm) {
+      var st = quizState();
+      if (st.day === kstDateKey() && typeof st.choice === "number") {
+        var streak = Number(st.streak) || 0;
+        qm.textContent = st.correct
+          ? (streak > 1 ? "정답 · " + streak + "일 연속" : "정답 · 오늘 완료")
+          : "오늘 풀이 완료";
+      } else {
+        qm.textContent = "10초 · 매일 새 문제";
+      }
+    }
+    var tm = document.getElementById("playTopMeta");
+    if (tm) {
+      var top = null;
+      (MOVERS || []).forEach(function (m) {
+        if (m && typeof m.lastPrice === "number" && m.lastPrice > 0 && (!top || m.lastPrice > top.lastPrice)) top = m;
+      });
+      tm.textContent = top ? "최고 " + won(top.lastPrice) : "KREAM 시세";
+    }
+  }
+  function guideScrollMargin() {
+    var head = 64;
+    try {
+      var v = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue("--moa-header-h"));
+      if (v) head = v;
+    } catch (e) {}
+    var nav = document.querySelector("#panel-guide .quick-nav");
+    var navH = nav && nav.offsetHeight ? nav.offsetHeight : 0;
+    return Math.round(head + navH + 12);
+  }
+  function scrollToGuideTarget(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    try { el.style.scrollMarginTop = guideScrollMargin() + "px"; } catch (e) {}
+    try { el.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    catch (e1) { try { el.scrollIntoView(); } catch (e2) {} }
+  }
+  function initPlayStrip() {
+    var strip = document.getElementById("playStrip");
+    if (strip && strip.getAttribute("data-wired") !== "1") {
+      strip.setAttribute("data-wired", "1");
+      $$("[data-play]", strip).forEach(function (b) {
+        b.addEventListener("click", function () {
+          var to = b.getAttribute("data-play");
+          trackEvent("play_strip", { to: to });
+          showTab("guide");
+          setTimeout(function () {
+            scrollToGuideTarget(to === "quiz" ? "quizCard" : "priceTop");
+          }, 60);
+        });
+      });
+    }
+    updatePlayStrip();
+  }
+
+  /* 도감·시세 탭을 처음 열 때 (퀴즈 · 시세 TOP 5 · 찜 버튼) */
+  function initEngagement() {
+    var wishBtn = document.getElementById("wishFilterBtn");
+    if (wishBtn && wishBtn.getAttribute("data-wired") !== "1") {
+      wishBtn.setAttribute("data-wired", "1");
+      wishBtn.addEventListener("click", function () { setWishOnly(!wishOnly); });
+    }
+    syncWishFilterUi();
+    initPriceTop();
+    paintQuiz();
+    trackEvent("quiz_view", { quiz_type: ENGAGE.quiz ? ENGAGE.quiz.type : "none", day: kstDateKey() });
+    updatePlayStrip();
+  }
+
   /* --------------------------------------------------------------- 초기화 (v4.84 — 탭별 지연)
      첫 화면(동네에서 찾기)에는 지도만 있으므로, 다른 네 탭(정가 구매처·일정·소식·도감·시세·팝수 조회)의
      렌더링은 그 탭을 처음 열 때 한 번만 돌립니다. 예전에는 모두 첫 로딩에 그렸습니다.
@@ -4659,11 +5251,11 @@
      · 이미 그려진 탭은 다시 그리지 않습니다(`#카드` 같은 주소로 바로 들어오면 그 탭만 그립니다).
      · 지도 탭은 app.js 바깥(map.js)이 그리므로 여기 목록이 비어 있습니다. */
   var TAB_BOOT = {
-    map: [],
+    map: [initPlayStrip],
     home: [renderBoxPicker, renderBoxBoard, paintStoreLogos],
     schedule: [buildCalendar, buildScheduleFold, renderReleases, initSubTabs],
     guide: [renderSetNav, renderSetSummary, renderCompare, renderRarityChips, renderDex, runCalc,
-      initSetSearch, initFx, initFxCalc, initMarketTools],
+      initSetSearch, initFx, initFxCalc, initMarketTools, initEngagement],
     trends: [initPop]
   };
   var bootedTabs = {};
@@ -4677,6 +5269,7 @@
   function tabOfHash(h) {
     if (h === "stores" || h === "boxStores") return "home";
     if (h === "cards") return "guide";
+    if (h === "quiz" || h === "priceTop") return "guide";
     if (h === "pop") return "trends";
     if (h === "issues" || h === "releases" || h === "collabs" || h === "pokemongo") return "schedule";
     return panels[h] ? h : "";
@@ -4691,6 +5284,9 @@
       if (boxAnchor && boxAnchor.scrollIntoView) {
         setTimeout(function () { boxAnchor.scrollIntoView({ block: "start" }); }, 60);
       }
+    } else if (hash === "quiz" || hash === "priceTop") {
+      /* #quiz·#priceTop 으로 바로 들어오면 그 구역까지 내려 줍니다 (v4.97) */
+      setTimeout(function () { scrollToGuideTarget(hash === "quiz" ? "quizCard" : "priceTop"); }, 120);
     }
   } else {
     /* v2: 첫 화면 = 동네 찾기(실제 지도) */

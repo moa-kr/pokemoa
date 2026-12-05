@@ -5639,3 +5639,403 @@ body.figure-mode .demo-notice .notice-figure { display: block; }
 .pm-pill.is-qty-hidden b { color: var(--brand-ink, #fff); }
 /* 이마트(대형마트) 수량 비공개 — 브랜드 골드 테두리를 그대로 쓴다(흰색으로 빼지 않음) */
 .pm-pill.is-emart.is-qty-hidden.status-check { border-color: var(--brand, #9a6f0a); }
+
+/* =========================================================================
+   구경거리 — 오늘의 카드 퀴즈 · 주목 카드 TOP 5 · 내 찜 (v4.97, 2026-12-05)
+   사용자 요청: "포케모아 체류 시간이 너무 짧으네 ㅠㅠㅠ"
+   모바일 390px 우선 · 기존 옐로/네이비 톤 그대로.
+   ========================================================================= */
+
+/* ---------------------------------------- 지도 탭 「구경거리」 띠 (두 칸) */
+.play-strip {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.play-chip {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+  transition: border-color 0.16s, box-shadow 0.16s, transform 0.16s;
+}
+.play-chip:hover { border-color: #d5dfee; box-shadow: var(--shadow); }
+.play-chip:active { transform: scale(0.99); }
+.play-chip .pc-ico { flex: 0 0 auto; font-size: 15px; line-height: 1; }
+.play-chip .pc-body { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.play-chip b {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.play-chip small {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --------------------------------------------------- 오늘의 카드 퀴즈 카드 */
+.quiz-section { padding: 14px 0 2px; margin: 0; }
+.quiz-card {
+  padding: 16px;
+  background: linear-gradient(160deg, #fffdf4 0%, #ffffff 62%);
+  border: 1px solid #f1e4b4;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.quiz-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.quiz-streak {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fff6d8;
+  border: 1px solid #f4e0a2;
+  color: #7a5a00;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.quiz-title {
+  margin: 6px 0 4px;
+  font-size: 17px;
+  letter-spacing: -0.03em;
+}
+.quiz-lead { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+.quiz-body { margin-top: 12px; }
+.quiz-foot { margin: 10px 0 0; font-size: 11px; color: var(--muted-2); }
+.quiz-grid {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.quiz-art {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  aspect-ratio: 4 / 5;
+  padding: 8px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: linear-gradient(150deg, #eef1f7, #dfe6f1);
+}
+.quiz-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.3) 0 2px, transparent 2px 10px);
+  mix-blend-mode: overlay;
+}
+.quiz-art::before {
+  content: attr(data-mark);
+  position: absolute;
+  right: 5px;
+  bottom: 20%;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: -0.06em;
+  color: rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+}
+.quiz-art .rarity-tag,
+.quiz-art .art-num,
+.quiz-art .art-name { position: relative; z-index: 1; }
+.quiz-art .rarity-tag {
+  align-self: flex-start;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: rgba(16, 31, 60, 0.82);
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+.quiz-art .art-num {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.72);
+  color: rgba(16, 31, 60, 0.55);
+  font-size: 9.5px;
+  font-weight: 800;
+}
+.quiz-art .art-name {
+  display: none;
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.quiz-art.is-revealed .art-name { display: block; }
+.quiz-mark {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38px;
+  font-weight: 900;
+  color: rgba(16, 31, 60, 0.2);
+}
+.quiz-art.is-revealed .quiz-mark { display: none; }
+.quiz-q { min-width: 0; }
+.quiz-ask { margin: 0 0 5px; font-size: 14px; font-weight: 800; letter-spacing: -0.02em; }
+.quiz-hint {
+  margin: 0 0 10px;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.quiz-options { display: grid; gap: 6px; }
+.quiz-opt {
+  width: 100%;
+  padding: 9px 11px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: left;
+  transition: border-color 0.14s, background 0.14s;
+}
+.quiz-opt:hover { border-color: #c8d4e6; }
+.quiz-opt:disabled { cursor: default; }
+.quiz-opt.is-correct { background: #e5f6ec; border-color: #9fd9b8; color: #0b6a3b; }
+.quiz-opt.is-wrong { background: #fdeceb; border-color: #f3c2bd; color: #a33327; }
+.quiz-result {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.quiz-result b { color: var(--navy); }
+.quiz-more {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #1f4fbe;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: underline;
+}
+
+/* ------------------------------------------------- 지금 주목받는 카드 TOP 5 */
+.price-top { padding: 22px 0 10px; margin: 0; }
+.pt-modes { display: flex; gap: 6px; margin: 0 0 10px; }
+.pt-mode {
+  padding: 6px 13px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+.pt-mode.is-on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.pt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pt-empty {
+  padding: 22px 14px;
+  border: 1px dashed #c8d4e6;
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-align: center;
+}
+.pt-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.16s, box-shadow 0.16s;
+}
+a.pt-row:hover { border-color: #d5dfee; box-shadow: var(--shadow); }
+.pt-rank {
+  flex: 0 0 auto;
+  width: 16px;
+  text-align: center;
+  color: var(--muted-2);
+  font-size: 12px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.pt-art {
+  flex: 0 0 auto;
+  position: relative;
+  width: 40px;
+  aspect-ratio: 4 / 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 4px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: linear-gradient(150deg, #eef1f7, #dfe6f1);
+}
+.pt-art .rarity-tag {
+  align-self: flex-start;
+  padding: 2px 4px;
+  border-radius: 3px;
+  background: rgba(16, 31, 60, 0.82);
+  color: #fff;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+.pt-body { flex: 1 1 auto; min-width: 0; }
+.pt-body strong {
+  display: block;
+  font-size: 13px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pt-meta {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pt-price { flex: 0 0 auto; text-align: right; }
+.pt-price b { display: block; font-size: 13px; font-variant-numeric: tabular-nums; }
+.pt-delta {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.pt-delta.is-up { background: #fdeceb; color: #b3261e; }
+.pt-delta.is-down { background: #e9f0ff; color: #1f4fbe; }
+.pt-delta.is-flat { background: var(--green-soft); color: var(--green); }
+.pt-delta.is-na { background: var(--grey-soft); color: var(--muted); }
+
+/* ------------------------------------------------------------- 내 찜(★) */
+.wish-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wish-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.wish-filter .wish-star { font-size: 12.5px; line-height: 1; color: #b8860b; }
+.wish-filter.is-on { background: var(--yellow); border-color: var(--yellow); color: var(--navy); }
+.wish-filter.is-on .wish-star { color: var(--navy); }
+.wish-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.wish-hint { font-size: 11px; color: var(--muted-2); line-height: 1.4; }
+.wish-hint b { color: var(--muted); }
+
+/* 도감 카드 — 정보 열기(.dex-main)와 찜(.dex-wish)을 나란히 */
+.dex-card { gap: 6px; }
+.dex-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.dex-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-2);
+}
+.dex-wish {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.dex-wish .dw-star { font-size: 12px; line-height: 1; }
+.dex-wish.is-on { background: #fff6d8; color: #8a6410; }
+
+/* 콜라보 카드 — 별 바로 옆에 상태 배지 */
+.collab-star {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 2px;
+  padding: 3px 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+}
+.collab-star span[aria-hidden] { color: #b8860b; font-size: 11.5px; line-height: 1; }
+.collab-star.is-on { background: #fff6d8; border-color: #f4e0a2; color: #8a6410; }
+.collab-star.is-on span[aria-hidden] { color: #8a6410; }
+
+@media (max-width: 359px) {
+  .quiz-grid { grid-template-columns: 78px minmax(0, 1fr); gap: 10px; }
+  .play-chip b { font-size: 12px; }
+  .play-chip small { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .play-chip,
+  .pt-row,
+  .quiz-opt { transition: none; }
+}

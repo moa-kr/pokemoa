@@ -10,9 +10,11 @@
    설치 때 skipWaiting·활성화 때 clients.claim 으로 구버전이 남지 않게 합니다.
    v4(2026-12-04, 사이트 v4.96) — 자산은 캐시하지 않는 규칙 그대로. 사이트 버전 표기(v4.96)에
    맞춰 오프라인 캐시 이름만 올려, 열어 둔 탭이 옛 서비스 워커를 붙들지 않게 합니다.
+   v5(2026-12-05, 사이트 v4.97) — 카드 퀴즈·주목 카드 TOP 5·내 찜을 더한 버전. 같은 이유로
+   오프라인 캐시 이름만 한 단계 올립니다(자산은 종전처럼 캐시하지 않음).
    ========================================================================= */
 
-const CACHE = 'pokemoa-offline-v4';
+const CACHE = 'pokemoa-offline-v5';
 const OFFLINE_URL = new URL('offline.html', self.registration.scope).href;
 
 self.addEventListener('install', (event) => {
