@@ -4920,7 +4920,7 @@
         return { label: r, correct: false };
       })), rnd);
       ask = "이 카드의 레어도는 무엇일까요?";
-      hint = set.short + " · " + (card.num || "") + (card.illus ? " · Illus. " + card.illus : "");
+      hint = set.short + (card.illus ? " · Illus. " + card.illus : "");
     } else if (type === "set") {
       var otherSets = SETS.map(function (s) { return s.short; }).filter(function (n) { return n !== set.short; });
       var decoysS = shuffled(otherSets, rnd).slice(0, 3);
@@ -4928,7 +4928,8 @@
         return { label: n, correct: false };
       })), rnd);
       ask = "이 카드는 어느 세트에 들어 있을까요?";
-      hint = card.rarity + " · " + (card.num || "") + (card.illus ? " · Illus. " + card.illus : "");
+      /* 세트 맞히기 — 카드 그림에 이미 레어도·번호가 있으니 힌트에는 일러스트만 적는다 */
+      hint = card.illus ? "Illus. " + card.illus : "";
     } else {
       var names = [];
       (set.cards || []).forEach(function (c) {
@@ -4948,7 +4949,7 @@
         return { label: n, correct: false };
       })), rnd);
       ask = "이 카드는 어떤 카드일까요?";
-      hint = set.short + " · " + card.rarity + " · " + (card.num || "") + (card.illus ? " · Illus. " + card.illus : "");
+      hint = set.short + (card.illus ? " · Illus. " + card.illus : "");
     }
     return {
       type: type, set: set, card: card, ask: ask, hint: hint, options: options,
@@ -5004,7 +5005,8 @@
     var right = solved && chosen === correctIdx;
 
     box.innerHTML = '<div class="quiz-grid">' +
-      '<span class="quiz-art ' + (artClass[q.card.tag] || "art-energy") + '" data-mark="' + escapeHtml(q.set.mark || "") + '" style="' + artStyle(q.card) + '">' +
+      '<span class="quiz-art ' + (artClass[q.card.tag] || "art-energy") + '" data-mark="' +
+        escapeHtml(q.type === "set" ? "" : (q.set.mark || "")) + '" style="' + artStyle(q.card) + '">' +
         '<span class="rarity-tag">' + escapeHtml(q.card.rarity || "") + '</span>' +
         (q.card.num ? '<span class="art-num">' + escapeHtml(q.card.num) + '</span>' : '') +
         '<span class="quiz-mark" aria-hidden="true">?</span>' +
@@ -5012,7 +5014,7 @@
       '</span>' +
       '<div class="quiz-q">' +
         '<p class="quiz-ask">' + escapeHtml(q.ask) + '</p>' +
-        '<p class="quiz-hint">' + escapeHtml(q.hint) + '</p>' +
+        (q.hint ? '<p class="quiz-hint">' + escapeHtml(q.hint) + '</p>' : "") +
         '<div class="quiz-options" role="group" aria-label="보기">' +
           q.options.map(function (o, i) {
             var cls = "quiz-opt";
@@ -5120,7 +5122,7 @@
           '<span class="pt-body"><strong>' + escapeHtml(m.name) + '</strong>' +
             '<span class="pt-meta">' + escapeHtml(m.num || "") +
               (m.rarity ? " · " + escapeHtml(m.rarity) : "") +
-              " · 최근 " + escapeHtml(m.lastWhen || "") + " · 누적 " + (m.trades || 0) + "건</span></span>" +
+              " · " + escapeHtml(m.lastWhen || "") + " · " + (m.trades || 0) + "건</span></span>" +
           '<span class="pt-price"><b>' + won(m.lastPrice) + '</b><span class="' + deltaCls + '">' + delta + '</span></span>';
         if (m.url) {
           return '<li><a class="pt-row" href="' + escapeHtml(m.url) + '" target="_blank" rel="noopener"' +
@@ -5132,7 +5134,7 @@
     }
     var note = document.getElementById("priceTopNote");
     if (note) {
-      note.textContent = priceTopSourceLabel() + " · 한글판 · 비로그인 공개 최근 체결" +
+      note.textContent = priceTopSourceLabel() +
         (rows.length ? " · 위 " + rows.length + "장" : "") +
         " · 수수료·배송비 별도 · 확인 시점 값이라 지금과 다를 수 있습니다.";
     }
