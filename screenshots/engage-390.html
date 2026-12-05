@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>포켓몬카드모아 퀴즈·TOP 5·도감 390×844 확인용</title>
-<!-- 검증용: 실제 배포 페이지의 퀴즈·TOP 5(#guide)와 카드 도감(#cards)을 아이폰 390×844 iframe에 띄웁니다. -->
+<!-- 검증용: 실제 배포 페이지를 아이폰 390×844 iframe에 띄우고, 각 칸이 화면에 오도록 iframe 안을 스크롤합니다. -->
 <style>
   html, body { margin: 0; background: #0d1524; font-family: -apple-system, system-ui, "Malgun Gothic", sans-serif; }
   .wrap { display: flex; flex-wrap: wrap; gap: 18px; padding: 20px; justify-content: center; }
@@ -16,10 +16,31 @@
 </head>
 <body>
   <div class="wrap">
-    <div><span class="cap">① 오늘의 퀴즈 · 주목 카드 TOP 5 · 390×844</span>
-      <div class="frame"><iframe src="../index.html?v=498#guide" title="퀴즈와 TOP 5 모바일 화면"></iframe></div></div>
-    <div><span class="cap">② 카드 도감 (30th CELEBRATION) · 390×844</span>
-      <div class="frame"><iframe src="../index.html?v=498#cards" title="카드 도감 모바일 화면"></iframe></div></div>
+    <div><span class="cap">① 오늘의 10초 카드 퀴즈 · 390×844</span>
+      <div class="frame"><iframe id="f1" src="../index.html?v=498" title="퀴즈 모바일 화면"></iframe></div></div>
+    <div><span class="cap">② 지금 주목받는 카드 TOP 5 · 390×844</span>
+      <div class="frame"><iframe id="f2" src="../index.html?v=498" title="TOP 5 모바일 화면"></iframe></div></div>
+    <div><span class="cap">③ 카드 도감 (30th CELEBRATION) · 390×844</span>
+      <div class="frame"><iframe id="f3" src="../index.html?v=498" title="카드 도감 모바일 화면"></iframe></div></div>
   </div>
+  <script>
+    function jump(id, targetId, pad) {
+      var f = document.getElementById(id);
+      f.addEventListener('load', function () {
+        try {
+          var w = f.contentWindow, d = w.document;
+          var el = d.getElementById(targetId);
+          if (el && d.readyState === 'complete') {
+            w.scrollTo(0, el.getBoundingClientRect().top + w.scrollY - (pad || 60));
+          } else {
+            setTimeout(arguments.callee, 400);
+          }
+        } catch (e) {}
+      });
+    }
+    jump('f1', 'quizBody', 300);
+    jump('f2', 'priceTop', 60);
+    jump('f3', 'cards', 60);
+  </script>
 </body>
 </html>
