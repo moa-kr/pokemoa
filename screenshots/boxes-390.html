@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>포켓몬카드모아 세트 박스 이미지 390×844 확인용</title>
+<!-- 검증용: 배포 페이지를 아이폰 390×844 iframe에 띄우고, 각 칸이 화면에 오도록 iframe 안을 스크롤합니다.
+     ③은 「다른 박스 정가 구매처」 칩에서 로켓단의 영광(KREAM 사진)을 눌러 그 박스 보드를 보여 줍니다. -->
+<style>
+  html, body { margin: 0; background: #0d1524; font-family: -apple-system, system-ui, "Malgun Gothic", sans-serif; }
+  .wrap { display: flex; flex-wrap: wrap; gap: 18px; padding: 20px; justify-content: center; }
+  .cap { color: #93a2bd; font-size: 12px; letter-spacing: 0.02em; display: block; margin-bottom: 8px; }
+  .frame { width: 390px; height: 844px; border-radius: 26px; overflow: hidden; background: #fff; box-shadow: 0 18px 50px rgba(0,0,0,0.45); }
+  iframe { display: block; width: 390px; height: 844px; border: 0; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div><span class="cap">① 도감 세트 선택 + 세트 헤더 · 390×844</span>
+      <div class="frame"><iframe src="../index.html?v=158#cards" title="도감 세트 선택 화면"></iframe></div></div>
+    <div><span class="cap">② 다른 박스 정가 구매처 (어비스아이) · 390×844</span>
+      <div class="frame"><iframe src="../index.html?v=158#boxStores" title="다른 박스 정가 구매처 화면"></iframe></div></div>
+    <div><span class="cap">③ 다른 박스 정가 구매처 (로켓단의 영광 선택) · 390×844</span>
+      <div class="frame"><iframe src="../index.html?v=158#boxStores" title="로켓단의 영광 박스 보드"></iframe></div></div>
+  </div>
+  <script>
+    function jump(frame, targetId, pad) {
+      var tries = 0;
+      var timer = setInterval(function () {
+        tries += 1;
+        try {
+          var w = frame.contentWindow, d = w.document;
+          var el = d.getElementById(targetId);
+          if (el && el.getBoundingClientRect) {
+            w.scrollTo(0, el.getBoundingClientRect().top + w.scrollY - pad);
+            clearInterval(timer);
+            return;
+          }
+        } catch (e) {}
+        if (tries > 40) clearInterval(timer);
+      }, 250);
+    }
+    var frames = document.querySelectorAll('iframe');
+    jump(frames[0], 'setSummary', 60);
+    jump(frames[1], 'boxBoard', 64);
+    jump(frames[2], 'boxBoard', 64);
+    /* ③ 로켓단의 영광 칩 선택 */
+    var picked = 0;
+    var pick = setInterval(function () {
+      try {
+        var d = frames[2].contentWindow.document;
+        var btns = d.querySelectorAll('#boxPicker .set-chip');
+        for (var i = 0; i < btns.length; i++) {
+          if ((btns[i].textContent || '').indexOf('로켓단의 영광') !== -1) {
+            btns[i].click();
+            picked = 1;
+            break;
+          }
+        }
+        if (picked) {
+          clearInterval(pick);
+          setTimeout(function () { jump(frames[2], 'boxBoard', 64); }, 200);
+        }
+      } catch (e) {}
+    }, 300);
+  </script>
+</body>
+</html>
