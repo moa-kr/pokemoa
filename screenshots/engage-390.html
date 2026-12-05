@@ -17,30 +17,33 @@
 <body>
   <div class="wrap">
     <div><span class="cap">① 오늘의 10초 카드 퀴즈 · 390×844</span>
-      <div class="frame"><iframe id="f1" src="../index.html?v=498" title="퀴즈 모바일 화면"></iframe></div></div>
+      <div class="frame"><iframe src="../index.html?v=498#guide" title="퀴즈 모바일 화면"></iframe></div></div>
     <div><span class="cap">② 지금 주목받는 카드 TOP 5 · 390×844</span>
-      <div class="frame"><iframe id="f2" src="../index.html?v=498" title="TOP 5 모바일 화면"></iframe></div></div>
+      <div class="frame"><iframe src="../index.html?v=498#guide" title="TOP 5 모바일 화면"></iframe></div></div>
     <div><span class="cap">③ 카드 도감 (30th CELEBRATION) · 390×844</span>
-      <div class="frame"><iframe id="f3" src="../index.html?v=498" title="카드 도감 모바일 화면"></iframe></div></div>
+      <div class="frame"><iframe src="../index.html?v=498#cards" title="카드 도감 모바일 화면"></iframe></div></div>
   </div>
   <script>
-    function jump(id, targetId, pad) {
-      var f = document.getElementById(id);
-      f.addEventListener('load', function () {
+    function jump(frame, targetId, pad) {
+      var tries = 0;
+      var timer = setInterval(function () {
+        tries += 1;
         try {
-          var w = f.contentWindow, d = w.document;
+          var w = frame.contentWindow, d = w.document;
           var el = d.getElementById(targetId);
-          if (el && d.readyState === 'complete') {
-            w.scrollTo(0, el.getBoundingClientRect().top + w.scrollY - (pad || 60));
-          } else {
-            setTimeout(arguments.callee, 400);
+          if (el && el.getBoundingClientRect().height > 10) {
+            w.scrollTo(0, el.getBoundingClientRect().top + w.scrollY - pad);
+            clearInterval(timer);
+            return;
           }
         } catch (e) {}
-      });
+        if (tries > 40) clearInterval(timer);
+      }, 250);
     }
-    jump('f1', 'quizBody', 300);
-    jump('f2', 'priceTop', 60);
-    jump('f3', 'cards', 60);
+    var frames = document.querySelectorAll('iframe');
+    jump(frames[0], 'priceTop', 250);   /* 퀴즈 바로 아래 — 퀴즈 + TOP 5가 함께 보이도록 */
+    jump(frames[1], 'priceTop', 60);
+    jump(frames[2], 'dexGrid', 120);
   </script>
 </body>
 </html>
