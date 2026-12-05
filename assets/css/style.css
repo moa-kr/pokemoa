@@ -3293,6 +3293,34 @@ body.figure-mode .map-brief-toggle { display: none; }
 }
 .ss-links a:hover { border-color: var(--navy); background: var(--paper); }
 
+/* v4.99 — 세트 박스 실제 이미지(assets/boxes) */
+.set-chip.has-box { display: flex; align-items: center; gap: 9px; }
+.set-chip .chip-img {
+  flex: 0 0 auto;
+  height: 40px;
+  width: auto;
+  max-width: 56px;
+  padding: 3px;
+  border-radius: 7px;
+  background: #fff;
+  object-fit: contain;
+  display: block;
+}
+.set-chip.has-box .chip-text { min-width: 0; display: block; }
+.box-picker .set-chip .chip-img { height: 46px; max-width: 64px; }
+.set-chip.is-active .chip-img { background: #f4f7fc; }
+.ss-top.has-box { display: flex; align-items: flex-start; gap: 14px; }
+.ss-body { min-width: 0; flex: 1 1 auto; }
+.ss-figure {
+  flex: 0 0 96px;
+  width: 96px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #f8fafd, #eef2f8);
+}
+.ss-figure img { display: block; width: 100%; height: auto; }
+
 .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .calc .calc-set { font-size: 11.5px; font-weight: 700; color: #ffd964; margin-left: 2px; }
 
@@ -3316,6 +3344,10 @@ body.figure-mode .map-brief-toggle { display: none; }
   .ss-grid > div:last-child { grid-column: span 2; }
   .set-chip { padding: 8px 12px; }
   .set-chip strong { font-size: 12.5px; }
+  .set-chip .chip-img { height: 36px; max-width: 50px; }
+  .box-picker .set-chip .chip-img { height: 42px; max-width: 58px; }
+  .ss-top.has-box { gap: 11px; }
+  .ss-figure { flex-basis: 80px; width: 80px; padding: 6px; border-radius: 12px; }
 }
 
 /* =========================================================================
@@ -3472,6 +3504,17 @@ body.figure-mode .map-brief-toggle { display: none; }
   box-shadow: var(--shadow-sm);
 }
 .box-fallback { margin: 0; font-size: 13px; color: var(--muted); }
+.box-visual.has-box { display: flex; align-items: flex-start; gap: 14px; }
+.box-visual-body { min-width: 0; flex: 1 1 auto; }
+.box-figure {
+  flex: 0 0 104px;
+  width: 104px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #f8fafd, #eef2f8);
+}
+.box-figure img { display: block; width: 100%; height: auto; }
 .box-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .box-name { margin: 0; font-size: 21px; letter-spacing: -0.03em; }
 .box-sub { margin: 6px 0 14px; font-size: 12.5px; color: var(--muted); }
@@ -3588,6 +3631,8 @@ body.figure-mode .map-brief-toggle { display: none; }
   .box-name { font-size: 18px; }
   .box-price dd { font-size: 12.5px; }
   .box-picker { margin-bottom: 12px; }
+  .box-visual.has-box { gap: 11px; }
+  .box-figure { flex-basis: 86px; width: 86px; padding: 6px; border-radius: 12px; }
 }
 
 /* =========================================================================

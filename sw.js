@@ -14,9 +14,11 @@
    오프라인 캐시 이름만 한 단계 올립니다(자산은 종전처럼 캐시하지 않음).
    v6(2026-12-05, 사이트 v4.98) — 도감·퀴즈·TOP 5 에 실제 카드 이미지(assets/cards)를 붙인 버전.
    카드 이미지는 지도·데이터처럼 네트워크에서 그대로 받고, 오프라인 캐시 이름만 올립니다.
+   v7(2026-12-05, 사이트 v4.99) — 세트 9종 박스 실제 이미지(assets/boxes)를 도감 세트 선택·
+   세트 헤더·다른 박스 정가 구매처에 붙인 버전. 같은 이유로 오프라인 캐시 이름만 올립니다.
    ========================================================================= */
 
-const CACHE = 'pokemoa-offline-v6';
+const CACHE = 'pokemoa-offline-v7';
 const OFFLINE_URL = new URL('offline.html', self.registration.scope).href;
 
 self.addEventListener('install', (event) => {

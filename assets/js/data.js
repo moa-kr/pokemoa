@@ -1432,6 +1432,26 @@ window.POKEMOA_DATA = (function () {
    *   내려받아 assets/cards/<카드 id>.webp 로 두고, 도감·퀴즈·주목 카드 TOP 5 가 이 파일을 씁니다.
    *   파일이 없는 카드는 예전처럼 그라데이션 카드로 그립니다.
    * ================================================================ */
+  /* ================================================================
+   * 세트 박스 실제 이미지 (v4.99, 2026-12-05)
+   *   포켓몬스토어 공식 상품 이미지(m5·sv11b·sv9a·sv9·sv8a)와 KREAM 한글판
+   *   미개봉 박스 상품 사진(m6a·sv10·sv8·starter)을 내려받아 투명 여백을 잘라
+   *   assets/boxes/<세트 id>.webp 로 두고, 도감 세트 선택·세트 헤더·다른 박스
+   *   정가 구매처 칩과 박스 보드가 이 파일을 씁니다. 파일이 없으면 이미지를
+   *   넣지 않고 예전처럼 글자만으로 그립니다.
+   * ================================================================ */
+  var BOX_IMG = {
+    m6a: "assets/boxes/m6a.webp",
+    m5: "assets/boxes/m5.webp",
+    sv11b: "assets/boxes/sv11b.webp",
+    sv10: "assets/boxes/sv10.webp",
+    sv9a: "assets/boxes/sv9a.webp",
+    sv9: "assets/boxes/sv9.webp",
+    sv8a: "assets/boxes/sv8a.webp",
+    sv8: "assets/boxes/sv8.webp",
+    starter: "assets/boxes/starter.webp"
+  };
+
   var CARD_IMG = {
     "lugia-rs": 1,
     "mew-fur": 1,
@@ -1799,6 +1819,7 @@ window.POKEMOA_DATA = (function () {
     shortcuts: shortcuts,
     faq: faq,
     facts: facts,
+    BOX_IMG: BOX_IMG,
     CARD_IMG: CARD_IMG,
     KREAM_CHECKED: KREAM_CHECKED,
     kreamMovers: kreamMovers,

@@ -2923,6 +2923,15 @@
   /* 실제 카드 이미지 (v4.98) — data.js CARD_IMG 에 있는 카드만 assets/cards/<id>.webp 를 씁니다. */
   var CARD_IMG = D.CARD_IMG || {};
   function cardImgSrc(id) { return id && CARD_IMG[id] ? "assets/cards/" + id + ".webp" : ""; }
+  /* 세트 박스 실제 이미지 (v4.99) — data.js BOX_IMG 에 있는 세트만 assets/boxes/<id>.webp 를 씁니다. */
+  var BOX_IMG = D.BOX_IMG || {};
+  function boxImgSrc(id) { return id && BOX_IMG[id] ? BOX_IMG[id] : ""; }
+  function boxImgTag(id, name, cls) {
+    var src = boxImgSrc(id);
+    if (!src) return "";
+    return '<img class="' + cls + '" src="' + src + '" alt="' + escapeHtml((name || "") + " 박스 이미지") +
+      '" loading="lazy" decoding="async">';
+  }
   var activeSetId = SETS.length ? SETS[0].id : "";
   var dexGrid = $("#dexGrid");
   var dexMoreWrap = $("#dexMoreWrap");
@@ -2998,7 +3007,10 @@
       b.setAttribute("data-set", s.id);
       b.setAttribute("role", "tab");
       b.setAttribute("aria-selected", s.id === activeSetId ? "true" : "false");
-      b.innerHTML = "<strong>" + s.short + "</strong><small>" + s.code + " · " + s.release.replace(/-/g, ".") + "</small>";
+      var thumb = boxImgTag(s.id, s.short, "chip-img");
+      if (thumb) b.className += " has-box";
+      b.innerHTML = thumb + '<span class="chip-text"><strong>' + escapeHtml(s.short) + "</strong><small>" +
+        escapeHtml(s.code) + " · " + escapeHtml(s.release.replace(/-/g, ".")) + "</small></span>";
       b.addEventListener("click", function () { selectSet(s.id); });
       setPicker.appendChild(b);
     });
@@ -3039,12 +3051,18 @@
       links.push('<a href="' + k.url + '" target="_blank" rel="noopener">' + (k.label || "KREAM") + " 시세 ↗</a>");
     });
 
+    var ssThumb = boxImgTag(s.id, s.short, "ss-img");
     setSummary.innerHTML =
+      '<div class="ss-top' + (ssThumb ? " has-box" : "") + '">' +
+      (ssThumb ? '<div class="ss-figure">' + ssThumb + "</div>" : "") +
+      '<div class="ss-body">' +
       '<div class="ss-head">' +
       '<span class="ss-code">' + s.code + " · " + s.series + "</span>" +
       '<h2 class="ss-name">' + s.short + "</h2>" +
       "</div>" +
       '<p class="ss-summary">' + s.summary + "</p>" +
+      "</div>" +
+      "</div>" +
       '<dl class="ss-grid">' +
       rows.map(function (r) {
         return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>";
@@ -3651,8 +3669,10 @@
       b.className = "set-chip" + (s.id === activeBoxId ? " is-active" : "");
       b.setAttribute("role", "tab");
       b.setAttribute("aria-selected", s.id === activeBoxId ? "true" : "false");
-      b.innerHTML = "<strong>" + escapeHtml(s.short) + "</strong><small>" +
-        escapeHtml(s.code) + " · " + escapeHtml(won(s.boxPrice)) + "</small>";
+      var bThumb = boxImgTag(s.id, s.short, "chip-img");
+      if (bThumb) b.className += " has-box";
+      b.innerHTML = bThumb + '<span class="chip-text"><strong>' + escapeHtml(s.short) + "</strong><small>" +
+        escapeHtml(s.code) + " · " + escapeHtml(won(s.boxPrice)) + "</small></span>";
       b.addEventListener("click", function () {
         if (activeBoxId === s.id) return;
         activeBoxId = s.id;
@@ -3702,10 +3722,16 @@
         "</a>";
     }).join("");
 
+    var boardThumb = boxImgTag(s.id, s.short, "box-img");
     boxBoard.innerHTML =
+      '<div class="box-visual' + (boardThumb ? " has-box" : "") + '">' +
+      (boardThumb ? '<div class="box-figure">' + boardThumb + "</div>" : "") +
+      '<div class="box-visual-body">' +
       '<div class="box-head"><span class="ss-code">' + escapeHtml(s.code + " · " + s.series) + "</span>" +
       '<h3 class="box-name">' + escapeHtml(s.short) + "</h3></div>" +
       '<p class="box-sub">' + escapeHtml(s.name) + " · " + escapeHtml(s.release) + " 발매</p>" +
+      "</div>" +
+      "</div>" +
       '<dl class="box-price">' +
       cells.map(function (c) {
         return '<div' + (c[2] ? ' class="is-key"' : '') + "><dt>" + c[0] + "</dt><dd>" + c[1] + "</dd></div>";
