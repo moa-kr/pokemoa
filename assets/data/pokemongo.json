@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "site": "pokemoa",
-  "basisDate": "2026-12-04",
-  "updatedAt": "2026-12-04T09:50:00+09:00",
+  "basisDate": "2026-12-05",
+  "updatedAt": "2026-12-05T09:55:00+09:00",
   "timezone": "Asia/Seoul",
   "title": "포켓몬 GO 일정·소식",
   "lead": "포켓몬 GO 공식 알림(pokemongo.com/ko)과 게임 내 일정을 한국시간으로 정리했습니다. 진행 중·예정·종료는 날짜로 자동으로 바뀝니다.",
