@@ -16,9 +16,11 @@
    카드 이미지는 지도·데이터처럼 네트워크에서 그대로 받고, 오프라인 캐시 이름만 올립니다.
    v7(2026-12-05, 사이트 v4.99) — 세트 9종 박스 실제 이미지(assets/boxes)를 도감 세트 선택·
    세트 헤더·다른 박스 정가 구매처에 붙인 버전. 같은 이유로 오프라인 캐시 이름만 올립니다.
+   v8(2026-12-05) — 모아 패밀리 아이콘(노란 배경 + 흰 2×2 그리드 + 번개)으로 교체.
+   아이콘은 캐시하지 않으므로(네트워크 그대로) 오프라인 캐시 이름만 한 단계 올립니다.
    ========================================================================= */
 
-const CACHE = 'pokemoa-offline-v7';
+const CACHE = 'pokemoa-offline-v8';
 const OFFLINE_URL = new URL('offline.html', self.registration.scope).href;
 
 self.addEventListener('install', (event) => {
