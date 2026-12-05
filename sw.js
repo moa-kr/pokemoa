@@ -12,9 +12,11 @@
    맞춰 오프라인 캐시 이름만 올려, 열어 둔 탭이 옛 서비스 워커를 붙들지 않게 합니다.
    v5(2026-12-05, 사이트 v4.97) — 카드 퀴즈·주목 카드 TOP 5·내 찜을 더한 버전. 같은 이유로
    오프라인 캐시 이름만 한 단계 올립니다(자산은 종전처럼 캐시하지 않음).
+   v6(2026-12-05, 사이트 v4.98) — 도감·퀴즈·TOP 5 에 실제 카드 이미지(assets/cards)를 붙인 버전.
+   카드 이미지는 지도·데이터처럼 네트워크에서 그대로 받고, 오프라인 캐시 이름만 올립니다.
    ========================================================================= */
 
-const CACHE = 'pokemoa-offline-v5';
+const CACHE = 'pokemoa-offline-v6';
 const OFFLINE_URL = new URL('offline.html', self.registration.scope).href;
 
 self.addEventListener('install', (event) => {

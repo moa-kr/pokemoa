@@ -6061,3 +6061,74 @@ a.pt-row:hover { border-color: #d5dfee; box-shadow: var(--shadow); }
   .wish-row { flex-direction: column; align-items: flex-start; gap: 4px; }
   .wish-hint { font-size: 10.5px; }
 }
+
+/* ================================================================
+ * 실제 카드 이미지 (v4.98, 2026-12-05)
+ *   도감·오늘의 퀴즈·주목 카드 TOP 5·카드 정보 팝업이 assets/cards/<id>.webp 를 씁니다.
+ *   이미지가 없는 카드는 지금까지의 그라데이션 카드로 그대로 그립니다.
+ * ================================================================ */
+.art-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  background: #eef1f7;
+  z-index: 0;
+}
+.dex-art.has-img,
+.quiz-art.has-img,
+.pt-art.has-img,
+.dex-modal-art.has-img { padding: 0; background: #eef1f7; }
+.dex-art.has-img { aspect-ratio: 5 / 7; }
+.dex-art.has-img .art-img,
+.quiz-art.has-img .art-img,
+.dex-modal-art.has-img .art-img { object-fit: contain; }
+.dex-art.has-img::before,
+.dex-art.has-img::after,
+.quiz-art.has-img::before,
+.quiz-art.has-img::after { content: none; }
+.dex-art.has-img > .rarity-tag,
+.dex-art.has-img > .art-num,
+.dex-art.has-img > .art-name { display: none; }
+.quiz-art.has-img > .rarity-tag,
+.quiz-art.has-img > .art-num,
+.quiz-art.has-img > .art-name { display: none; }
+.quiz-art.has-img.is-revealed > .art-name {
+  display: block;
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  bottom: 5px;
+  z-index: 2;
+}
+.quiz-art.has-img .quiz-mark {
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 2px 16px rgba(16, 31, 60, 0.6);
+}
+/* 이름 맞히기 — 카드에 인쇄된 이름(위쪽 띠)만 가립니다. 그림은 그대로 보입니다. */
+.quiz-mask {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 16%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(#ffffff 0%, #ffffff 55%, rgba(255, 255, 255, 0));
+}
+.quiz-mask b {
+  font-size: 19px;
+  font-weight: 900;
+  color: rgba(16, 31, 60, 0.32);
+}
+.pt-art.has-img { aspect-ratio: 5 / 7; }
+.pt-art.has-img > .rarity-tag { display: none; }
+.dex-modal-art.has-img { overflow: hidden; }
+.dex-modal-art.has-img .m-name { display: none; }
+/* 퀴즈 카드 그림을 조금 더 크게 (실제 카드 비율) */
+.quiz-grid { grid-template-columns: 112px minmax(0, 1fr); }
+.quiz-art { aspect-ratio: 5 / 7; }

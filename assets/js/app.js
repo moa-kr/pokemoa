@@ -2920,6 +2920,9 @@
 
   /* ------------------------------------------------- 도감 · 가이드 (세트별) */
   var SETS = D.SETS || [];
+  /* 실제 카드 이미지 (v4.98) — data.js CARD_IMG 에 있는 카드만 assets/cards/<id>.webp 를 씁니다. */
+  var CARD_IMG = D.CARD_IMG || {};
+  function cardImgSrc(id) { return id && CARD_IMG[id] ? "assets/cards/" + id + ".webp" : ""; }
   var activeSetId = SETS.length ? SETS[0].id : "";
   var dexGrid = $("#dexGrid");
   var dexMoreWrap = $("#dexMoreWrap");
@@ -3142,8 +3145,10 @@
     main.type = "button";
     main.className = "dex-main";
     main.setAttribute("aria-label", card.name + " 카드 정보 보기");
+    var img = cardImgSrc(card.id);
     main.innerHTML =
-      '<span class="dex-art ' + (artClass[card.tag] || "art-energy") + '" data-mark="' + (set.mark || "") + '" style="' + artStyle(card) + '">' +
+      '<span class="dex-art ' + (artClass[card.tag] || "art-energy") + (img ? " has-img" : "") + '" data-mark="' + (set.mark || "") + '" style="' + artStyle(card) + '">' +
+      (img ? '<img class="art-img" src="' + img + '" alt="' + escapeHtml(card.name) + ' 실제 카드 이미지" loading="lazy" decoding="async">' : "") +
       '<span class="rarity-tag">' + card.rarity + "</span>" +
       (card.num ? '<span class="art-num">' + card.num + "</span>" : "") +
       '<span class="art-name">' + card.name + "</span>" +
@@ -3521,6 +3526,15 @@
     modalBody.appendChild(tpl.content.cloneNode(true));
     var art = modalBody.querySelector("#modalCardArt");
     art.className = "dex-modal-art " + (artClass[card.tag] || "art-energy");
+    var mImg = cardImgSrc(card.id);
+    if (mImg) {
+      art.classList.add("has-img");
+      var mEl = document.createElement("img");
+      mEl.className = "art-img";
+      mEl.src = mImg;
+      mEl.alt = card.name + " 실제 카드 이미지";
+      art.insertBefore(mEl, art.firstChild);
+    }
     modalBody.querySelector("#modalCardName").textContent = card.name;
     modalBody.querySelector("#modalCardTitle").textContent = card.name;
     var meta = modalBody.querySelector("#modalCardMeta");
@@ -4872,6 +4886,7 @@
     SETS.forEach(function (s) {
       (s.cards || []).forEach(function (c) {
         if (!c || !c.name || !c.num) return;
+        if (!cardImgSrc(c.id)) return;   /* 실제 카드 이미지가 있는 카드만 출제 (v4.98) */
         if (/한눈에/.test(c.name)) return;   /* 「피카츄 30종 한눈에」는 안내용 항목 */
         out.push({ set: s, card: c });
       });
@@ -5004,12 +5019,15 @@
     q.options.forEach(function (o, i) { if (o.correct) correctIdx = i; });
     var right = solved && chosen === correctIdx;
 
+    var qImg = cardImgSrc(q.card.id);
     box.innerHTML = '<div class="quiz-grid">' +
-      '<span class="quiz-art ' + (artClass[q.card.tag] || "art-energy") + '" data-mark="' +
+      '<span class="quiz-art ' + (artClass[q.card.tag] || "art-energy") + (qImg ? " has-img" : "") + '" data-mark="' +
         escapeHtml(q.type === "set" ? "" : (q.set.mark || "")) + '" style="' + artStyle(q.card) + '">' +
+        (qImg ? '<img class="art-img" src="' + qImg + '" alt="' + escapeHtml(q.card.name) + ' 카드 이미지">' : "") +
         '<span class="rarity-tag">' + escapeHtml(q.card.rarity || "") + '</span>' +
         (q.card.num ? '<span class="art-num">' + escapeHtml(q.card.num) + '</span>' : '') +
         '<span class="quiz-mark" aria-hidden="true">?</span>' +
+        (qImg && q.type === "name" && !solved ? '<span class="quiz-mask" aria-hidden="true"><b>?</b></span>' : "") +
         '<span class="art-name">' + escapeHtml(q.card.name) + '</span>' +
       '</span>' +
       '<div class="quiz-q">' +
@@ -5116,7 +5134,8 @@
         var deltaCls = "pt-delta is-" + dir;
         var body =
           '<span class="pt-rank" aria-hidden="true">' + (i + 1) + '</span>' +
-          '<span class="pt-art ' + artFor(m) + '" style="' + artGradient(m) + '" aria-hidden="true">' +
+          '<span class="pt-art ' + artFor(m) + (cardImgSrc(m.id) ? " has-img" : "") + '" style="' + artGradient(m) + '" aria-hidden="true">' +
+            (cardImgSrc(m.id) ? '<img class="art-img" src="' + cardImgSrc(m.id) + '" alt="" loading="lazy" decoding="async">' : "") +
             '<span class="rarity-tag">' + escapeHtml(m.rarity || "") + '</span>' +
           '</span>' +
           '<span class="pt-body"><strong>' + escapeHtml(m.name) + '</strong>' +
