@@ -31,6 +31,7 @@
         try {
           var w = frame.contentWindow, d = w.document;
           var el = d.getElementById(targetId);
+          if (el && el.closest) el = el.closest('section') || el;
           if (el && el.getBoundingClientRect().height > 10) {
             w.scrollTo(0, el.getBoundingClientRect().top + w.scrollY - pad);
             clearInterval(timer);
@@ -41,7 +42,7 @@
       }, 250);
     }
     var frames = document.querySelectorAll('iframe');
-    jump(frames[0], 'quizBody', 110);
+    jump(frames[0], 'quizBody', 8);
     jump(frames[1], 'priceTop', 20);
     jump(frames[2], 'dexGrid', 120);
   </script>
