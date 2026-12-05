@@ -4917,6 +4917,9 @@
     var day = kstDayNumber();
     var rnd = rngOf((day * 2654435761 + 12345) % 4294967296);
     var type = ["name", "rarity", "set"][day % 3];
+    /* 확인용 — 주소에 ?quiztype=name|rarity|set 을 붙이면 그 유형으로 열립니다(화면 점검용). */
+    var forcedType = (String(location.search).match(/[?&]quiztype=(name|rarity|set)(?:&|$)/) || [])[1];
+    if (forcedType) type = forcedType;
     var entry = pool[Math.floor(rnd() * pool.length)];
     var card = entry.card, set = entry.set;
     var ask = "", hint = "";
