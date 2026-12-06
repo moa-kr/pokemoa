@@ -26,7 +26,7 @@
    글자 칩 달력 + 장기 일정 접이식). 같은 이유로 오프라인 캐시 이름만 한 단계 올립니다.
    ========================================================================= */
 
-const CACHE = 'pokemoa-offline-v11';
+const CACHE = 'pokemoa-offline-v12';
 const OFFLINE_URL = new URL('offline.html', self.registration.scope).href;
 
 self.addEventListener('install', (event) => {

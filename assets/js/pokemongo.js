@@ -774,6 +774,15 @@
     } else {
       var boundary = list.filter(function (it) { return isBoundary(it, key); });
       var ongoing = list.filter(function (it) { return !isBoundary(it, key); });
+      /* C안 — 이어서 진행 중 카드는 그날 중요한 것(이벤트·레이드)부터, 장기 시즌·상시 소식은 뒤로. */
+      ongoing.sort(function (a, b) {
+        var la = isLong(a) ? 1 : 0, lb = isLong(b) ? 1 : 0;
+        if (la !== lb) return la - lb;
+        var wa = TYPE_WEIGHT[a.type] || 1, wb = TYPE_WEIGHT[b.type] || 1;
+        if (wa !== wb) return wb - wa;
+        var ea = (rangeOf(a) || {}).end || "", eb = (rangeOf(b) || {}).end || "";
+        return ea < eb ? -1 : ea > eb ? 1 : 0;
+      });
       html += boundary.map(function (it) { return eventHtml(it, key, today, nowMin, false); }).join("");
       if (ongoing.length) {
         html += '<div class="pgcal-sub">이 날 이어서 진행 중 · ' + ongoing.length + "건</div>";
