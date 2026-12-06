@@ -5185,20 +5185,6 @@ body.figure-mode .demo-notice .notice-figure { display: block; }
   .pgo-badge { margin-left: 0; }
   .pgo-head { gap: 2px 8px; }
   .pgo-more { padding: 4px 8px; font-size: 11px; }
-  /* C안 — 모바일에서 상단 핵심 → 달력 → 선택 날짜가 한 화면에 이어지도록 여백을 조입니다. */
-  .pgo-summary { padding: 8px 12px; margin-bottom: 8px; font-size: 12px; gap: 2px 10px; }
-  .pgo-summary .is-meta { margin-left: 0; width: 100%; }
-  .pgo-week { margin-bottom: 8px; }
-  .pgo-week-card { width: 148px; min-height: 70px; padding: 8px 10px 8px 9px; }
-  .pgo-week-title { font-size: 12.5px; }
-  .pgcal { padding: 10px 8px 9px; border-radius: 16px; }
-  .pgcal-dows { margin-bottom: 4px; }
-  .pgcal-cell { min-height: 54px; padding: 3px 2px; border-radius: 8px; }
-  .pgcal-daynum { font-size: 11px; }
-  .pgcal-chip { font-size: 9px; letter-spacing: -0.045em; padding: 1px 2px; }
-  .pgcal-legend { gap: 2px 8px; margin-top: 8px; padding-top: 7px; font-size: 10px; }
-  .pgcal-note { font-size: 10px; }
-  .pgo-long { padding: 0 12px; }
 }
 
 /* ============================================================
@@ -5466,12 +5452,38 @@ body.figure-mode .demo-notice .notice-figure { display: block; }
   .pgcal-cell { min-height: 76px; padding: 5px 4px 5px; }
   .pgcal-daynum { font-size: 12.5px; }
   .pgcal-chip { padding: 1px 3px; font-size: 9.5px; letter-spacing: -0.03em; }
+  /* 넓은 화면은 카드 5장이 한 줄을 꽉 채우게 */
+  .pgo-week-cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); overflow: visible; }
+  .pgo-week-card { width: auto; }
 }
 @media (min-width: 960px) {
   .pgo-calwrap { grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); gap: 18px; align-items: start; }
   .pgcal { padding: 16px 14px 14px; }
   .pgcal-cell { min-height: 84px; }
 }
+/* C안 — 모바일에서 상단 핵심 → 달력 → 선택 날짜가 한 화면에 이어지도록 여백을 조입니다.
+   (기본 규칙 뒤에 와야 이깁니다.) */
+@media (max-width: 480px) {
+  .pgo-summary { padding: 8px 12px; margin-bottom: 8px; font-size: 12px; gap: 2px 10px; }
+  .pgo-summary .is-meta { margin-left: 0; width: 100%; }
+  .pgo-week { margin-bottom: 8px; }
+  .pgo-week-card { width: 148px; min-height: 70px; padding: 8px 10px 8px 9px; }
+  /* 오른쪽 끝의 반쯤 보이는 카드는 스크롤 안내로 읽히게 살짝 흐리게 */
+  .pgo-week-cards {
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 26px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 26px), transparent 100%);
+  }
+  .pgo-week-title { font-size: 12.5px; }
+  .pgcal { padding: 10px 8px 9px; border-radius: 16px; }
+  .pgcal-dows { margin-bottom: 4px; }
+  .pgcal-cell { min-height: 54px; padding: 3px 2px; border-radius: 8px; }
+  .pgcal-daynum { font-size: 11px; }
+  .pgcal-chip { font-size: 9px; letter-spacing: -0.045em; padding: 1px 2px; }
+  .pgcal-legend { gap: 2px 8px; margin-top: 8px; padding-top: 7px; font-size: 10px; }
+  .pgcal-note { font-size: 10px; }
+  .pgo-long { padding: 0 12px; }
+}
+
 @media (max-width: 719px) {
   /* C안(2026-12-06) — 좁은 화면에서도 칸 안에 글자 칩을 그대로 보여 줍니다.
      (예전에는 40px 남짓 칸에서 글자가 겹쳐 도트로 바꿨지만, 이제 2~3글자 칩만 넣습니다.) */
