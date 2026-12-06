@@ -24,6 +24,12 @@
   var calGrid = document.getElementById("pgoCalGrid");
   var calWrap = document.getElementById("pgoCalWrap");
   var dayPanel = document.getElementById("pgoDayPanel");
+  var weekStrip = document.getElementById("pgoWeekStrip");
+  var weekCards = document.getElementById("pgoWeekCards");
+  var weekRange = document.getElementById("pgoWeekRange");
+  var longBox = document.getElementById("pgoLongBox");
+  var longLabel = document.getElementById("pgoLongLabel");
+  var longList = document.getElementById("pgoLongList");
   var monthLabel = document.getElementById("pgoMonthLabel");
   var monthNav = document.getElementById("pgoMonthNav");
   var listView = document.getElementById("pgoListView");
@@ -33,8 +39,9 @@
   var DATA_URL = "assets/data/pokemongo.json";
   var DOW = ["일", "월", "화", "수", "목", "금", "토"];
   var TYPE_KEYS = { season: 1, event: 1, weekly: 1, raid: 1, max: 1, pass: 1, news: 1 };
-  var LONG_SPAN_DAYS = 7; /* 8일 이상 이어지면 기간(막대) 일정 */
-  var MAX_CHIPS = 3; /* 날짜 칸에 넣는 짧은 일정 칩 수 */
+  var LONG_SPAN_DAYS = 14; /* 14일 이상(시즌·패스·상시)은 달력 칸에서 빼고 달력 아래 접이식 영역으로 */
+  var MAX_CHIPS = 2; /* 날짜 칸에 넣는 짧은 글자 칩 수 — 나머지는 +N */
+  var WEEK_DAYS = 7; /* 상단 「오늘 · 이번 주 핵심」 범위(오늘~향후 7일) */
 
   var STATUS_LABEL = { ongoing: "진행 중", upcoming: "예정", ended: "종료" };
   var STATUS_ORDER = { ongoing: 0, upcoming: 1, ended: 2 };
@@ -185,6 +192,71 @@
   function headLabel(item) {
     var p = titleParts(item);
     return RECURRING_HEAD[p.head] ? p.head : (p.head || trimSegment(p.tail));
+  }
+
+  /* --------------------------------------------- 글자 칩 이름 (C안, 2026-12-06)
+     달력 칸에는 점·막대 대신 2~3글자 짧은 이름만 넣습니다(커데·아워·전설8).
+     데이터의 short → 제목 머리/꼬리 순으로 고르고, 반복 일정은 사람이 부르는 이름을 씁니다. */
+  var CHIP_RULES = [
+    [/커뮤니티 데이/, "커데"],
+    [/부화데이/, "부화"],
+    [/스포트라이트 아워/, "아워"],
+    [/레이드 아워/, "아워"],
+    [/클론 스페셜 레이드 데이|클론 포켓몬/, "뮤츠"],
+    [/맥스 먼데이|맥스배틀 데이|거다이맥스/, "맥스"],
+    [/전설\s*8종/, "전설8"],
+    [/GO배틀리그|배틀리그/, "배틀"],
+    [/그림자 레이드|그림자/, "그림자"],
+    [/메가 레이드/, "메가"],
+    [/5성 레이드/, "5성"],
+    [/GO패스/, "패스"],
+    [/GO ?Tour/i, "알로라"],
+    [/Champions/i, "챔피언"],
+    [/Choose Your Path/i, "리서치"],
+    [/열대낙원/, "열대"]
+  ];
+  /* 제목 앞머리가 '레이드'처럼 알맹이 없는 말이면 뒤 이름(보스)에서 칩 이름을 가져옵니다. */
+  var GENERIC_HEAD = {
+    "레이드": 1, "레이드 교체": 1, "5성 레이드": 1, "메가 레이드": 1, "그림자 레이드": 1,
+    "맥스배틀": 1, "레이드 데이": 1, "이벤트": 1
+  };
+  function compactWord(s, max) {
+    var t = String(s || "").replace(/\s+/g, " ").trim();
+    if (!t) return "";
+    if (t.length <= max) return t;
+    var words = t.split(" ");
+    if (words.length > 1 && words[0].length <= max) return words[0];
+    return t.slice(0, max).trim();
+  }
+  function chipLabel(item) {
+    var probe = String(item.title || "") + " " + String(item.short || "");
+    for (var i = 0; i < CHIP_RULES.length; i++) {
+      if (CHIP_RULES[i][0].test(probe)) return CHIP_RULES[i][1];
+    }
+    var p = titleParts(item);
+    var pick = p.head && !GENERIC_HEAD[p.head] ? p.head : (p.tail || p.head);
+    pick = pick || item.short || item.title;
+    var lab = compactWord(pick, 4);
+    if (!lab && item.short) lab = compactWord(item.short, 4);
+    return lab || "일정";
+  }
+  /* 상단 카드에 쓰는 제목 — 레이드처럼 머리가 밋밋하면 보스·이벤트 이름을 씁니다. */
+  function stripTitle(item) {
+    var p = titleParts(item);
+    var head = p.head || "";
+    var tail = p.tail || "";
+    var base = head && !GENERIC_HEAD[head] ? head : (tail || head);
+    var s = String(item.short || "").trim();
+    var dateLike = /^\d/.test(s) || /^레이드\s*\d/.test(s);
+    if (!dateLike && s.length >= 2 && (GENERIC_HEAD[head] || base.length > 14)) base = s;
+    return (base || item.title || "").trim();
+  }
+
+  /* ---------------------------------------- 장기 일정 판별 (C안)
+     시즌·패스·상시 소식처럼 14일 이상 이어지는 항목은 달력 칸과 칩에서 빼고,
+     달력 아래 접이식 「진행 중인 시즌·패스·상시 소식」으로 보냅니다. */
+  function isLong(item) {
+    return spanDays(item) >= LONG_SPAN_DAYS;
   }
 
   /* ---------------------------------------------- 접기/펼치기 (v4.83)
@@ -350,16 +422,121 @@
       var s = statusOf(it, today, nowMin);
       counts[s] = (counts[s] || 0) + 1;
     });
-    var weekEnd = addDays(today, 7);
-    var thisWeek = 0;
-    all.forEach(function (it) {
-      if (statusOf(it, today, nowMin) !== "upcoming") return;
-      var s = dateOnly(it.startDate);
-      if (s >= today && s <= weekEnd) thisWeek++;
+    /* C안 — 숫자-단위가 줄바꿈으로 끊기지 않도록 묶음(.pgo-stat)마다 white-space: nowrap. */
+    summaryEl.innerHTML =
+      '<span class="pgo-stat">진행 중 <b>' + counts.ongoing + '</b>건</span>' +
+      '<span class="pgo-stat">예정 <b>' + counts.upcoming + '</b>건</span>' +
+      '<span class="pgo-stat">종료 <b>' + counts.ended + '</b>건</span>' +
+      '<span class="pgo-stat is-meta">기준 ' + escapeHtml(mmdd(state.data.basisDate || today)) + ' · 한국시간</span>';
+  }
+
+  /* ================================================================ C안 (2026-12-06)
+     1) 달력 바로 위 「오늘 · 이번 주 핵심」 가로 카드 — 오늘~향후 7일 안에 시작·마감하는 단기 일정
+     2) 달력 칸은 점·막대 대신 2~3글자 글자 칩(최대 2개 + N)
+     3) 시즌·패스·상시 소식(14일 이상)은 달력 아래 접이식 목록으로 분리
+     ================================================================= */
+  var TYPE_WEIGHT = { event: 3, raid: 3, max: 3, weekly: 3, pass: 2, news: 1, season: 0 };
+
+  /* 상단 카드로 올릴 항목 — 단기 일정 중 7일 안에 시작/마감이 있는 것만. */
+  function weekEntries(items, today, nowMin) {
+    var endKey = addDays(today, WEEK_DAYS);
+    var picked = [];
+    items.forEach(function (it) {
+      if (isLong(it)) return;
+      if (statusOf(it, today, nowMin) === "ended") return;
+      var r = rangeOf(it);
+      if (!r || r.start > endKey || r.end < today) return;
+      var starts = r.start >= today && r.start <= endKey;
+      var ends = r.end >= today && r.end <= endKey;
+      if (!starts && !ends) return;
+      var day = starts ? r.start : r.end;
+      var kind = starts && r.start === r.end ? "both" : starts ? "start" : "end";
+      var dday = daysBetween(today, day);
+      var weight = (TYPE_WEIGHT[it.type] || 1) * 10;
+      if (/커뮤니티 데이|레이드 데이|부화데이|맥스배틀 데이|GO ?Tour/i.test(it.title || "")) weight += 40;
+      if (starts) weight += 12;
+      if (kind === "end") weight += dday <= 3 ? 14 : 4;
+      weight -= dday * 1.5;
+      picked.push({ day: day, kind: kind, dday: dday, weight: weight, items: [it] });
     });
-    summaryEl.innerHTML = "진행 중 <b>" + counts.ongoing + "</b>건 · 예정 <b>" + counts.upcoming +
-      "</b>건 (이번 주 시작 <b>" + thisWeek + "</b>건) · 종료 <b>" + counts.ended + "</b>건 <span>기준 " +
-      escapeHtml(mmdd(state.data.basisDate || today)) + " · 한국시간</span>";
+    picked.sort(function (a, b) { return b.weight - a.weight || (a.day < b.day ? -1 : 1); });
+    /* 같은 날 같은 종류(예: 5성·메가 레이드 동시 마감)는 한 장으로 묶어 카드 자리를 아깁니다. */
+    var out = [], seen = {};
+    picked.forEach(function (e) {
+      var key = e.day + "|" + (e.kind === "start" ? "s" : e.kind === "end" ? "e" : "b") + "|" + e.items[0].type;
+      if (seen[key]) { seen[key].items.push(e.items[0]); return; }
+      seen[key] = e;
+      out.push(e);
+    });
+    return out.slice(0, 5);
+  }
+
+  function renderWeekStrip(items, today, nowMin) {
+    if (!weekStrip || !weekCards) return;
+    if (state.view === "list") { weekStrip.hidden = true; return; }
+    var entries = weekEntries(items, today, nowMin);
+    if (!entries.length) {
+      weekStrip.hidden = true;
+      weekCards.innerHTML = "";
+      return;
+    }
+    weekStrip.hidden = false;
+    if (weekRange) weekRange.textContent = mmdd(today) + "~" + mmdd(addDays(today, WEEK_DAYS));
+    weekCards.innerHTML = entries.map(function (e) {
+      var it = e.items[0];
+      var when = e.kind === "end"
+        ? (e.dday === 0 ? "오늘 마감" : "D-" + e.dday + " 마감")
+        : e.kind === "start"
+          ? (e.dday === 0 ? "오늘 시작" : "D-" + e.dday + " 시작")
+          : (e.dday === 0 ? "오늘" : "D-" + e.dday);
+      var title = e.items.length > 1
+        ? e.items.slice(0, 3).map(chipLabel).join(" · ")
+        : stripTitle(it);
+      return '<button type="button" class="pgo-week-card ' + typeClass(it) + (state.day === e.day ? " is-on" : "") + '"' +
+        ' data-week-day="' + e.day + '" aria-label="' + escapeHtml(when + " " + title + " — " + mmdd(e.day) + " 그날 보기") + '">' +
+        '<span class="pgo-week-when">' + escapeHtml(when) + '</span>' +
+        '<span class="pgo-week-title">' + escapeHtml(title) + '</span>' +
+        '<span class="pgo-week-meta">' + escapeHtml(mmdd(e.day) + "(" + dowOf(e.day) + ") " + (it.typeLabel || "")) + '</span>' +
+        '</button>';
+    }).join("");
+  }
+
+  function renderLongBox(items, today, nowMin) {
+    if (!longBox || !longList) return;
+    if (state.view === "list") { longBox.hidden = true; return; }
+    var ongoing = [], upcoming = [];
+    items.forEach(function (it) {
+      if (!isLong(it)) return;
+      var st = statusOf(it, today, nowMin);
+      if (st === "ongoing") ongoing.push(it);
+      else if (st === "upcoming") upcoming.push(it);
+    });
+    ongoing.sort(function (a, b) { return rangeOf(a).end < rangeOf(b).end ? -1 : 1; });
+    upcoming.sort(function (a, b) { return rangeOf(a).start < rangeOf(b).start ? -1 : 1; });
+    var list = ongoing.concat(upcoming);
+    if (!list.length) {
+      longBox.hidden = true;
+      longList.innerHTML = "";
+      return;
+    }
+    longBox.hidden = false;
+    if (longLabel) {
+      longLabel.textContent = "진행 중인 시즌·패스·상시 소식 " + ongoing.length + "건" +
+        (upcoming.length ? " · 예정 " + upcoming.length + "건" : "");
+    }
+    longList.innerHTML = list.map(function (it) {
+      var r = rangeOf(it);
+      var st = statusOf(it, today, nowMin);
+      var meta;
+      if (!r) meta = "날짜 없음 · 목록 보기에서 확인";
+      else if (st === "upcoming") meta = mmdd(r.start) + " 시작";
+      else meta = mmdd(r.end) + "까지 · D-" + daysBetween(today, r.end);
+      return '<li class="' + typeClass(it) + '">' +
+        '<span class="pgo-long-type">' + escapeHtml(it.typeLabel || "") + '</span>' +
+        '<span class="pgo-long-title" title="' + escapeHtml(it.title) + '">' + escapeHtml(cleanTitle(it)) + '</span>' +
+        '<span class="pgo-long-meta">' + escapeHtml(meta) + '</span>' +
+        '</li>';
+    }).join("");
   }
 
   /* -------------------------------------------------------------- 달력 */
@@ -430,15 +607,25 @@
     return list;
   }
 
-  function cellHtml(cell, items, today) {
-    var active = dayItemsSorted(items, cell.key);
-    /* 그날 시작·종료·하루짜리 일정은 글자 칩으로, 계속 이어지는 일정은 칸 아래 막대로. */
-    var chipsSrc = active.filter(function (it) { return isBoundary(it, cell.key); });
-    var barsSrc = active.filter(function (it) { return !isBoundary(it, cell.key); });
-    barsSrc.sort(function (a, b) {
+  function cellHtml(cell, items, today, allDayItems) {
+    var active = dayItemsSorted(items, cell.key).filter(function (it) { return !isLong(it); });
+    var dayCount = allDayItems ? itemsOnDay(allDayItems, cell.key).length : active.length;
+    /* C안 — 그날 시작·마감하는 일정은 진한 칩, 이어지는 일정은 흐린 칩으로.
+       글자를 넣어 안 눌러봐도 무슨 날인지 알 수 있게 합니다. */
+    var solid = [], soft = [];
+    active.forEach(function (it) { (isBoundary(it, cell.key) ? solid : soft).push(it); });
+    solid.sort(function (a, b) {
+      var wa = TYPE_WEIGHT[a.type] || 1, wb = TYPE_WEIGHT[b.type] || 1;
+      if (wa !== wb) return wb - wa;
+      return 0;
+    });
+    soft.sort(function (a, b) {
+      var wa = TYPE_WEIGHT[a.type] || 1, wb = TYPE_WEIGHT[b.type] || 1;
+      if (wa !== wb) return wb - wa;
       var ea = rangeOf(a).end, eb = rangeOf(b).end;
       return ea < eb ? -1 : ea > eb ? 1 : 0;
     });
+    var chipsSrc = solid.concat(soft);
     var shown = chipsSrc.slice(0, MAX_CHIPS);
     var rest = chipsSrc.length - shown.length;
     var isTodayCell = cell.key === today;
@@ -446,24 +633,18 @@
 
     var used = {};
     var chips = shown.map(function (it) {
-      var lab = shortLabel(it);
-      /* 같은 날 같은 이름이 두 번 나오면(예: 레이드 아워와 5성 로테이션) 앞부분으로 구분합니다. */
-      if (used[lab]) {
-        var alt = headLabel(it);
-        lab = alt && !used[alt] ? alt : lab + " · " + (it.typeLabel || "");
-      }
+      var lab = chipLabel(it);
+      /* 같은 날 같은 이름이 두 번 나오면(예: 5성·메가 로테이션) 앞부분으로 구분합니다. */
+      if (used[lab]) lab = lab + "·" + (TYPE_WEIGHT[it.type] ? (it.typeLabel || "").slice(0, 1) : "");
       used[lab] = 1;
-      return '<span class="pgcal-chip ' + typeClass(it) + '" title="' + escapeHtml(it.title) + '">' +
-        '<i class="pgcal-dot"></i><span class="pgcal-chip-t">' + escapeHtml(lab) + "</span></span>";
-    }).join("");
-
-    var bars = barsSrc.slice(0, 4).map(function (it) {
-      return '<i class="' + typeClass(it) + '" title="' + escapeHtml(it.title) + '"></i>';
+      var isSoft = !isBoundary(it, cell.key);
+      return '<span class="pgcal-chip ' + typeClass(it) + (isSoft ? " is-soft" : "") + '" title="' + escapeHtml(it.title) + '">' +
+        '<span class="pgcal-chip-t">' + escapeHtml(lab) + "</span></span>";
     }).join("");
 
     var label = Number(cell.key.slice(5, 7)) + "월 " + Number(cell.key.slice(8, 10)) + "일 " +
       DOW[cell.dow] + "요일" + (isTodayCell ? ", 오늘" : "") +
-      (active.length ? ", 일정 " + active.length + "건" : ", 일정 없음");
+      (dayCount ? ", 일정 " + dayCount + "건" : ", 일정 없음");
 
     return '<button type="button" class="pgcal-cell' +
       (cell.inMonth ? "" : " is-out") +
@@ -474,16 +655,16 @@
       '" data-day="' + cell.key + '" aria-pressed="' + (isSel ? "true" : "false") + '" aria-label="' +
       escapeHtml(label) + '">' +
       '<span class="pgcal-daynum">' + cell.day + "</span>" +
-      (chips ? '<span class="pgcal-chips">' + chips + (rest > 0 ? '<span class="pgcal-more">+' + rest + "</span>" : "") + "</span>" : "") +
-      (bars ? '<span class="pgcal-bars">' + bars + "</span>" : "") +
+      (rest > 0 ? '<span class="pgcal-more">+' + rest + "</span>" : "") +
+      (chips ? '<span class="pgcal-chips">' + chips + "</span>" : "") +
       "</button>";
   }
 
-  function renderCalendar(items, today) {
+  function renderCalendar(items, today, allDayItems) {
     if (!calGrid) return;
     if (monthLabel) monthLabel.textContent = monthTitle(state.month);
     calGrid.innerHTML = monthDays(state.month).map(function (cell) {
-      return cellHtml(cell, items, today);
+      return cellHtml(cell, items, today, allDayItems);
     }).join("");
   }
 
@@ -572,8 +753,7 @@
       return;
     }
     var list = dayItemsSorted(items, key);
-    var d = new Date(key + "T00:00:00");
-    var head = Number(key.slice(5, 7)) + "월 " + Number(key.slice(8, 10)) + "일 (" + DOW[d.getDay()] + ")";
+    var d = new Date(key + "T00:00:00");    var head = Number(key.slice(5, 7)) + "월 " + Number(key.slice(8, 10)) + "일 (" + DOW[d.getDay()] + ")";
     if (d.getFullYear() !== new Date().getFullYear()) head = d.getFullYear() + "년 " + head;
 
     var html = '<div class="pgcal-day-head">' +
@@ -614,9 +794,18 @@
     if (calWrap) calWrap.hidden = !isCal;
     if (monthNav) monthNav.hidden = !isCal;
     if (listView) listView.hidden = isCal;
+    if (!isCal) {
+      if (weekStrip) weekStrip.hidden = true;
+      if (longBox) longBox.hidden = true;
+    }
   }
 
   /* ---------------------------------------------------------------- 전체 렌더 */
+  /* 달력·칸에 그릴 항목 — 장기(14일 이상) 항목은 칸에서 빼고 아래 접이식 목록으로 보냅니다. */
+  function calendarItems(today, nowMin) {
+    return filteredItems(today, nowMin).filter(function (it) { return !isLong(it); });
+  }
+
   function render() {
     var data = state.data;
     if (!data) return;
@@ -624,15 +813,18 @@
     var nowMin = nowMinutes();
     var all = data.items || [];
     var items = filteredItems(today, nowMin);
+    var calItems = items.filter(function (it) { return !isLong(it); });
 
     if (!state.month) state.month = today.slice(0, 7);
-    if (!state.day) state.day = pickDay(state.month, items, today);
-    if (state.day.slice(0, 7) !== state.month) state.day = pickDay(state.month, items, today);
+    if (!state.day) state.day = pickDay(state.month, calItems, today);
+    if (state.day.slice(0, 7) !== state.month) state.day = pickDay(state.month, calItems, today);
 
     renderSummary(all, today, nowMin);
+    renderWeekStrip(items, today, nowMin);
 
-    renderCalendar(items, today);
+    renderCalendar(calItems, today, items);
     renderDayPanel(items, today, nowMin);
+    renderLongBox(all, today, nowMin);
 
     var list = items.slice();
     list.sort(function (a, b) {
@@ -696,10 +888,24 @@
     });
   }
 
+  /* 현재 달·선택 날짜만 다시 그리기 — 달 이동·날짜 선택·주간 카드가 함께 씁니다. */
+  function refresh() {
+    if (!state.data) return;
+    var today = todayKey();
+    var nowMin = nowMinutes();
+    var items = filteredItems(today, nowMin);
+    var calItems = items.filter(function (it) { return !isLong(it); });
+    renderCalendar(calItems, today, items);
+    renderDayPanel(items, today, nowMin);
+    renderWeekStrip(items, today, nowMin);
+    renderLongBox(state.data.items || [], today, nowMin);
+  }
+
   viewBtns.forEach(function (b) {
     b.addEventListener("click", function () {
       state.view = b.getAttribute("data-pgo-view") || "calendar";
       applyView();
+      if (state.view !== "list") refresh();
       track("pgo_view", { view: state.view });
     });
   });
@@ -709,7 +915,7 @@
       if (!state.data) return;
       var act = b.getAttribute("data-pgo-nav");
       var today = todayKey();
-      var items = filteredItems(today, nowMinutes());
+      var items = calendarItems(today, nowMinutes());
       if (act === "today") {
         state.month = today.slice(0, 7);
         state.day = today;
@@ -717,8 +923,7 @@
         state.month = shiftMonth(state.month || today.slice(0, 7), act === "prev" ? -1 : 1);
         state.day = pickDay(state.month, items, today);
       }
-      renderCalendar(items, today);
-      renderDayPanel(items, today, nowMinutes());
+      refresh();
       track("pgo_month", { month: state.month });
     });
   });
@@ -731,11 +936,24 @@
       if (!key) return;
       state.day = key;
       if (key.slice(0, 7) !== state.month) state.month = key.slice(0, 7);
-      var today = todayKey();
-      var items = filteredItems(today, nowMinutes());
-      renderCalendar(items, today);
-      renderDayPanel(items, today, nowMinutes());
+      refresh();
       track("pgo_day", { day: key });
+    });
+  }
+
+  if (weekCards) {
+    weekCards.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-week-day]") : null;
+      if (!b || !state.data) return;
+      var key = b.getAttribute("data-week-day");
+      if (!key) return;
+      state.month = key.slice(0, 7);
+      state.day = key;
+      refresh();
+      if (dayPanel && dayPanel.scrollIntoView) {
+        dayPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      track("pgo_week_card", { day: key });
     });
   }
 
@@ -747,10 +965,7 @@
         var key = t.getAttribute("data-goto");
         state.month = key.slice(0, 7);
         state.day = key;
-        var today = todayKey();
-        var items = filteredItems(today, nowMinutes());
-        renderCalendar(items, today);
-        renderDayPanel(items, today, nowMinutes());
+        refresh();
         return;
       }
       var a = e.target.closest ? e.target.closest("a[href]") : null;

@@ -60,7 +60,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="assets/img/icons/apple-touch-icon-180.png?v=3">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='9'%20fill='%23F5B301'/%3E%3Crect%20x='7.0'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'/%3E%3Crect%20x='17.5'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E%3Crect%20x='7.0'%20y='17.5'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E%3Cpath%20d='M22.02%2017.46L18.30%2021.59L20.83%2021.59L20.37%2025.04L24.20%2020.91L21.67%2020.91Z'%20fill='%23FFFFFF'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/style.css?v=190" fetchpriority="high">
+<link rel="stylesheet" href="assets/css/style.css?v=191" fetchpriority="high">
 
 <!-- 첫 페인트 전 숨김(pre-paint) — 2026-12-05
      어드민에서 꺼 둔 섹션(첫 화면 소개 · GS25 팝업/피규어 등)은 site-config-loader 가
@@ -1142,6 +1142,17 @@
       </div>
       <div class="pgo-summary" id="pgoSummary">일정을 불러오는 중…</div>
 
+      <!-- C안(v4.100) — 달력 바로 위 「오늘 · 이번 주 핵심」 가로 카드.
+           오늘~향후 7일 안에 시작하거나 끝나는 단기 일정(장기 시즌·상시 소식 제외)만
+           5건까지 D-day 와 함께 보여 주고, 카드를 누르면 그날짜를 고릅니다. -->
+      <div class="pgo-week" id="pgoWeekStrip" hidden>
+        <div class="pgo-week-head">
+          <strong>오늘 · 이번 주 핵심</strong>
+          <span id="pgoWeekRange"></span>
+        </div>
+        <div class="pgo-week-cards" id="pgoWeekCards" role="group" aria-label="오늘부터 이번 주 핵심 일정"></div>
+      </div>
+
       <div class="pgo-calwrap" id="pgoCalWrap">
         <div class="pgcal" role="group" aria-label="포켓몬 GO 월간 달력">
           <div class="pgcal-dows" aria-hidden="true">
@@ -1150,18 +1161,22 @@
           <div class="pgcal-grid" id="pgoCalGrid"></div>
           <div class="pgcal-legend">
             <span class="pgc-raid"><i></i>레이드</span>
-            <span class="pgc-max"><i></i>맥스배틀</span>
-            <span class="pgc-weekly"><i></i>정기(아워)</span>
+            <span class="pgc-max"><i></i>맥스</span>
+            <span class="pgc-weekly"><i></i>아워</span>
             <span class="pgc-event"><i></i>이벤트</span>
-            <span class="pgc-season"><i></i>시즌</span>
-            <span class="pgc-pass"><i></i>패스·배틀</span>
             <span class="pgc-news"><i></i>소식</span>
-            <span class="is-bar"><i></i>여러 날 이어지는 일정</span>
+            <span class="is-soft"><i></i>이어지는 일정</span>
           </div>
-          <p class="pgcal-note" id="pgoCalNote">날짜를 누르면 그날 진행되는 일정이 바로 옆(모바일은 아래) 패널에 펼쳐집니다. 칸 아래 색 막대는 여러 날 이어지는 일정입니다.</p>
+          <p class="pgcal-note" id="pgoCalNote">칸의 글자를 누르면 그날 일정이 아래에 펼쳐집니다.</p>
         </div>
         <div class="pgcal-day" id="pgoDayPanel" aria-live="polite"></div>
       </div>
+
+      <!-- C안 — 달력 칸에서 뺀 장기 일정(시즌·패스·상시 소식) 접이식 목록 -->
+      <details class="pgo-long" id="pgoLongBox" hidden>
+        <summary><span id="pgoLongLabel">진행 중인 시즌·패스·상시 소식</span><i aria-hidden="true">▾</i></summary>
+        <ul class="pgo-long-list" id="pgoLongList"></ul>
+      </details>
 
       <div class="pgo-listview" id="pgoListView" hidden>
         <ul class="pgo-list" id="pgoList"><li class="pgo-empty">일정을 불러오는 중…</li></ul>
@@ -1987,7 +2002,7 @@
 <script src="assets/js/emart.js?v=141"></script>
 <script src="assets/js/lottemart.js?v=7"></script>
 <script src="assets/js/map.js?v=163"></script>
-<script src="assets/js/app.js?v=187"></script>
+<script src="assets/js/app.js?v=188"></script>
 <!-- GS25 팜사이즈 원더 피규어 — 안내 팝업·상품 전환·주변 GS25 재고 조회 (data.js 의 figure) -->
 <script src="assets/js/figure.js?v=145"></script>
 <!-- 공식 콜라보 — assets/data/collabs.json 을 읽어 일정·소식 > 공식 콜라보 칸을 그립니다. -->
@@ -1996,7 +2011,7 @@
      새 소식은 cardnews.json 의 items 배열에 한 건 추가하면 자동으로 표시됩니다. -->
 <script src="assets/js/cardnews.js?v=1" defer></script>
 <!-- 포켓몬 GO — assets/data/pokemongo.json 을 읽어 일정·소식 > 포켓몬 GO 칸을 그립니다. -->
-<script src="assets/js/pokemongo.js?v=143" defer></script>
+<script src="assets/js/pokemongo.js?v=144" defer></script>
 <!-- 이번 주 핵심 일정 띠 — pokemongo.json·collabs.json 의 날짜를 오늘(KST) 기준으로 계산해
      가장 가까운 1~2건만 상단에 보여 주고, 누르면 해당 일정 칸으로 이동합니다. -->
 <script src="assets/js/week-badge.js?v=2" defer></script>

@@ -22,9 +22,11 @@
    화면(HTML)은 네트워크 우선이라 인라인 로고는 바로 반영되고, 오프라인 사본 이름만 한 단계 올립니다.
    v10(2026-12-05) — 새로고침 때 꺼 둔 섹션·바로가기 칩이 한 프레임 보이던 문제 수정(첫 페인트 전 숨김).
    같은 이유로 오프라인 캐시 이름만 한 단계 올립니다(자산은 종전처럼 캐시하지 않음).
+   v11(2026-12-06, 사이트 v4.100) — 포켓몬 GO 일정 달력 C안(오늘·이번 주 핵심 카드 +
+   글자 칩 달력 + 장기 일정 접이식). 같은 이유로 오프라인 캐시 이름만 한 단계 올립니다.
    ========================================================================= */
 
-const CACHE = 'pokemoa-offline-v10';
+const CACHE = 'pokemoa-offline-v11';
 const OFFLINE_URL = new URL('offline.html', self.registration.scope).href;
 
 self.addEventListener('install', (event) => {
