@@ -1459,14 +1459,16 @@ def cards_index_page():
         groups.append(
             f'<h2>{e(s["short"])} ({e(s["code"])})</h2>\n'
             f'<p class="lead" style="margin-bottom:10px">{s["release"]} 발매 · 대표 카드 {len(s["cards"])}종 · '
-            f'{e(s["total"])} · 1팩 {won(s["packPrice"])}'
-            f'{" · 1박스 " + won(s["boxPrice"]) if s["id"] != "starter" else ""}</p>\n'
+            f'{e(s["total"])} · '
+            + ("세트 " + won(s["packPrice"]) if s["id"] == "starter"
+               else f'1팩 {won(s["packPrice"])} · 1박스 {won(s["boxPrice"])}')
+            + "</p>\n"
             '<div class="table-scroll"><table>'
             "<caption>카드 이름을 누르면 레어도·수록 세트·정가를 정리한 카드 페이지로 이동합니다</caption>"
             '<thead><tr><th>카드</th><th>레어도</th><th class="num">번호</th><th>일러스트</th><th>한 줄 설명</th></tr></thead><tbody>'
             + "".join(rows)
             + "</tbody></table></div>\n"
-            f'<p><a class="cta ghost" href="../sets/{s["id"]}.html">{e(s["short"])} 세트 정리 보기</a></p>'
+            f'<p><a class="cta ghost" href="../sets/{s["id"]}.html">{e(s["short"])} 페이지 보기</a></p>'
         )
 
     desc = (
