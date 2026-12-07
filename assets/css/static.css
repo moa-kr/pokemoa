@@ -207,7 +207,14 @@ td.right, th.right { text-align: right; }
 
 /* 카드 한 장 페이지 — 카드 이미지 + 핵심 수치 */
 .card-hero { display: grid; gap: 14px; margin: 0 0 18px; }
-.card-hero .facts { margin: 0; }
+.card-hero .facts {
+  margin: 0;
+  gap: 0;
+  border: 0;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.card-hero .facts div { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .card-shot { margin: 0; }
 .card-shot img {
   display: block;

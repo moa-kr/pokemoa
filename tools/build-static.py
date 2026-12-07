@@ -30,7 +30,7 @@ KREAM_CHECKED = "2026-11-17"      # KREAM 리셀 시세 확인일 — data.js SI
 KREAM_CHECKED_KO = "11월 17일"     # 위 날짜의 화면 표기
 LAST_MOD = "2026-12-08"           # 이번에 생성한 정적 페이지의 lastmod
 GA_ID = "G-LWRMBRD0X9"
-CSS_V = "3"
+CSS_V = "4"
 
 # 구조화 데이터에 쓰는 실제 자산 URL(라이브에서 200으로 열리는 파일만)
 SITE_HOME = BASE + "/"
