@@ -347,6 +347,10 @@ SETS = DATA["sets"]
 # 카드 한 장 단위 페이지(cards/*.html)의 모수 — 대표 카드만 실린 SETS[].cards 를 그대로 쓴다.
 ALL_CARDS = [(s, c) for s in SETS for c in s.get("cards", [])]
 CARD_IMG_IDS = set(DATA.get("card_img") or {})
+# 같은 이름으로 여러 사양·세트에 수록된 카드 묶음(예: 뮤 ex FUR / 뮤 ex SAR / 뮤 RGB).
+NAMESAKES = {}
+for _s, _c in ALL_CARDS:
+    NAMESAKES.setdefault(_c["name"], []).append((_s, _c))
 
 GUIDES = [
     {
@@ -1322,6 +1326,23 @@ def card_page(s, c):
         buyer_p = STARTER_BUYER.format(per=won(per_card))
     else:
         buyer_p = _pick(cid, CARD_PAGE_BUYERS).format(per=won(per_card))
+
+    namesakes = [(x, y) for x, y in NAMESAKES.get(name, []) if y["id"] != cid]
+    if namesakes:
+        ns_links = "".join(
+            f'<a class="card-link" href="{y["id"]}.html"><span class="t">{e(y["name"])} · {e(y.get("rarity") or "")}</span>'
+            f'<span class="s">{e(x["short"])}'
+            f'{" · " + e(y["num"]) if y.get("num") else ""} · 1팩 {won(x["packPrice"])}</span></a>'
+            for x, y in namesakes
+        )
+        namesake_html = (
+            '<h2>같은 이름의 다른 사양</h2>\n'
+            f'<p>이 사이트가 <strong>{e(name)}</strong> 이름으로 정리한 카드는 이 페이지 말고 {len(namesakes)}장이 더 있습니다. '
+            "이름이 같아도 레어도와 수록 세트가 다르면 가격이 크게 갈리므로, 살 때는 사양 표기와 세트를 함께 확인하세요.</p>\n"
+            f'<div class="cards">{ns_links}</div>\n'
+        )
+    else:
+        namesake_html = ""
     tag_p = TAG_POINT.get(c.get("tag"), "세트 안에서 한 장씩 확인할 때 함께 보면 좋은 카드입니다.")
 
     siblings = [x for x in s["cards"] if x["id"] != cid]
@@ -1390,6 +1411,7 @@ def card_page(s, c):
 같은 세트 카드를 함께 보면 어떤 카드를 노릴지 정하기 쉬워집니다.</p>
 <div class="cards">{sib_html}
 <a class="card-link" href="./"><span class="t">카드 도감 전체 {len(ALL_CARDS)}종</span><span class="s">확장팩별 대표 카드를 한 페이지에서</span></a></div>
+{namesake_html}
 <p class="note">이 페이지의 숫자는 공개 자료를 정리한 값이고, 리셀 시세는 확인 시점 기준입니다. 카드 번호·레어도·수록 정보는 공식 카드 목록이 최종 기준이며, 포켓몬카드모아는 카드를 판매하지 않습니다.</p>
 """
 
