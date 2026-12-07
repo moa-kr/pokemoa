@@ -205,6 +205,25 @@ td.right, th.right { text-align: right; }
 .cta.ghost { background: #fff; color: var(--navy); border: 1px solid var(--line-2); }
 .cta.ghost:hover { border-color: var(--navy); }
 
+/* 카드 한 장 페이지 — 카드 이미지 + 핵심 수치 */
+.card-hero { display: grid; gap: 14px; margin: 0 0 18px; }
+.card-hero .facts { margin: 0; }
+.card-shot { margin: 0; }
+.card-shot img {
+  display: block;
+  width: 100%;
+  max-width: 245px;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+.card-shot figcaption { margin-top: 6px; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+@media (min-width: 640px) {
+  .card-hero.has-img { grid-template-columns: 220px minmax(0, 1fr); align-items: start; }
+}
+
 /* 목록형 정의 */
 dl.defs { margin: 0 0 16px; }
 dl.defs dt { font-weight: 700; margin-top: 12px; }

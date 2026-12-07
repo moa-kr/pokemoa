@@ -28,9 +28,9 @@ BASE = "https://pokemoa.co.kr"
 SITE_NAME = "포켓몬카드모아"
 KREAM_CHECKED = "2026-11-17"      # KREAM 리셀 시세 확인일 — data.js SITE.kreamCheckedAt 과 같아야 한다
 KREAM_CHECKED_KO = "11월 17일"     # 위 날짜의 화면 표기
-LAST_MOD = "2026-11-27"           # 이번에 생성한 정적 페이지의 lastmod
+LAST_MOD = "2026-12-08"           # 이번에 생성한 정적 페이지의 lastmod
 GA_ID = "G-LWRMBRD0X9"
-CSS_V = "2"
+CSS_V = "3"
 
 # 구조화 데이터에 쓰는 실제 자산 URL(라이브에서 200으로 열리는 파일만)
 SITE_HOME = BASE + "/"
@@ -40,13 +40,33 @@ PUBLISHED_AT = "2026-11-26T10:16:00+09:00"   # 최초 생성 시각(KST, 파일 
 MODIFIED_AT = "2026-11-27T14:35:00+09:00"    # 이번 생성 시각(KST)
 
 FAVICON = (
-    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E"
-    "%3Crect width='32' height='32' rx='9' fill='%23101f3c'/%3E"
-    "%3Crect x='7' y='7' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05'/%3E"
-    "%3Crect x='17.5' y='7' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05' opacity='.7'/%3E"
-    "%3Crect x='7' y='17.5' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05' opacity='.7'/%3E"
-    "%3Crect x='17.5' y='17.5' width='7.5' height='7.5' rx='2.2' fill='%23ffcb05'/%3E%3C/svg%3E"
+    "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E"
+    "%3Crect%20width='32'%20height='32'%20rx='9'%20fill='%23F5B301'/%3E"
+    "%3Crect%20x='7.0'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'/%3E"
+    "%3Crect%20x='17.5'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E"
+    "%3Crect%20x='7.0'%20y='17.5'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E"
+    "%3Cpath%20d='M22.02%2017.46L18.30%2021.59L20.83%2021.59L20.37%2025.04L24.20%2020.91L21.67%2020.91Z'%20fill='%23FFFFFF'/%3E"
+    "%3C/svg%3E"
 )
+
+# 헤더 로고 — 사이트 패밀리 마크(금색 배경 + 흰 2×2 그리드 + 번개). 12-05 통일 이후 규격이며
+# 페이지마다 그라데이션 id가 겹치지 않도록 uid를 끼워 쓴다.
+BRAND_MARK = (
+    '<svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false">'
+    '<defs><linearGradient id="{uid}" x1="0" y1="0" x2="1" y2="1">'
+    '<stop offset="0" stop-color="#FFC400"/><stop offset="1" stop-color="#E08800"/>'
+    '</linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#{uid})"/>'
+    '<rect x="7" y="7" width="7.5" height="7.5" rx="2.2" fill="#fff"/>'
+    '<rect x="17.5" y="7" width="7.5" height="7.5" rx="2.2" fill="#fff" opacity=".55"/>'
+    '<rect x="7" y="17.5" width="7.5" height="7.5" rx="2.2" fill="#fff" opacity=".55"/>'
+    '<path d="M22.02 17.46L18.30 21.59L20.83 21.59L20.37 25.04L24.20 20.91L21.67 20.91Z" fill="#fff"/>'
+    "</svg>"
+)
+
+
+def brand_mark(path):
+    uid = "moaMarkPoke" + re.sub(r"[^a-z0-9]", "", (path or "index.html").lower())[:10] + "1"
+    return BRAND_MARK.format(uid=uid)
 
 e = html.escape
 
@@ -70,9 +90,19 @@ def rel(path):
     return "../" * depth
 
 
-def head(title, desc, path, og_title=None, og_desc=None, extra_head="", og_type="article"):
+def head(title, desc, path, og_title=None, og_desc=None, extra_head="", og_type="article", og_image=None, og_image_alt=None):
     r = rel(path)
     url = BASE + "/" + ("" if path == "index.html" else path)
+    og_img = og_image or OG_IMAGE
+    if og_image:
+        og_img_extra = ""
+    else:
+        og_img_extra = (
+            '<meta property="og:image:type" content="image/png">\n'
+            '<meta property="og:image:width" content="1200">\n'
+            '<meta property="og:image:height" content="630">\n'
+        )
+    og_img_alt = og_image_alt or f"{SITE_NAME} — 포켓몬 카드 정가 구매처·편의점 재고·확장팩 도감"
     return f"""<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -92,12 +122,9 @@ def head(title, desc, path, og_title=None, og_desc=None, extra_head="", og_type=
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{e(og_title or title)}">
 <meta name="twitter:description" content="{e(og_desc or desc)}">
-<meta name="twitter:image" content="{OG_IMAGE}">
-<meta property="og:image" content="{OG_IMAGE}">
-<meta property="og:image:type" content="image/png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="{SITE_NAME} — 포켓몬 카드 정가 구매처·편의점 재고·확장팩 도감">
+<meta name="twitter:image" content="{og_img}">
+<meta property="og:image" content="{og_img}">
+{og_img_extra}<meta property="og:image:alt" content="{e(og_img_alt)}">
 <meta name="theme-color" content="#101f3c">
 <meta name="application-name" content="{SITE_NAME}">
 <link rel="icon" href="{FAVICON}">
@@ -115,7 +142,7 @@ def head(title, desc, path, og_title=None, og_desc=None, extra_head="", og_type=
 <header class="site-head">
   <div class="wrap">
     <a class="brand" href="{r}">
-      <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><rect x="7" y="7" width="7.5" height="7.5" rx="2.2" fill="#ffcb05"/><rect x="17.5" y="7" width="7.5" height="7.5" rx="2.2" fill="#ffcb05" opacity=".7"/><rect x="7" y="17.5" width="7.5" height="7.5" rx="2.2" fill="#ffcb05" opacity=".7"/><rect x="17.5" y="17.5" width="7.5" height="7.5" rx="2.2" fill="#ffcb05"/></svg>
+      {brand_mark(path)}
       <span><strong>{SITE_NAME}</strong><span>POKEMON CARD MOA</span></span>
     </a>
     <nav class="site-nav" aria-label="주 메뉴">
@@ -123,6 +150,7 @@ def head(title, desc, path, og_title=None, og_desc=None, extra_head="", og_type=
       <a href="{r}#home">정가 구매처</a>
       <a href="{r}#schedule">일정·소식</a>
       <a href="{r}sets/">확장팩 도감</a>
+      <a href="{r}cards/">카드 도감</a>
       <a href="{r}guides/">가이드</a>
     </nav>
   </div>
@@ -156,13 +184,13 @@ def foot(path):
 <footer class="site-foot">
   <div class="wrap">
     <h5>확장팩 도감</h5>
-    <ul>{set_links}<li><a href="{r}sets/">전체 보기</a></li></ul>
+    <ul>{set_links}<li><a href="{r}sets/">전체 보기</a></li><li><a href="{r}cards/">카드 도감 {len(ALL_CARDS)}종</a></li></ul>
     <h5>가이드</h5>
     <ul>{guide_links}</ul>
     <p class="fine">
       {SITE_NAME}는 포켓몬·포켓몬코리아와 무관한 비공식 정보 사이트입니다. 가격·일정은 공개 자료를 정리한 값이고, 리셀 시세는 확인 시점을 기준으로 적었습니다.
       매장 위치는 카카오맵, 편의점 재고는 각 사 앱 조회값입니다. 구매 판단과 결과는 이용자에게 있습니다.<br>
-      <a href="{r}">홈</a> · <a href="{r}privacy.html">개인정보처리방침</a> · <a href="{r}terms.html">이용약관</a> · <a href="{r}sitemap.xml">사이트맵</a>
+      <a href="{r}">홈</a> · <a href="{r}about.html">사이트 소개</a> · <a href="{r}privacy.html">개인정보처리방침</a> · <a href="{r}terms.html">이용약관</a> · <a href="{r}sitemap.xml">사이트맵</a>
     </p>
   </div>
 </footer>
@@ -171,7 +199,7 @@ def foot(path):
 """
 
 
-def page(path, title, desc, crumb_items, body, jsonld=None, og_type="article"):
+def page(path, title, desc, crumb_items, body, jsonld=None, og_type="article", og_image=None, og_image_alt=None):
     extra = ""
     if jsonld:
         extra = (
@@ -180,7 +208,15 @@ def page(path, title, desc, crumb_items, body, jsonld=None, og_type="article"):
             + "</script>\n"
         )
     return (
-        head(title, desc, path, extra_head=extra, og_type=og_type)
+        head(
+            title,
+            desc,
+            path,
+            extra_head=extra,
+            og_type=og_type,
+            og_image=og_image,
+            og_image_alt=og_image_alt,
+        )
         + crumbs(crumb_items)
         + body
         + foot(path)
@@ -299,6 +335,7 @@ def load_data():
         "new_releases": extract(src, "newReleases", cache),
         "toysrus": extract(src, "toysrusBranches", cache),
         "site": extract(src, "SITE", cache),
+        "card_img": extract(src, "CARD_IMG", cache),
     }
     cfg = json.loads((ROOT / "assets/config/site-config.json").read_text(encoding="utf-8"))
     d["copy"] = cfg["copy"]
@@ -307,6 +344,9 @@ def load_data():
 
 DATA = load_data()
 SETS = DATA["sets"]
+# 카드 한 장 단위 페이지(cards/*.html)의 모수 — 대표 카드만 실린 SETS[].cards 를 그대로 쓴다.
+ALL_CARDS = [(s, c) for s in SETS for c in s.get("cards", [])]
+CARD_IMG_IDS = set(DATA.get("card_img") or {})
 
 GUIDES = [
     {
@@ -416,7 +456,7 @@ def card_table(s):
         rows.append(
             "<tr>"
             f'<td class="num">{e(c.get("num") or "—")}</td>'
-            f'<td><strong>{e(c["name"])}</strong></td>'
+            f'<td><strong><a href="../cards/{c["id"]}.html">{e(c["name"])}</a></strong></td>'
             f'<td><span{cls}>{e(rarity)}</span></td>'
             f"<td>{note}</td>"
             "</tr>"
@@ -425,10 +465,11 @@ def card_table(s):
     return (
         f'<h2>{label} {len(cards)}종 정리</h2>'
         f'<p>{e(s.get("dexNote", ""))}</p>'
-        '<div class="table-scroll"><table><caption>번호·이름·레어도·한 줄 설명 · 세트 전체 카드가 아니라 대표 카드만 실었습니다</caption>'
+        '<div class="table-scroll"><table><caption>번호·이름·레어도·한 줄 설명 · 세트 전체 카드가 아니라 대표 카드만 실었습니다 · 카드 이름을 누르면 카드별 페이지로 이동합니다</caption>'
         '<thead><tr><th class="num">번호</th><th>카드</th><th>레어도</th><th>설명</th></tr></thead><tbody>'
         + "".join(rows)
         + "</tbody></table></div>"
+        f'<p><a class="cta ghost" href="../cards/">카드 도감 {len(ALL_CARDS)}종에서 한 장씩 보기</a></p>'
     )
 
 
@@ -1057,10 +1098,432 @@ def guides_index_page():
     )
 
 
+# ------------------------------------------------------------------ 사이트 소개
+def about_page():
+    """심사·이용자 모두가 보는 사이트 정체성 페이지 — 무엇을, 어떤 자료로, 어떤 원칙으로 쓰는지."""
+    path = "about.html"
+    src_rows = "".join(
+        f'<tr><td>{e(f["label"])}</td><td>{e(f["text"])}</td>'
+        f'<td><a href="{e(f["url"])}" target="_blank" rel="noopener">출처 열기</a></td></tr>'
+        for f in DATA.get("facts") or []
+    )
+    shop_rows = "".join(
+        f'<tr><td>{e(x["label"])}</td><td>{e(x["desc"])}</td>'
+        f'<td><a href="{e(x["url"])}" target="_blank" rel="noopener">열기</a></td></tr>'
+        for x in DATA.get("shortcuts") or []
+    )
+    desc = (
+        f"{SITE_NAME}는 포켓몬 카드의 정가·구성·수록 카드·주변 매장 재고를 공개 자료로 정리하는 비공식 정보 사이트입니다. "
+        "데이터 출처와 편집 원칙, 문의처를 안내합니다."
+    )
+    body = f"""<h1>사이트 소개</h1>
+<p class="lead">{SITE_NAME}는 포켓몬 카드를 살 때 필요한 숫자를 한자리에 모으는 비공식 정보 사이트입니다. 카드를 팔지 않고, 공개된 자료를 정리해 비교할 수 있게 합니다.</p>
+<div class="panel">
+  <h3 style="margin-top:4px">무엇을 하는 사이트인가</h3>
+  <p>확장팩별 정가(1팩·1박스)와 수록 카드, KREAM 한글판 리셀 시세, 편의점 4사(GS25·CU·세븐일레븐·이마트24)의 조회 가능한 재고를 한 화면에 모아 보여 줍니다. 정가와 리셀가가 얼마나 벌어졌는지, 지금 사는 게 나은지 기다리는 게 나은지 스스로 판단할 기준을 만드는 것이 목적입니다.</p>
+  <p>확장팩 도감 {len(SETS)}세트와 카드 도감 {len(ALL_CARDS)}종, 가이드 {len(GUIDES)}편은 앱 화면 밖에서도 검색으로 찾아올 수 있도록 정적 페이지로 따로 만들었습니다. 카드 도감은 세트마다 확인된 대표 카드만 실었고, 카드 번호·레어도는 공식 카드 목록과 대조해 표기했습니다.</p>
+  <p>{SITE_NAME}는 포켓몬·포켓몬코리아와 무관합니다. '포켓몬', '포켓몬 카드 게임' 등 명칭과 카드 이미지의 권리는 각 권리자에게 있습니다.</p>
+</div>
+<h2>자료의 출처</h2>
+<p>가격·일정·구성은 아래 공개 자료를 기준으로 정리합니다. 숫자는 확인 시점을 함께 적고, 확인되지 않은 값은 비워 두거나 '미확인'으로 표시합니다.</p>
+<div class="table-scroll"><table><caption>30th CELEBRATION 기준 정가·일정·시세 항목의 출처 — 세트가 바뀌면 data.js의 facts를 고쳐 다시 생성합니다</caption>
+<thead><tr><th>항목</th><th>근거</th><th>링크</th></tr></thead><tbody>{src_rows}</tbody></table></div>
+<div class="table-scroll"><table><caption>매장 재고·위치를 확인하는 곳</caption>
+<thead><tr><th>서비스</th><th>쓰임</th><th>링크</th></tr></thead><tbody>{shop_rows}</tbody></table></div>
+<h2>편집 원칙</h2>
+<dl class="defs">
+  <dt>추정값을 실제 재고처럼 쓰지 않습니다</dt>
+  <dd>편의점 재고는 각 사 앱에서 실제로 조회된 수량만 표시합니다. 수량이 0으로 확인되면 '없음', 응답을 받지 못하면 '미조회'로 나눠 적습니다.</dd>
+  <dt>확인 시점을 밝힙니다</dt>
+  <dd>리셀 시세는 확인 날짜를 함께 적습니다. 시세는 하루에도 바뀌므로, 구매 직전에 원문 링크에서 다시 확인하는 것을 전제로 정리했습니다.</dd>
+  <dt>공식 자료와 다르면 공식이 우선입니다</dt>
+  <dd>카드 번호·레어도·수록 정보는 공식 카드 목록이 최종 기준입니다. 이 사이트의 표기가 공식과 다르면 알려 주시면 바로 고칩니다.</dd>
+  <dt>광고와 정보를 구분합니다</dt>
+  <dd>Google AdSense·쿠팡 파트너스 등 제휴 수수료를 받을 수 있지만, 정리한 가격·수치는 제휴 여부와 무관하게 공개 자료를 그대로 적습니다. 광고비를 받고 특정 판매처를 추천하지 않습니다.</dd>
+</dl>
+<h2>문의·정정 요청</h2>
+<p>잘못된 가격, 바뀐 일정, 새로 나온 세트, 매장 재고 제보는 이메일로 보내 주시면 확인 후 반영합니다. 답변은 순서대로 드리고, 처리한 내용은 사이트에 반영합니다.</p>
+<p>이메일 <a href="mailto:acewoni3717@gmail.com">acewoni3717@gmail.com</a></p>
+<p><a class="cta ghost" href="./">홈에서 정가·재고 보기</a>
+<a class="cta ghost" href="cards/">카드 도감 {len(ALL_CARDS)}종</a>
+<a class="cta ghost" href="sets/">확장팩 도감 {len(SETS)}세트</a>
+<a class="cta ghost" href="guides/">가이드</a></p>
+<p class="note">{SITE_NAME}는 개인이 운영하는 비공식 정보 사이트입니다. 구매 판단과 그 결과는 이용자에게 있습니다.</p>
+"""
+    ld = [
+        article_ld(path, f"{SITE_NAME} 사이트 소개 — 데이터 출처와 편집 원칙", desc, section="사이트 안내"),
+        {
+            "@context": "https://schema.org",
+            "@type": "AboutPage",
+            "@id": page_url(path) + "#about",
+            "name": f"{SITE_NAME} 소개",
+            "url": page_url(path),
+            "description": desc,
+            "inLanguage": "ko-KR",
+            "publisher": publisher_ld(),
+        },
+    ]
+    return path, page(
+        path,
+        f"사이트 소개 — 데이터 출처·편집 원칙·문의 | {SITE_NAME}",
+        desc,
+        [(SITE_NAME, "./"), ("사이트 소개", None)],
+        body,
+        jsonld=ld,
+    )
+
+
+# ------------------------------------------------------------------ 카드 페이지
+# 카드 한 장 단위 정적 페이지(cards/{id}.html).
+#
+# 심사 대응의 핵심은 "크롤러가 첫 응답에서 읽을 수 있는, 페이지마다 다른 설명"이다.
+# 그래서 문장을 통째로 복사하지 않고 카드 자신의 속성(이름·레어도·번호·일러스트·
+# 수록 세트·정가·세트 내 위치)에서 조합한다. 레어도 풀네임이 확인되지 않은 표기는
+# 확장자를 지어내지 않고 "표기"로만 설명한다.
+RARITY_GLOSS = {
+    "RR": ("더블 레어", "박스 하나에서 여러 장이 나오는 편이라, 원하는 카드 1장은 싱글로 구하는 쪽이 빠를 때가 많습니다."),
+    "SR": ("슈퍼 레어", "같은 이름의 카드라도 RR 사양과 가격대가 크게 갈리므로, 살 때는 사양 표기를 먼저 확인해야 합니다."),
+    "SAR": ("스페셜 아트 레어", "세트에서 수집 수요가 가장 큰 등급에 속해, 같은 포켓몬의 일반 사양과 시세 차이가 크게 벌어집니다."),
+    "AR": ("아트 레어", "전투 성능보다 그림 자체를 모으는 목적이 커서, 세트를 완성할 때 마지막까지 남는 경우가 많습니다."),
+    "UR": ("울트라 레어", "이 사이트가 정리한 대표 카드 기준으로도 세트당 1~3종만 실려 있는 상위 사양입니다."),
+    "MUR": ("메가 시리즈 최상위 등급", "「어비스아이」에서 1종만 쓰였고, 이 세트에서 시세가 가장 높은 카드가 이 등급에서 나옵니다."),
+    "BWR": ("「블랙볼트」 계열 최상위 등급", "이 세트에서는 최고가 카드가 BWR로 꼽힙니다."),
+    "FUR": ("30주년 세트에서 처음 쓰인 등급", "2종만 수록되어, 이 세트에서 가장 구하기 어려운 등급 가운데 하나입니다."),
+    "RGB": ("30주년 세트에서만 쓰인 카드", "번호 대신 R/RGB·G/RGB·B/RGB로 표기되는 뮤 3종입니다."),
+    "복각": ("복각 카드", "원본 세트를 구하지 못했을 때 대안이 되지만, 원판과 가격은 다릅니다."),
+    "에너지": ("기본 에너지 카드", "30주년 팩에는 기본 에너지 1장이 확정 봉입됩니다."),
+    "피카츄 30종": ("30명의 일러스트레이터가 그린 피카츄 시리즈", "1박스가 20팩이라 한 박스로 30종을 다 모으기는 어렵습니다."),
+    "덱": ("구축덱 고정 구성 카드", "팩에서 랜덤으로 나오는 카드가 아니라 덱을 사면 함께 오는 카드입니다."),
+}
+
+TAG_POINT = {
+    "fur": "세트를 대표하는 신규 표기라 박스에서 마주치기 어렵고, 같은 포켓몬의 다른 사양과 가격 차이가 크게 벌어지는 카드입니다.",
+    "mur": "세트에서 한 종만 나오는 최상위 카드로, 박스를 여러 개 열어도 만나기 어렵습니다.",
+    "bwr": "세트 최고가로 꼽히는 카드라, 싱글 시세가 박스 정가를 웃도는 경우가 있습니다.",
+    "sar": "같은 포켓몬의 일반 사양과 그림이 달라, 성능과 별개로 수집 수요가 붙습니다.",
+    "ar": "그림을 모으는 쪽에서 찾는 카드라, 세트를 완성할 때 마지막에 남는 경우가 많습니다.",
+    "sr": "풀아트 사양이라 일반 카드와 가격대가 다릅니다. 같은 이름의 카드라도 사양을 먼저 확인하세요.",
+    "ur": "골드·에칭 계열의 상위 사양으로, 세트마다 수록 수가 적습니다.",
+    "rr": "덱을 맞출 때 기준이 되는 하이 레어도입니다. 박스에서 여러 장이 나오므로 싱글로 구하는 편이 빠를 수 있습니다.",
+    "classic": "복각 카드라 원본 세트를 구하지 못해도 이 세트에서 만날 수 있습니다. 원판과 가격은 따로 봐야 합니다.",
+    "pika": "30명의 일러스트레이터가 그린 피카츄 계열로, 30종을 모으는 수집 목표의 한 장입니다.",
+    "energy": "덱 구성에 필요한 기본 에너지입니다. 팩에서 확정 봉입되는 카드라 시세는 낮은 편입니다.",
+    "deck": "구성이 고정된 덱 상품이라, 레어도보다 어떤 카드가 들어 있는지가 구매 기준이 됩니다.",
+}
+
+CARD_PAGE_OPENERS = (
+    "이 카드는 {release}에 발매된 {set_name}({code})에 수록된 {rar} 등급 카드입니다. 이 사이트가 정리한 {short} 대표 카드 {rep}종 가운데 {order}번째로 소개합니다.",
+    "{short}({code}) 확장팩의 {rar} 등급 카드입니다. 발매일은 {release}이고, 대표 카드 {rep}종 중 {order}번째로 정리했습니다.",
+    "{short}에 수록된 카드 가운데 {rar} 등급으로 분류되는 한 장입니다. {release} 발매 세트의 대표 카드 {rep}종에 함께 실어 두었습니다.",
+)
+
+CARD_PAGE_BUYERS = (
+    "박스 정가를 장수로 나누면 장당 {per}입니다. 이 값은 카드 1장을 살 때의 기준선으로 쓰기 좋고, 시세가 이보다 훨씬 높게 형성된 카드라면 박스보다 싱글 구매가 유리할 수 있습니다.",
+    "박스 정가를 장수로 나눈 평균이 장당 {per}입니다. 인기 카드는 이 평균과 무관하게 비싸게 거래되므로, 살 때는 카드 단위 시세를 따로 확인하세요.",
+    "정가 기준 장당 가격은 {per}입니다. 실제 카드 1장의 시세는 이 값과 다르므로, 박스를 뜯을지 원하는 카드만 싱글로 살지는 두 값을 견줘 정하는 편이 안전합니다.",
+)
+
+STARTER_BUYER = (
+    "세트 정가를 카드 60장으로 나누면 장당 {per}입니다. 구축덱은 구성이 정해져 있어 팩에서 뽑는 상품이 아니므로, "
+    "덱을 통째로 살지 필요한 카드만 따로 구할지로 비교하게 됩니다."
+)
+
+
+def _pick(seed, items):
+    """카드 id로 고정된 문장 변형을 고른다(같은 카드는 항상 같은 문장)."""
+    return items[sum(map(ord, seed)) % len(items)]
+
+
+def _clip(text, limit):
+    text = (text or "").strip()
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    for mark in ("다.", "요.", "."):
+        idx = cut.rfind(mark)
+        if idx > limit * 0.5:
+            return cut[: idx + len(mark)]
+    return cut.rstrip() + "…"
+
+
+def card_page(s, c):
+    cid = c["id"]
+    name = c["name"]
+    rar = (c.get("rarity") or "").strip()
+    sid = s["id"]
+    short = s["short"]
+    code = s["code"]
+    path = f"cards/{cid}.html"
+    box_cards = s["packsPerBox"] * s["cardsPerPack"]
+    rep_total = len(s["cards"])
+    order = [x["id"] for x in s["cards"]].index(cid) + 1
+    same_rar = [x for x in s["cards"] if (x.get("rarity") or "") == rar]
+    rar_label, rar_gloss = RARITY_GLOSS.get(
+        rar, ("카드 표기", "이 사이트가 정리한 대표 카드 가운데 한 장입니다.")
+    )
+    note = (c.get("note") or "").strip()
+    num = c.get("num")
+    illus = c.get("illus")
+    img_id = cid if cid in CARD_IMG_IDS else None
+    img_url = f"/assets/cards/{img_id}.webp" if img_id else None
+    kream = (s.get("kream") or [None])[0]
+    base_price = s["packPrice"] if sid == "starter" else s["boxPrice"]
+    per_card = round(base_price / box_cards) if box_cards else 0
+
+    opener = _pick(cid, CARD_PAGE_OPENERS).format(
+        release=s["release"], set_name=s["name"], code=code, rar=rar,
+        short=short, rep=rep_total, order=order,
+    )
+
+    # 카드 번호 — 확인된 카드만 번호를 쓴다(없으면 단정하지 않는다).
+    if num:
+        num_p = (
+            f'카드 번호는 <strong>{e(num)}</strong>입니다. 세트 전체 수록은 {e(s["total"])}이므로, '
+            "이 번호로 공식 카드 목록에서 위치를 확인할 수 있습니다."
+        )
+    else:
+        num_p = (
+            f'이 카드에는 확인된 카드 번호를 표시하지 않았습니다. 세트 전체 수록은 {e(s["total"])}이고, '
+            "번호·레어도는 공식 카드 목록이 최종 기준입니다."
+        )
+
+    if len(same_rar) > 1:
+        rar_p = (
+            f'<strong>{e(rar)}</strong> 표기는 {rar_label}입니다. {rar_gloss} '
+            f"이 세트에서 정리한 대표 카드 가운데 {e(rar)} 등급은 {len(same_rar)}종입니다."
+        )
+    else:
+        rar_p = (
+            f'<strong>{e(rar)}</strong> 표기는 {rar_label}입니다. {rar_gloss} '
+            f"이 세트에서 정리한 대표 카드 가운데 {e(rar)} 등급은 이 한 장입니다."
+        )
+
+    if sid == "starter":
+        price_p = (
+            f"구축덱 상품이라 팩 단가가 아니라 세트 가격으로 봅니다. 정가는 {won(s['packPrice'])}이고, "
+            f"카드 60장과 데미지 카운터·동전·플레이매트가 함께 들어 있습니다."
+        )
+    else:
+        price_p = (
+            f"{short}의 정가는 1팩 {won(s['packPrice'])}({s['cardsPerPack']}장), "
+            f"1박스 {won(s['boxPrice'])}({s['packsPerBox']}팩)입니다. 박스 한 개를 뜯으면 카드 {box_cards}장이 "
+            f"나오고, 박스 정가를 장수로 나누면 장당 약 {won(per_card)}입니다."
+        )
+
+    if kream:
+        kream_p = (
+            f'KREAM 최근 체결가는 {e(kream["label"])} {won(kream["price"])}'
+            f"(정가 대비 {pct(base_price, kream['price'])})입니다. 배송비·수수료는 빠진 값이고 확인 시점 기준입니다."
+        )
+    else:
+        kream_p = "이 세트는 아직 정리된 리셀 시세가 없습니다. 가격은 공식 정가를 기준으로 보세요."
+
+    if sid == "starter":
+        buyer_p = STARTER_BUYER.format(per=won(per_card))
+    else:
+        buyer_p = _pick(cid, CARD_PAGE_BUYERS).format(per=won(per_card))
+    tag_p = TAG_POINT.get(c.get("tag"), "세트 안에서 한 장씩 확인할 때 함께 보면 좋은 카드입니다.")
+
+    siblings = [x for x in s["cards"] if x["id"] != cid]
+    siblings.sort(key=lambda x: ((x.get("rarity") or "") == rar, x.get("num") or ""), reverse=True)
+    sib_html = "".join(
+        f'<a class="card-link" href="{x["id"]}.html"><span class="t">{e(x["name"])}</span>'
+        f'<span class="s">{e(x.get("rarity") or "")} · {(e(x["num"]) + " · ") if x.get("num") else ""}{short}</span></a>'
+        for x in siblings[:4]
+    )
+
+    facts = [
+        ("수록 세트", f'<a href="../sets/{sid}.html">{e(short)}</a> <small>· {e(code)}</small>'),
+        ("레어도", f'<span class="chip">{e(rar)}</span>'),
+        ("카드 번호", e(num) if num else "공식 표기 미확인"),
+        ("발매일", s["release"]),
+    ]
+    if sid == "starter":
+        facts.append(("세트 정가", won(s["packPrice"])))
+    else:
+        facts.append(("1팩 정가", f'{won(s["packPrice"])} <small>· {s["cardsPerPack"]}장</small>'))
+        facts.append(("1박스 정가", f'{won(s["boxPrice"])} <small>· {s["packsPerBox"]}팩</small>'))
+    if illus:
+        facts.append(("일러스트", e(illus)))
+    facts.append(("대표 카드", f"{order} / {rep_total}"))
+    fact_html = "".join(
+        f'<div><span class="k">{e(k)}</span><span class="v">{v}</span></div>' for k, v in facts
+    )
+
+    if img_url:
+        hero = (
+            '<div class="card-hero has-img">'
+            f'<figure class="card-shot"><img src="{img_url}" alt="{e(name)} {e(rar)} 카드 — {e(short)} 수록" '
+            'width="245" height="342" loading="lazy" decoding="async">'
+            f"<figcaption>{e(short)} 수록 · 카드 이미지는 각 권리자에게 있습니다.</figcaption></figure>"
+            f'<div class="facts">{fact_html}</div>'
+            "</div>"
+        )
+    else:
+        hero = f'<div class="card-hero"><div class="facts">{fact_html}</div></div>'
+
+    desc = (
+        f"{short}에 수록된 {name}({rar}) 카드. {_clip(note, 70)} "
+        f"발매 {s['release']} · 1팩 {won(s['packPrice'])}. 레어도와 세트 정가, 세트 안에서의 위치를 정리했습니다."
+    )
+    title = f"{name} ({rar}) — {short} 수록 카드·레어도·정가 | {SITE_NAME}"
+
+    body = f"""<h1>{e(name)}<span class="code">{e(rar)}</span></h1>
+{hero}
+<div class="panel">
+  <h3 style="margin-top:4px">이 카드에 대해</h3>
+  <p>{opener}</p>
+  <p>{num_p}</p>
+  <p>{rar_p}</p>
+  <p>{e(note)}</p>
+  <p>{tag_p}</p>
+</div>
+<h2>수록 세트와 정가</h2>
+<p>{price_p}</p>
+<p>{kream_p}</p>
+<p>{buyer_p}</p>
+<p><a class="cta ghost" href="../sets/{sid}.html">{e(short)} 페이지 보기</a>
+<a class="cta ghost" href="../guides/price-channels.html">정가 구매처 비교</a>
+<a class="cta ghost" href="../guides/market-pop.html">시세·팝수 읽는 법</a></p>
+<h2>세트 안에서의 자리</h2>
+<p>{e(short)}에서 이 사이트가 정리한 대표 카드는 {rep_total}종이고, 그중 {order}번째로 소개하는 카드입니다.
+같은 세트 카드를 함께 보면 어떤 카드를 노릴지 정하기 쉬워집니다.</p>
+<div class="cards">{sib_html}
+<a class="card-link" href="./"><span class="t">카드 도감 전체 {len(ALL_CARDS)}종</span><span class="s">확장팩별 대표 카드를 한 페이지에서</span></a></div>
+<p class="note">이 페이지의 숫자는 공개 자료를 정리한 값이고, 리셀 시세는 확인 시점 기준입니다. 카드 번호·레어도·수록 정보는 공식 카드 목록이 최종 기준이며, 포켓몬카드모아는 카드를 판매하지 않습니다.</p>
+"""
+
+    ld = [
+        {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": SITE_NAME, "item": BASE + "/"},
+                {"@type": "ListItem", "position": 2, "name": "카드 도감", "item": BASE + "/cards/"},
+                {"@type": "ListItem", "position": 3, "name": short, "item": f"{BASE}/sets/{sid}.html"},
+                {"@type": "ListItem", "position": 4, "name": name, "item": page_url(path)},
+            ],
+        },
+        article_ld(path, f"{name} — {short} {rar} 카드 정리", desc, section="카드 도감"),
+        {
+            "@context": "https://schema.org",
+            "@type": "Product",
+            "name": f"{name} ({rar})",
+            "description": desc,
+            "category": "포켓몬 카드",
+            "image": (BASE + img_url) if img_url else OG_IMAGE,
+            "isPartOf": {"@type": "Product", "name": s["name"]},
+            "additionalProperty": [
+                {"@type": "PropertyValue", "name": "레어도", "value": rar},
+                {"@type": "PropertyValue", "name": "수록 세트", "value": s["name"]},
+                {"@type": "PropertyValue", "name": "발매일", "value": s["release"]},
+            ]
+            + ([{"@type": "PropertyValue", "name": "카드 번호", "value": num}] if num else [])
+            + ([{"@type": "PropertyValue", "name": "일러스트", "value": illus}] if illus else []),
+        },
+    ]
+
+    return path, page(
+        path,
+        title,
+        desc,
+        [
+            (SITE_NAME, "../"),
+            ("카드 도감", "./"),
+            (short, f"../sets/{sid}.html"),
+            (name, None),
+        ],
+        body,
+        jsonld=ld,
+        og_image=(BASE + img_url) if img_url else None,
+        og_image_alt=f"{name} {rar} 카드 — {short} 수록" if img_url else None,
+    )
+
+
+def cards_index_page():
+    path = "cards/index.html"
+    total = len(ALL_CARDS)
+    groups = []
+    for s in SETS:
+        rows = []
+        for c in s["cards"]:
+            rows.append(
+                "<tr>"
+                f'<td><a href="{c["id"]}.html"><strong>{e(c["name"])}</strong></a></td>'
+                f'<td><span class="chip">{e(c.get("rarity") or "")}</span></td>'
+                f'<td class="num">{e(c.get("num") or "—")}</td>'
+                f'<td>{e(c.get("illus") or "—")}</td>'
+                f'<td>{e(_clip(c.get("note") or "", 60))}</td>'
+                "</tr>"
+            )
+        groups.append(
+            f'<h2>{e(s["short"])} ({e(s["code"])})</h2>\n'
+            f'<p class="lead" style="margin-bottom:10px">{s["release"]} 발매 · 대표 카드 {len(s["cards"])}종 · '
+            f'{e(s["total"])} · 1팩 {won(s["packPrice"])}'
+            f'{" · 1박스 " + won(s["boxPrice"]) if s["id"] != "starter" else ""}</p>\n'
+            '<div class="table-scroll"><table>'
+            "<caption>카드 이름을 누르면 레어도·수록 세트·정가를 정리한 카드 페이지로 이동합니다</caption>"
+            '<thead><tr><th>카드</th><th>레어도</th><th class="num">번호</th><th>일러스트</th><th>한 줄 설명</th></tr></thead><tbody>'
+            + "".join(rows)
+            + "</tbody></table></div>\n"
+            f'<p><a class="cta ghost" href="../sets/{s["id"]}.html">{e(s["short"])} 세트 정리 보기</a></p>'
+        )
+
+    desc = (
+        f"포켓몬 카드 확장팩 9세트의 대표 카드 {total}종을 한 페이지에 모았습니다. "
+        "카드별 레어도·번호·일러스트·수록 세트 정가와 세트 안에서의 위치를 정리했습니다."
+    )
+    body = f"""<h1>카드 도감 — 대표 카드 {total}종</h1>
+<p class="lead">확장팩 9세트에서 수록 카드 목록으로 확인한 대표 카드를 한 장씩 정리했습니다. 카드 이름을 누르면 그 카드의 레어도·수록 세트·정가·같은 세트 카드까지 이어집니다.</p>
+<div class="panel">
+  <h3 style="margin-top:4px">이 도감을 읽는 법</h3>
+  <p>세트마다 전 카드를 싣지는 않았습니다. 공식 카드 목록·TCGHeart·리치몬에서 번호와 레어도를 대조해 확인된 대표 카드만 골라 실었고, 그래서 세트별 수록 수가 세트 전체 수록 수보다 적습니다.</p>
+  <p>레어도는 카드 오른쪽 아래에 인쇄된 표기를 그대로 적었습니다. 같은 포켓몬이라도 RR·SR·SAR처럼 사양이 나뉘면 가격이 크게 달라지므로, 카드 이름만 보고 판단하지 말고 표기를 함께 확인하세요.</p>
+  <p>정가는 1팩·1박스 공식 가격입니다. 박스 정가를 수록 장수로 나눈 장당 가격은 카드 1장을 살 때의 기준선으로 쓸 수 있지만, 인기 카드의 실제 시세는 이 값과 무관하게 형성됩니다.</p>
+</div>
+<p><a class="cta ghost" href="../sets/">확장팩 도감 9세트 비교표</a>
+<a class="cta ghost" href="../guides/price-channels.html">정가 구매처 비교</a>
+<a class="cta ghost" href="../guides/market-pop.html">시세·팝수 읽는 법</a>
+<a class="cta ghost" href="../guides/faq.html">자주 묻는 질문</a></p>
+{''.join(groups)}
+<p class="note">이 사이트는 카드를 판매하지 않습니다. 카드 번호·레어도·수록 정보는 공식 카드 목록이 최종 기준이고, 가격은 공개 자료를 정리한 값입니다.</p>
+"""
+
+    items = [
+        {
+            "@type": "ListItem",
+            "position": i,
+            "name": f"{c['name']} ({c.get('rarity') or ''} · {s['short']})",
+            "url": f"{BASE}/cards/{c['id']}.html",
+        }
+        for i, (s, c) in enumerate(ALL_CARDS, start=1)
+    ]
+    ld = [
+        {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": SITE_NAME, "item": BASE + "/"},
+                {"@type": "ListItem", "position": 2, "name": "카드 도감", "item": BASE + "/cards/"},
+            ],
+        },
+        collection_ld(path, f"포켓몬 카드 도감 — 대표 카드 {total}종", desc, items, about_name="포켓몬 카드"),
+        article_ld(path, f"포켓몬 카드 도감 — 대표 카드 {total}종 정리", desc, section="카드 도감"),
+    ]
+    return path, page(
+        path,
+        f"포켓몬 카드 도감 — 대표 카드 {total}종 레어도·수록 세트 | {SITE_NAME}",
+        desc,
+        [(SITE_NAME, "../"), ("카드 도감", None)],
+        body,
+        jsonld=ld,
+    )
+
+
 # ------------------------------------------------------------------ 빌드
 def sitemap(paths):
     fixed = [
-        ("", "2026-11-27", "daily", "1.0"),
+        ("", "2026-12-08", "daily", "1.0"),
         ("privacy.html", "2026-11-18", "yearly", "0.3"),
         ("terms.html", "2026-11-18", "yearly", "0.3"),
     ]
@@ -1068,13 +1531,17 @@ def sitemap(paths):
     for loc, lm, cf, pr in fixed:
         entries.append((BASE + "/" + loc, lm, cf, pr))
     for p in sorted(paths):
-        if p in ("sets/index.html", "guides/index.html"):
+        cf = "weekly"
+        if p in ("sets/index.html", "guides/index.html", "cards/index.html", "about.html"):
             pr = "0.8"
         elif p.startswith("sets/m6a"):
             pr = "0.9"
+        elif p.startswith("cards/"):
+            # 카드 한 장 페이지 — 내용은 세트 데이터를 따라가므로 monthly.
+            pr, cf = "0.6", "monthly"
         else:
             pr = "0.7"
-        entries.append((BASE + "/" + p, LAST_MOD, "weekly", pr))
+        entries.append((BASE + "/" + p, LAST_MOD, cf, pr))
     out = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for loc, lm, cf, pr in entries:
         out.append("  <url>")
@@ -1093,12 +1560,15 @@ def main():
     args = ap.parse_args()
 
     pages = {}
-    pages.update({p: h for p, h in [sets_index_page(), guides_index_page()]})
+    pages.update({p: h for p, h in [sets_index_page(), guides_index_page(), cards_index_page(), about_page()]})
     for i, s in enumerate(SETS):
         p, h = set_page(s, i)
         pages[p] = h
     for fn in (guide_price, guide_cvs, guide_market, guide_faq):
         p, h = fn()
+        pages[p] = h
+    for s, c in ALL_CARDS:
+        p, h = card_page(s, c)
         pages[p] = h
 
     sm = sitemap(pages.keys())

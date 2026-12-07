@@ -1994,7 +1994,7 @@ body.figure-mode .map-brief-toggle { display: none; }
 }
 .footer-doc-list a:hover { color: var(--yellow); text-decoration: underline; }
 @media (min-width: 640px) {
-  .footer-docs { grid-template-columns: 2fr 1fr; gap: 24px; }
+  .footer-docs { grid-template-columns: 1.5fr 1fr 1fr; gap: 24px; }
 }
 
 .footer-note {
