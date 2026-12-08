@@ -3924,7 +3924,7 @@ const LOTTE_AREAS = ['서울', '경기', '인천', '강원', '충북', '충남',
 const lotteCache = new Map();
 const lottePending = new Map();
 const lotteLastGood = new Map();   /* 'stores:서울' → { stores, at } — 업스트림 실패 때 돌려줄 마지막 정상 목록 */
-const lotteStats = { upstreamErrors: 0, retries: 0, staleServed: 0, marketUnknown: 0, stockPageFetches: 0, stockPageFails: 0, stockPartial: 0, lastError: '', lastErrorAt: '' };
+const lotteStats = { upstreamErrors: 0, retries: 0, staleServed: 0, marketUnknown: 0, stockPageFetches: 0, stockPageFails: 0, stockPartial: 0, parseRetries: 0, lastParse: '', lastParseAt: '', lastError: '', lastErrorAt: '' };
 
 function lotteArea(value) {
   const text = String(value || '').trim();
@@ -4031,6 +4031,20 @@ function lotteNoteError(err) {
   lotteStats.upstreamErrors += 1;
   lotteStats.lastError = lotteErrorCode(err) + (err && err.message ? ' · ' + String(err.message).slice(0, 120) : '');
   lotteStats.lastErrorAt = new Date().toISOString();
+}
+
+/* 파싱에 실패한 페이지의 '지문'만 남긴다 — 본문은 공개 /health 에 내보내지 않고,
+   길이·상품 카드 수·표식 유무로 '빈 페이지인지 / 다른 페이지인지 / 상품 없는 페이지인지'를
+   다음 점검에서 가릴 수 있게 한다(2026-12-07 16:40 parse_failed 재발 대비). */
+function lotteNoteParse(html) {
+  const src = String(html || '');
+  lotteStats.lastParse = 'len=' + src.length +
+    ' · li=' + ((src.match(/<li>/gi) || []).length) +
+    ' · 결과표식=' + (/검색결과/.test(src) ? 'y' : 'n') +
+    ' · 상품표식=' + (/prod-name/.test(src) ? 'y' : 'n') +
+    ' · 점검=' + (/점검|오류|잠시/.test(src) ? 'y' : 'n') +
+    ' · 무결과=' + (/(검색\s*결과가?\s*없|조회된\s*상품이?\s*없|상품이\s*없|결과가\s*없)/.test(src) ? 'y' : 'n');
+  lotteStats.lastParseAt = new Date().toISOString();
 }
 
 /* 마지막 정상 매장 목록을 디스크에도 적어 둔다 — 태블릿이 재부팅되면 메모리가 비므로,
@@ -4173,12 +4187,25 @@ async function lotteStores(area) {
   if (hit) return { ok: true, area: area, stores: hit, fetchedAt: (good && good.at) || new Date().toISOString(), cached: true };
   if (lottePending.has(key)) return lottePending.get(key);
   const job = (async () => {
+    const started = Date.now();
     try {
-      const html = await lotteFetchText('/inc/asp/search_market_list.asp?p_area=' + encodeURIComponent(lotteUpstreamArea(area)) + '&p_type=1');
-      const stores = lotteParseStores(html);
+      let html = await lotteFetchText('/inc/asp/search_market_list.asp?p_area=' + encodeURIComponent(lotteUpstreamArea(area)) + '&p_type=1');
+      let stores = lotteParseStores(html);
+      /* 2026-12-08(v2.7 보완) — 업스트림이 200 으로 잠깐 점검·오류 페이지를 주는 일이 있습니다.
+         상품 쪽과 같이 한 번만 다시 읽어 보고(4초 예산), 그래도 비어 있으면 종전처럼 알립니다. */
+      if (!stores.length && Date.now() - started <= LOTTE_RETRY_BUDGET_MS) {
+        lotteStats.parseRetries += 1;
+        console.log(`[lottemart] ${area} 매장 목록이 비어 있음(parse_failed) — ${LOTTE_RETRY_DELAY_MS}ms 뒤 한 번만 다시 읽습니다`);
+        await new Promise((r) => setTimeout(r, LOTTE_RETRY_DELAY_MS));
+        try {
+          html = await lotteFetchText('/inc/asp/search_market_list.asp?p_area=' + encodeURIComponent(lotteUpstreamArea(area)) + '&p_type=1');
+          stores = lotteParseStores(html);
+        } catch (again) { /* 아래 빈 목록 판정으로 넘긴다 */ }
+      }
       if (!stores.length) {
         /* 업스트림이 200 으로 점검·오류 페이지를 주는 경우. 예전에는 이 빈 목록을 6시간 캐시해
            그 시·도의 롯데마트가 통째로 사라진 것처럼 보였습니다. */
+        lotteNoteParse(html);
         const err = new Error('lottemart 매장 목록이 비어 있습니다(점검 페이지이거나 마크업 변경)');
         err.parseFailed = true;
         throw err;
@@ -4262,8 +4289,25 @@ async function lotteStock(query) {
       }
       throw err;
     }
-    const parsed = lotteParseStock(html);
+    let parsed = lotteParseStock(html);
     if (!parsed.items.length && parsed.total === null) {
+      /* 2026-12-08(v2.7 보완) — 200 인데 상품도 총건수도 없는 페이지는 '일시적인 점검·빈 페이지'인
+         경우가 많습니다(2026-12-07 16:40 parse_failed · 12-01 배포 직후 1건). 종전에는 곧바로 502 로
+         버렸지만, 한 번(전체 4초 예산 안에서)만 다시 읽고 그래도 비어 있으면 종전처럼 알립니다.
+         사이트 예산(12초)을 넘지 않도록 두 번째 읽기는 남은 시간 안에서만 합니다. */
+      const spent = Date.now() - started;
+      if (spent <= LOTTE_RETRY_BUDGET_MS) {
+        lotteStats.parseRetries += 1;
+        console.log(`[lottemart] ${market} "${q}" 상품 페이지 파싱 실패 — ${LOTTE_RETRY_DELAY_MS}ms 뒤 한 번만 다시 읽습니다`);
+        await new Promise((r) => setTimeout(r, LOTTE_RETRY_DELAY_MS));
+        try {
+          html = await lotteFetchText(lotteStockPath(market, q, startPage, area), Math.min(LOTTE_TIMEOUT_MS, Math.max(2000, 9000 - spent)));
+          parsed = lotteParseStock(html);
+        } catch (again) { /* 아래 실패 판정으로 넘긴다 */ }
+      }
+    }
+    if (!parsed.items.length && parsed.total === null) {
+      lotteNoteParse(html);
       const err = new Error('lottemart 상품 페이지에서 아무것도 읽지 못했습니다(마크업 변경 의심)');
       err.parseFailed = true;
       lotteNoteError(err);
@@ -4420,6 +4464,9 @@ const server = http.createServer(async (req, res) => {
           stockPageFetches: lotteStats.stockPageFetches,
           stockPageFails: lotteStats.stockPageFails,
           stockPartial: lotteStats.stockPartial,
+          parseRetries: lotteStats.parseRetries,
+          lastParse: lotteStats.lastParse,
+          lastParseAt: lotteStats.lastParseAt,
           upstreamErrors: lotteStats.upstreamErrors,
           retries: lotteStats.retries,
           staleServed: lotteStats.staleServed,
