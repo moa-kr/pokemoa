@@ -1,5 +1,21 @@
-User-agent: *
+# 포켓몬카드모아 (pokemoa.co.kr)
+# 공식 검색엔진·광고 봇만 허용하고, 일반 크롤러·수집 봇은 전면 차단한다. (2026-12-08)
+# 새 봇을 허용하려면 아래 허용 그룹에 User-agent 줄을 추가한다.
+
+User-agent: Googlebot
+User-agent: Googlebot-Image
+User-agent: Mediapartners-Google
+User-agent: AdsBot-Google
 Allow: /
 
-# 포켓몬카드모아 — 비공식 정보 사이트
+User-agent: bingbot
+User-agent: NaverBot
+User-agent: Yeti
+User-agent: AdsBot-Naver
+Allow: /
+
+# 그 외 모든 크롤러(수집·AI 학습 봇 포함)는 전면 차단
+User-agent: *
+Disallow: /
+
 Sitemap: https://pokemoa.co.kr/sitemap.xml
