@@ -80,7 +80,18 @@
     toastEl.textContent = msg;
     toastEl.classList.add("is-show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.classList.remove("is-show"); }, 2600);
+    toastTimer = setTimeout(hideToast, 2600);
+  }
+  /* 토스트를 닫고 문구도 비운다 — 사라진 뒤에도 “반경 3km 매장을 찾습니다” 같은 옛 문구가
+     DOM·화면 낭독기에 남아 있던 문제(2026-12-08). 탭을 옮길 때도 바로 닫는다. */
+  function hideToast() {
+    if (!toastEl) return;
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    toastEl.classList.remove("is-show");
+    setTimeout(function () {
+      if (toastEl && !toastEl.classList.contains("is-show")) toastEl.textContent = "";
+    }, 260);
   }
 
   function escapeHtml(s) {
@@ -170,6 +181,7 @@
   function showTab(name, opts) {
     if (!panels[name]) name = "map";
     var prevTab = currentTab;
+    hideToast(); /* 다른 탭으로 옮기면 지도 안내 토스트가 따라오지 않게 */
     Object.keys(panels).forEach(function (k) {
       if (panels[k]) panels[k].hidden = k !== name;
     });
@@ -3420,7 +3432,7 @@
 
   /* ------------------------------------------- 관리자 문의 (정적 사이트 단독 동작) */
   /* 서버 없이도 100% 동작해야 하므로 mailto: 와 이메일·내용 복사만 쓴다.
-     회사복지모아 API(https://bokjimoa.onrender.com/api/inquiries)는 CORS가 열려 있지만
+     회사복지모아 API(https://bokjimoa.com/api/inquiries)는 CORS가 열려 있지만
      이 사이트는 호출하지 않는다. 나중에 연동하더라도 아래 두 경로는 그대로 남긴다. */
   var INQUIRY_EMAIL = "acewoni3717@gmail.com";
   var pendingInquiryType = "";
@@ -3964,13 +3976,29 @@
   }
 
   /* ---------------------------------------------------- 신규 팩 발매 */
+  /* 발매 카드의 상태 — 날짜가 지났는데 데이터에 ‘예정’으로 남아 있으면 ‘발매’로 보여 준다(2026-12-08).
+     아크릴 카드 홀더 세트(2026-11-20)가 지난 날짜인데도 ‘예정’으로 뜨던 문제를 데이터 수정과 함께
+     화면에서도 막는다 — 앞으로 날짜만 고치고 상태를 놓쳐도 지난 일정이 ‘예정’으로 남지 않는다. */
+  function releaseState(r) {
+    var status = r.status || "";
+    var kind = r.kind || "done";
+    var date = String(r.date || "");
+    if ((status === "예정" || kind === "soon") && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      var t = kstNow();
+      var todayKey = t.y + "-" + pad2(t.m) + "-" + pad2(t.d);
+      if (date < todayKey) return { status: "발매", kind: "done" };
+    }
+    return { status: status, kind: kind };
+  }
+
   function renderReleases() {
     if (!releaseGrid) return;
     var items = D.newReleases || [];
     releaseGrid.innerHTML = items.map(function (r) {
-      var chipCls = r.kind === "soon" ? "chip-yellow" : r.kind === "overseas" ? "chip-blue" : "chip-line";
-      return '<article class="release-card is-' + (r.kind || "done") + '">' +
-        '<div class="release-head"><span class="chip ' + chipCls + '">' + escapeHtml(r.status) + '</span>' +
+      var st = releaseState(r);
+      var chipCls = st.kind === "soon" ? "chip-yellow" : st.kind === "overseas" ? "chip-blue" : "chip-line";
+      return '<article class="release-card is-' + (st.kind || "done") + '">' +
+        '<div class="release-head"><span class="chip ' + chipCls + '">' + escapeHtml(st.status) + '</span>' +
           '<span class="release-date">' + escapeHtml(r.date) + '</span></div>' +
         '<h3>' + escapeHtml(r.name) + '</h3>' +
         '<p class="release-type">' + escapeHtml(r.type) + '</p>' +
@@ -5315,9 +5343,10 @@
     (TAB_BOOT[name] || []).forEach(function (fn) { fn(); });
   }
 
-  /* #stores·#boxStores는 「정가 구매처」 탭의 짧은 주소로 같이 받아 줍니다. */
+  /* #stores·#boxStores·#channels는 「정가 구매처」 탭의 짧은 주소로 같이 받아 줍니다.
+     #channels 로 바로 들어와도 지도가 아니라 정가 구매처 탭이 열리게 한다(2026-12-08). */
   function tabOfHash(h) {
-    if (h === "stores" || h === "boxStores") return "home";
+    if (h === "channels" || h === "stores" || h === "boxStores") return "home";
     if (h === "cards") return "guide";
     if (h === "quiz" || h === "priceTop") return "guide";
     if (h === "pop") return "trends";
@@ -5329,11 +5358,13 @@
   var hashTab = tabOfHash(hash);
   if (hashTab) {
     showTab(hashTab, { keepScroll: true });
-    if (hash === "boxStores") {
-      var boxAnchor = document.getElementById("boxStores");
-      if (boxAnchor && boxAnchor.scrollIntoView) {
-        setTimeout(function () { boxAnchor.scrollIntoView({ block: "start" }); }, 60);
-      }
+    if (hash === "channels" || hash === "boxStores") {
+      /* 섹션 맨 위로 내려 준다 — 주소에 섹션 id를 그대로 쓰는 링크(#channels·#boxStores)가
+         탭 전환 뒤에도 제자리를 찾도록(2026-12-08). */
+      setTimeout(function () {
+        var sectionAnchor = document.getElementById(hash);
+        if (sectionAnchor && sectionAnchor.scrollIntoView) sectionAnchor.scrollIntoView({ block: "start" });
+      }, 60);
     } else if (hash === "quiz" || hash === "priceTop") {
       /* #quiz·#priceTop 으로 바로 들어오면 그 구역까지 내려 줍니다 (v4.97) */
       setTimeout(function () { scrollToGuideTarget(hash === "quiz" ? "quizCard" : "priceTop"); }, 120);
@@ -5344,8 +5375,16 @@
   }
 
   window.addEventListener("hashchange", function () {
-    var h = tabOfHash((location.hash || "").replace("#", ""));
+    var rawHash = (location.hash || "").replace("#", "");
+    var h = tabOfHash(rawHash);
     if (h && h !== currentTab) showTab(h, { keepScroll: true });
+    /* 페이지 안의 #channels·#boxStores 링크: 다른 탭을 보고 있어도 그 탭을 열고 섹션으로 내려간다. */
+    if (rawHash === "channels" || rawHash === "boxStores") {
+      setTimeout(function () {
+        var anchor = document.getElementById(rawHash);
+        if (anchor && anchor.scrollIntoView) anchor.scrollIntoView({ block: "start" });
+      }, 80);
+    }
   });
 
   /* ================================================= 탭 안 빠른 이동 메뉴 (v4.79)

@@ -103,7 +103,7 @@ window.PokeMoMoaLotte = (function () {
     var out = [];
     var relay = relayBase();
     if (relay) out.push(relay + "/api/lottemart");
-    out.push("https://bokjimoa.onrender.com/api/lottemart");
+    out.push("https://bokjimoa.com/api/lottemart");
     return out;
   }
 

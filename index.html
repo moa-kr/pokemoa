@@ -330,7 +330,7 @@
       <div class="section-head">
         <div>
           <span class="eyebrow" data-copy="pricingEyebrow">정가 구매처 현황</span>
-          <h2 id="channels-title" data-section-title>70,000원에 살 수 있는 곳, 채널별 조건까지</h2>
+          <h2 id="channels-title" data-section-title>30th 살 수 있는 곳, 채널별 조건까지</h2>
           <p data-copy-html="pricingDesc" data-lead-clamp="2">정가는 같아도 배송비·판매 단위가 다릅니다. 결제 전 총액과 팩당 단가만 확인하세요.</p>
         </div>
         <a class="head-link" href="#boxStores" data-copy="pricingLink">다른 박스 정가 구매처 →</a>
@@ -2010,28 +2010,30 @@
   </div>
 </template>
 
-<script src="assets/js/data.js?v=158"></script>
+<script src="assets/js/data.js?v=159"></script>
+<!-- 같은 JSON 을 여러 모듈이 함께 쓸 때 요청을 하나로 합치는 공용 로더 (2026-12-08) -->
+<script src="assets/js/json-cache.js?v=1"></script>
 <script src="assets/js/emart.js?v=141"></script>
-<script src="assets/js/lottemart.js?v=7"></script>
+<script src="assets/js/lottemart.js?v=8"></script>
 <script src="assets/js/map.js?v=163"></script>
-<script src="assets/js/app.js?v=188"></script>
+<script src="assets/js/app.js?v=189"></script>
 <!-- GS25 팜사이즈 원더 피규어 — 안내 팝업·상품 전환·주변 GS25 재고 조회 (data.js 의 figure) -->
 <script src="assets/js/figure.js?v=145"></script>
 <!-- 공식 콜라보 — assets/data/collabs.json 을 읽어 일정·소식 > 공식 콜라보 칸을 그립니다. -->
-<script src="assets/js/collabs.js?v=142" defer></script>
+<script src="assets/js/collabs.js?v=143" defer></script>
 <!-- 카드 게임 소식 — assets/data/cardnews.json 을 읽어 일정·소식 > 카드 게임 소식 칸을 그립니다.
      새 소식은 cardnews.json 의 items 배열에 한 건 추가하면 자동으로 표시됩니다. -->
 <script src="assets/js/cardnews.js?v=1" defer></script>
 <!-- 포켓몬 GO — assets/data/pokemongo.json 을 읽어 일정·소식 > 포켓몬 GO 칸을 그립니다. -->
-<script src="assets/js/pokemongo.js?v=145" defer></script>
+<script src="assets/js/pokemongo.js?v=146" defer></script>
 <!-- 이번 주 핵심 일정 띠 — pokemongo.json·collabs.json 의 날짜를 오늘(KST) 기준으로 계산해
      가장 가까운 1~2건만 상단에 보여 주고, 누르면 해당 일정 칸으로 이동합니다. -->
-<script src="assets/js/week-badge.js?v=2" defer></script>
+<script src="assets/js/week-badge.js?v=3" defer></script>
 <!-- 모아 어드민(moa-kr/moa-admin)이 커밋하는 assets/config/site-config.json 을 화면에 적용합니다.
      공지 바·팝업·탭/섹션 순서와 노출·문구가 이 파일 값으로 바뀝니다. -->
-<script src="assets/js/site-config-loader.js?v=143" defer
+<script src="assets/js/site-config-loader.js?v=144" defer
         data-config="assets/config/site-config.json"
-        data-config-api="https://bokjimoa.onrender.com/api/site-config?site=pokemoa"
+        data-config-api="https://bokjimoa.com/api/site-config?site=pokemoa"
         data-track-site="pokemoa"
         data-tab-container=".main-nav"
         data-banner-host=".site-header"></script>

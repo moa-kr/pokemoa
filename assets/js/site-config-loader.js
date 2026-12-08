@@ -34,7 +34,7 @@
    포케모아는 아래 주소에서 그것을 바로 받아 옵니다(GitHub Pages 빌드 30초~1분을 기다리지 않음).
      <script src="assets/js/site-config-loader.js" defer
              data-config="assets/config/site-config.json"
-             data-config-api="https://bokjimoa.onrender.com/api/site-config?site=pokemoa">
+             data-config-api="https://bokjimoa.com/api/site-config?site=pokemoa">
    - data-config-api : 선택. API 가 2.5초 안에 정상 설정(schemaVersion 1)을 주면 그것을 쓰고,
                        실패하면 데이터 경로(data-config)의 정적 JSON 으로 조용히 넘어갑니다.
    - 받은 곳은 window.MoaSiteConfig.source, 화면 이벤트 detail.source 로 알 수 있습니다(api|file).
@@ -996,7 +996,7 @@
      - 어드민 미리보기(iframe·?moa_preview=)와 localhost 테스트는 보내지 않습니다.
      - 같은 화면을 다시 보는 경우(탭 숨김 → 복귀)는 체류만 더하고 조회수로 세지 않습니다. */
   const TRACK = {
-    endpoint: "https://bokjimoa.onrender.com/api/analytics/collect",
+    endpoint: "https://bokjimoa.com/api/analytics/collect",
     sessionKey: "moa:analytics:sid",
     maxDuration: 1800,
     tabSelector: "[data-tab],[data-nav]"

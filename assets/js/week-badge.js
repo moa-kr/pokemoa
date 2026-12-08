@@ -263,9 +263,10 @@
     return "" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
   }
   function getJson(url) {
-    return fetch(url + "?d=" + bust(), { cache: "no-cache" })
-      .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
-      .catch(function () { return null; });
+    /* pokemongo.js·collabs.js 와 같은 파일을 받으므로 json-cache.js 의 공용 로더를 쓴다(2026-12-08). */
+    var req = window.MoaJson ? window.MoaJson.load(url)
+      : fetch(url + "?d=" + bust(), { cache: "no-cache" }).then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); });
+    return req.catch(function () { return null; });
   }
 
   Promise.all([getJson(GO_URL), getJson(COLLAB_URL)]).then(function (res) {

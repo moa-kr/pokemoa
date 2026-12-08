@@ -987,8 +987,10 @@
     // 하루 단위 캐시 무효화 — 데이터만 바꿔도 다음 날 새로 받습니다.
     var d = new Date();
     var bust = "" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
-    fetch(DATA_URL + "?d=" + bust, { cache: "no-cache" })
-      .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
+    /* week-badge.js 와 같은 파일을 받으므로 공용 로더(json-cache.js)로 요청을 합칩니다(2026-12-08). */
+    var req = window.MoaJson ? window.MoaJson.load(DATA_URL)
+      : fetch(DATA_URL + "?d=" + bust, { cache: "no-cache" }).then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); });
+    req
       .then(function (data) {
         state.data = data;
         buildFilters();

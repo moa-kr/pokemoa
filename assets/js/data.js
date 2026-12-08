@@ -1645,14 +1645,14 @@ window.POKEMOA_DATA = (function () {
       note: "출시일 2026-11-20. 종료일은 따로 공지되지 않았고 점포별 재고 소진 시까지 판매합니다. 지도 탭의 '팜사이즈 원더 피규어'에서 주변 GS25 재고를 확인할 수 있습니다."
     },
     {
-      date: "2026-11-20", status: "예정", kind: "soon",
+      date: "2026-11-20", status: "발매", kind: "done",
       name: "아크릴 카드 홀더 세트 「개굴닌자」", type: "특별 제품 · 한글판",
       price: "30,000원", config: "프로모 「개굴닌자 ex」 1장 · 아크릴 카드 홀더 1개 · 30th CELEBRATION 3팩",
       url: "https://pokemoncard.co.kr/card/990",
       note: "공식 제품 페이지 발매일 2026-11-20 기준. 매장 입고는 점포별로 다를 수 있습니다."
     },
     {
-      date: "2026-11-20", status: "예정", kind: "soon",
+      date: "2026-11-20", status: "발매", kind: "done",
       name: "아크릴 카드 홀더 세트 「님피아」", type: "특별 제품 · 한글판",
       price: "30,000원", config: "프로모 「님피아 ex」 1장 · 아크릴 카드 홀더 1개 · 30th CELEBRATION 3팩",
       url: "https://pokemoncard.co.kr/card/988",

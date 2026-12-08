@@ -146,7 +146,7 @@
  *
  * 2026-11-20 개정(v2.0)에서 바뀐 점 — 어드민 원클릭 자가 업데이트
  *   · 어드민(모아 어드민 웹)이 `POST /admin/update` + `X-Admin-Token` 으로 로그인 토큰을
- *     보내면, 복지모아 서버(`bokjimoa.onrender.com/api/admin/session`)에 그 토큰이 아직
+ *     보내면, 복지모아 서버(`bokjimoa.com/api/admin/session`)에 그 토큰이 아직
  *     유효한지 물어 통과한 요청만 실행합니다. RELAY_ADMIN_TOKEN 을 지정해 두면 그 키
  *     하나로도 됩니다(복지모아 서버가 잠들었을 때의 대비).
  *   · 내려받는 곳은 아래 UPDATER.sourceUrl **한 곳으로 고정**했습니다. 요청 본문·쿼리로
@@ -286,7 +286,7 @@ const RATE_LIMITED_MESSAGE = '현재 이용자가 많아 잠시 대기 중입니
    내려받는 주소는 이 상수 하나뿐입니다. 요청이 보낸 URL·명령은 절대 쓰지 않습니다. */
 const UPDATER = {
   sourceUrl: process.env.RELAY_UPDATE_URL || 'https://raw.githubusercontent.com/moa-kr/pokemoa/main/relay/server.js',
-  verifyUrl: process.env.RELAY_ADMIN_VERIFY_URL || 'https://bokjimoa.onrender.com/api/admin/session',
+  verifyUrl: process.env.RELAY_ADMIN_VERIFY_URL || 'https://bokjimoa.com/api/admin/session',
   sharedKey: String(process.env.RELAY_ADMIN_TOKEN || '').trim(),
   marker: 'pokemoa-relay',
   fetchMs: Math.max(3000, Number(process.env.RELAY_UPDATE_FETCH_MS || 20000)),
