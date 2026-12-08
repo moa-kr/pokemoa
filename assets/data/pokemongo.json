@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "site": "pokemoa",
-  "basisDate": "2026-12-07",
-  "updatedAt": "2026-12-07T09:45:00+09:00",
+  "basisDate": "2026-12-08",
+  "updatedAt": "2026-12-08T14:55:00+09:00",
   "timezone": "Asia/Seoul",
   "title": "포켓몬 GO 일정·소식",
   "lead": "포켓몬 GO 공식 알림(pokemongo.com/ko)과 게임 내 일정을 한국시간으로 정리했습니다. 진행 중·예정·종료는 날짜로 자동으로 바뀝니다.",
@@ -37,6 +37,273 @@
     }
   ],
   "items": [
+    {
+      "id": "max-monday-dec-14",
+      "title": "맥스 먼데이 — 다이맥스 이브이",
+      "short": "다이맥스 이브이",
+      "type": "max",
+      "typeLabel": "맥스배틀",
+      "startDate": "2026-12-14",
+      "startTime": "06:00",
+      "endDate": "2026-12-14",
+      "endTime": "21:00",
+      "periodLabel": "2026-12-14(월) 06:00 ~ 21:00 (한국시간)",
+      "sourceLabel": "12월 최신 정보(공식)",
+      "summary": "12월 셋째 주 맥스 먼데이 보스는 다이맥스 이브이입니다. 12월 14일부터 20일까지 파워스폿 맥스배틀에서 만날 수 있습니다.",
+      "highlights": [
+        "다이맥스 이브이 등장 기간 12/14 ~ 12/20",
+        "맥스배틀 06:00~21:00 · 월요일에는 파워스폿이 더 많이 열리고 갱신도 빨라집니다",
+        "월요일 현장 맥스배틀을 완료하면 이상한사탕XL 1개",
+        "노말 타입 — 격투 공격이 약점, 색이 다른 이브이도 나옵니다"
+      ],
+      "links": [
+        {
+          "label": "12월의 최신 정보(공식)",
+          "url": "https://pokemongo.com/ko/news/monthly-content-update-dec2026"
+        },
+        {
+          "label": "일정 달력(한국시간)",
+          "url": "https://www.kakao.gg/games/pokemongo/schedule"
+        }
+      ]
+    },
+    {
+      "id": "max-monday-dec-21",
+      "title": "맥스 먼데이 — 다이맥스 알로라 모래두지",
+      "short": "다이맥스 알로라 모래두지",
+      "type": "max",
+      "typeLabel": "맥스배틀",
+      "startDate": "2026-12-21",
+      "startTime": "06:00",
+      "endDate": "2026-12-21",
+      "endTime": "21:00",
+      "periodLabel": "2026-12-21(월) 06:00 ~ 21:00 (한국시간)",
+      "sourceLabel": "12월 최신 정보(공식)",
+      "summary": "12월 넷째 주 맥스 먼데이 보스는 다이맥스 알로라 모래두지입니다. 12월 21일부터 27일까지 파워스폿 맥스배틀에 등장합니다.",
+      "highlights": [
+        "다이맥스 알로라 모래두지 등장 기간 12/21 ~ 12/27",
+        "맥스배틀 06:00~21:00 · 월요일에는 파워스폿이 더 많이 열리고 갱신도 빨라집니다",
+        "얼음·강철 타입 — 불꽃·격투·땅 공격이 약점",
+        "월요일 현장 맥스배틀을 완료하면 이상한사탕XL 1개"
+      ],
+      "links": [
+        {
+          "label": "12월의 최신 정보(공식)",
+          "url": "https://pokemongo.com/ko/news/monthly-content-update-dec2026"
+        },
+        {
+          "label": "일정 달력(한국시간)",
+          "url": "https://www.kakao.gg/games/pokemongo/schedule"
+        }
+      ]
+    },
+    {
+      "id": "max-monday-dec-28",
+      "title": "맥스 먼데이 — 다이맥스 잉어킹",
+      "short": "다이맥스 잉어킹",
+      "type": "max",
+      "typeLabel": "맥스배틀",
+      "startDate": "2026-12-28",
+      "startTime": "06:00",
+      "endDate": "2026-12-28",
+      "endTime": "21:00",
+      "periodLabel": "2026-12-28(월) 06:00 ~ 21:00 (한국시간)",
+      "sourceLabel": "12월 최신 정보(공식)",
+      "summary": "12월 마지막 맥스 먼데이 보스는 다이맥스 잉어킹입니다. 12월 28일부터 2027년 1월 3일까지 파워스폿 맥스배틀에 등장합니다.",
+      "highlights": [
+        "다이맥스 잉어킹 등장 기간 12/28 ~ 2027-01-03",
+        "맥스배틀 06:00~21:00 · 월요일에는 파워스폿이 더 많이 열리고 갱신도 빨라집니다",
+        "물 타입 — 전기·풀 공격이 약점",
+        "월요일 현장 맥스배틀을 완료하면 이상한사탕XL 1개"
+      ],
+      "links": [
+        {
+          "label": "12월의 최신 정보(공식)",
+          "url": "https://pokemongo.com/ko/news/monthly-content-update-dec2026"
+        },
+        {
+          "label": "일정 달력(한국시간)",
+          "url": "https://www.kakao.gg/games/pokemongo/schedule"
+        }
+      ]
+    },
+    {
+      "id": "weekly-spotlight-dec-17",
+      "title": "스포트라이트 아워 — 꽁어름 · 진화 XP 2배 (목 18:00)",
+      "type": "weekly",
+      "typeLabel": "정기",
+      "startDate": "2026-12-17",
+      "startTime": "18:00",
+      "endDate": "2026-12-17",
+      "endTime": "19:00",
+      "periodLabel": "2026-12-17(목) 18:00 ~ 19:00 (한국시간)",
+      "sourceLabel": "게임 내 공지",
+      "summary": "목요일 저녁 한 시간 동안 꽁어름이 집중 등장하고, 그 시간에 진화하면 받는 XP가 2배가 됩니다.",
+      "highlights": [
+        "꽁어름 대량 발생 + 진화 XP 2배",
+        "색이 다른 꽁어름도 노려볼 수 있습니다",
+        "진화 XP 2배는 이벤트 시간에 진화시켜야 적용됩니다",
+        "스포트라이트 아워는 매주 목요일 18:00~19:00"
+      ],
+      "links": [
+        {
+          "label": "12월의 최신 정보(공식)",
+          "url": "https://pokemongo.com/ko/news/monthly-content-update-dec2026"
+        },
+        {
+          "label": "일정 달력(한국시간)",
+          "url": "https://www.kakao.gg/games/pokemongo/schedule"
+        }
+      ]
+    },
+    {
+      "id": "weekly-spotlight-dec-24",
+      "title": "스포트라이트 아워 — 딜리버드 · 포획 XP 2배 (목 18:00)",
+      "type": "weekly",
+      "typeLabel": "정기",
+      "startDate": "2026-12-24",
+      "startTime": "18:00",
+      "endDate": "2026-12-24",
+      "endTime": "19:00",
+      "periodLabel": "2026-12-24(목) 18:00 ~ 19:00 (한국시간)",
+      "sourceLabel": "게임 내 공지",
+      "summary": "크리스마스 이브 스포트라이트 아워는 딜리버드입니다. 한 시간 동안 포획 XP가 2배가 됩니다.",
+      "highlights": [
+        "딜리버드 대량 발생 + 포획 XP 2배",
+        "색이 다른 딜리버드도 노려볼 수 있습니다",
+        "윈터 이벤트(12/22~28) 기간과 겹칩니다",
+        "스포트라이트 아워는 매주 목요일 18:00~19:00"
+      ],
+      "links": [
+        {
+          "label": "12월의 최신 정보(공식)",
+          "url": "https://pokemongo.com/ko/news/monthly-content-update-dec2026"
+        },
+        {
+          "label": "일정 달력(한국시간)",
+          "url": "https://www.kakao.gg/games/pokemongo/schedule"
+        }
+      ]
+    },
+    {
+      "id": "weekly-spotlight-dec-31",
+      "title": "스포트라이트 아워 — 플러스·마이농 · 포획 사탕 2배 (목 18:00)",
+      "type": "weekly",
+      "typeLabel": "정기",
+      "startDate": "2026-12-31",
+      "startTime": "18:00",
+      "endDate": "2026-12-31",
+      "endTime": "19:00",
+      "periodLabel": "2026-12-31(목) 18:00 ~ 19:00 (한국시간)",
+      "sourceLabel": "게임 내 공지",
+      "summary": "12월 마지막 스포트라이트 아워는 플러스와 마이농이 함께 나옵니다. 한 시간 동안 포획 사탕이 2배가 됩니다.",
+      "highlights": [
+        "플러스·마이농 동시 대량 발생 + 포획 사탕 2배",
+        "둘 다 색이 다른 모습이 있어 한 시간에 두 마리 다 노릴 수 있습니다",
+        "플러스·마이농은 진화하지 않아 사탕은 다른 포켓몬 강화에 쓰게 됩니다",
+        "스포트라이트 아워는 매주 목요일 18:00~19:00"
+      ],
+      "links": [
+        {
+          "label": "12월의 최신 정보(공식)",
+          "url": "https://pokemongo.com/ko/news/monthly-content-update-dec2026"
+        },
+        {
+          "label": "일정 달력(한국시간)",
+          "url": "https://www.kakao.gg/games/pokemongo/schedule"
+        }
+      ]
+    },
+    {
+      "id": "gbl-holiday-cup-dec-16",
+      "title": "GO배틀리그 — 하이퍼리그(메가) · 홀리데이컵 (12/16~12/23)",
+      "short": "홀리데이컵",
+      "type": "pass",
+      "typeLabel": "패스·배틀",
+      "startDate": "2026-12-16",
+      "startTime": "06:00",
+      "endDate": "2026-12-23",
+      "endTime": "06:00",
+      "periodLabel": "2026-12-16 06:00 ~ 12-23 06:00 (한국시간)",
+      "sourceLabel": "게임 내 공지",
+      "summary": "12월 16일 06:00부터 하이퍼리그 메가 버전과 홀리데이컵(슈퍼리그 버전)으로 바뀝니다.",
+      "highlights": [
+        "하이퍼리그: 메가 버전 — 메가진화 포켓몬을 쓸 수 있는 하이퍼리그",
+        "홀리데이컵: 슈퍼리그 버전 — 1,500CP 이하로 치르는 시즌 컵",
+        "12/23 06:00부터는 마스터리그 메가 버전 + 홀리데이컵으로 이어집니다",
+        "매주 목요일은 'GO배틀리그 썰스데이' — 배틀 승리 별의모래 최대 4배"
+      ],
+      "links": [
+        {
+          "label": "공식 GO배틀리그 공지(11/24)",
+          "url": "https://pokemongo.com/ko/news/go-battle-league-daydream-destinations"
+        },
+        {
+          "label": "일정 달력(한국시간)",
+          "url": "https://www.kakao.gg/games/pokemongo/schedule"
+        }
+      ]
+    },
+    {
+      "id": "gbl-holiday-cup-dec-23",
+      "title": "GO배틀리그 — 마스터리그(메가) · 홀리데이컵 (12/23~12/30)",
+      "short": "마스터·홀리데이",
+      "type": "pass",
+      "typeLabel": "패스·배틀",
+      "startDate": "2026-12-23",
+      "startTime": "06:00",
+      "endDate": "2026-12-30",
+      "endTime": "06:00",
+      "periodLabel": "2026-12-23 06:00 ~ 12-30 06:00 (한국시간)",
+      "sourceLabel": "게임 내 공지",
+      "summary": "12월 23일 06:00부터 마스터리그 메가 버전과 홀리데이컵(슈퍼리그 버전)이 함께 열립니다.",
+      "highlights": [
+        "마스터리그: 메가 버전 — CP 상한 없이 메가진화를 쓰는 리그",
+        "홀리데이컵: 슈퍼리그 버전은 12/30 06:00까지 이어집니다",
+        "연말이라 12/30 06:00부터 세 리그 메가 버전으로 바뀝니다",
+        "매주 목요일은 'GO배틀리그 썰스데이' — 배틀 승리 별의모래 최대 4배"
+      ],
+      "links": [
+        {
+          "label": "공식 GO배틀리그 공지(11/24)",
+          "url": "https://pokemongo.com/ko/news/go-battle-league-daydream-destinations"
+        },
+        {
+          "label": "일정 달력(한국시간)",
+          "url": "https://www.kakao.gg/games/pokemongo/schedule"
+        }
+      ]
+    },
+    {
+      "id": "gbl-mega-all-dec-30",
+      "title": "GO배틀리그 — 세 리그 메가 버전 (12/30~1/6)",
+      "short": "세 리그 메가",
+      "type": "pass",
+      "typeLabel": "패스·배틀",
+      "startDate": "2026-12-30",
+      "startTime": "06:00",
+      "endDate": "2027-01-06",
+      "endTime": "06:00",
+      "periodLabel": "2026-12-30 06:00 ~ 2027-01-06 06:00 (한국시간)",
+      "sourceLabel": "게임 내 공지",
+      "summary": "12월 30일 06:00부터 슈퍼리그·하이퍼리그·마스터리그가 모두 메가 버전으로 열립니다.",
+      "highlights": [
+        "슈퍼리그: 메가 버전 — 1,500CP 이하",
+        "하이퍼리그: 메가 버전 — 2,500CP 이하",
+        "마스터리그: 메가 버전 — CP 상한 없음",
+        "이후 1/6부터 슈퍼리그 메가 버전 + 격투컵으로 바뀝니다"
+      ],
+      "links": [
+        {
+          "label": "공식 GO배틀리그 공지(11/24)",
+          "url": "https://pokemongo.com/ko/news/go-battle-league-daydream-destinations"
+        },
+        {
+          "label": "일정 달력(한국시간)",
+          "url": "https://www.kakao.gg/games/pokemongo/schedule"
+        }
+      ]
+    },
     {
       "id": "paid-gifts-2026",
       "title": "유료 선물 기능 — 한국은 일시 중단",
@@ -292,7 +559,10 @@
         "월요일 06:00~21:00 맥스 먼데이 — 파워스폿 추가·갱신 단축, 주간 다이맥스 보스 공개",
         "수요일 18:00~19:00 레이드 아워 — 5성 보스 한 종류 집중",
         "목요일 18:00~19:00 스포트라이트 아워 — 특정 포켓몬 대량 발생 + 보너스",
-        "12월 둘째 주(12/7~13): 맥스 먼데이 12/7 다이맥스 모노두 · 레이드 아워 12/9(대상 미공지) · 스포트라이트 아워 12/10 찌르꼬"
+        "12월 둘째 주(12/7~13): 다이맥스 모노두 · 레이드 아워 12/9(대상 미공지) · 스포트라이트 12/10 찌르꼬",
+        "12월 셋째 주(12/14~20): 다이맥스 이브이 · 레이드 아워 12/16 칠색조 · 스포트라이트 12/17 꽁어름",
+        "12월 넷째 주(12/21~27): 다이맥스 알로라 모래두지 · 레이드 아워 12/23 루기아 · 스포트라이트 12/24 딜리버드",
+        "12월 다섯째 주(12/28~1/3): 다이맥스 잉어킹 · 레이드 아워 12/30 영물폼 3종 · 스포트라이트 12/31 플러스·마이농"
       ],
       "links": [
         {

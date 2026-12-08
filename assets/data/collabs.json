@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "site": "pokemoa",
-  "basisDate": "2026-12-07",
-  "updatedAt": "2026-12-07T09:45:00+09:00",
+  "basisDate": "2026-12-08",
+  "updatedAt": "2026-12-08T14:55:00+09:00",
   "title": "공식 콜라보",
   "lead": "포켓몬코리아·브랜드 공식 공지와 보도로 확인한 2026년 12월 기준 콜라보입니다. 가격·기간은 공지에 적힌 값이고, 재고 소진 시 조기 종료될 수 있습니다.",
   "categories": [
@@ -44,6 +44,83 @@
     }
   ],
   "items": [
+    {
+      "id": "potr-pokemon-30th",
+      "title": "POTR × 포켓몬 30주년 — 가방 5종·티셔츠·키링 (12/23 매장 발매)",
+      "brand": "요시다 카반 · POTR",
+      "category": "fashion",
+      "categoryLabel": "패션",
+      "region": "kr",
+      "startDate": "2026-12-23",
+      "endDate": null,
+      "periodLabel": "2026-12-23 매장 발매 (한정 수량 · 종료일 미공지)",
+      "price": "공식 미공개",
+      "goods": [
+        "아웃도어 베스트에서 착안한 백팩·토트백 등 가방 5종",
+        "몬스터볼을 형상화한 POTR 로고 포켓, 피카츄·메타몽이 얼굴을 내미는 디테일",
+        "피카츄 꼬리를 모티브로 한 참·러버 키링, 피카츄·메타몽 오리지널 티셔츠",
+        "가방 안감은 재단 위치에 따라 패턴이 달라 고를 수 없고, 오리지널 긴주머니가 함께 옵니다"
+      ],
+      "note": "포켓몬 30주년과 요시다 카반의 POTR이 함께 만든 'Pokémon × POTR' 컬렉션입니다. 12월 23일 매장 한정 발매로, 국내는 포터 코리아 압구정점·잠실점에서만 판매합니다. 일본은 PORTER STORE(PORTER EXCHANGE 제외)·POTR STORE, 홍콩은 KURA CHIKA by PORTER 전점이고, 일본 공식 온라인스토어는 12월 9일 12:00~12월 15일 12:00 추첨 응모(당첨 발표 12월 17일)입니다. 국내 점포별 판매 시작 시각과 가격은 아직 공지되지 않았습니다.",
+      "links": [
+        {
+          "label": "POTR 공식 인스타그램(@porter_yoshida_co.official)",
+          "url": "https://www.instagram.com/porter_yoshida_co.official/",
+          "type": "공식"
+        },
+        {
+          "label": "Real Sound 상세 보도(2026-12-08)",
+          "url": "https://realsound.jp/tech/2026/12/post-2606999.html",
+          "type": "보도"
+        },
+        {
+          "label": "하입비스트 코리아(2026-12-07)",
+          "url": "https://hypebeast.kr/2026/12/pokemon-yoshida-co-porter-tease-30th-anniversary-collaboration-announcement",
+          "type": "보도"
+        }
+      ]
+    },
+    {
+      "id": "qooqoo-pokemon-2026",
+      "title": "쿠우쿠우 포켓몬 스페셜 굿즈 — 키링 증정·피카츄 간장종지·싸리용 수저받침",
+      "brand": "쿠우쿠우",
+      "category": "food",
+      "categoryLabel": "외식·디저트",
+      "region": "kr",
+      "startDate": "2026-10-28",
+      "endDate": "2026-12-31",
+      "periodLabel": "2026-10-28 ~ 12-31 (매장별 재고 소진 시 조기 종료)",
+      "price": "피카츄 간장종지 8,900원 · 싸리용 아크릴 수저받침 각 7,900원 · 연결식 아크릴 키링 5종은 결제 고객 1인 1개 랜덤 증정",
+      "goods": [
+        "포켓몬 연결식 아크릴 키링 5종 — 매장 결제 고객에게 1인 1개 랜덤 증정",
+        "피카츄 간장종지 — 간장을 부으면 피카츄 얼굴이 드러나는 디자인",
+        "싸리용 아크릴 수저받침 3종 — 뻗은·늘어진·젖힌 모습, 랜덤 제공",
+        "포켓몬 테마 시즌 신메뉴와 매장 홍보물, 스탬프 투어(도장 3개 응모)"
+      ],
+      "note": "전국 쿠우쿠우 매장에서 12월 31일까지 진행하는 포켓몬 프로모션입니다. 피카츄 간장종지는 인천논현점·오산점·통영점에서 팔지 않고, 싸리용 수저받침은 일부 매장만 판매하며 원하는 모습을 고를 수 없습니다. 키링과 굿즈는 매장별 준비 수량이 소진되면 일찍 끝날 수 있습니다. 매장에서 포켓몬 신메뉴·굿즈를 찍어 필수 해시태그와 함께 SNS에 올리면 추첨으로 5만 원 식사권을 줍니다(12/31까지).",
+      "links": [
+        {
+          "label": "쿠우쿠우 공식 이벤트 — 포켓몬 스페셜 굿즈(2026-10-27)",
+          "url": "https://www.qooqoo.co.kr/bbs/board.php?bo_table=promotion&wr_id=146",
+          "type": "공식"
+        },
+        {
+          "label": "쿠우쿠우 공식 이벤트 — 싸리용 수저받침 3종",
+          "url": "https://www.qooqoo.co.kr/bbs/board.php?bo_table=promotion&wr_id=145",
+          "type": "공식"
+        },
+        {
+          "label": "쿠우쿠우 공식 이벤트 — SNS 인증 이벤트",
+          "url": "https://www.qooqoo.co.kr/bbs/board.php?bo_table=promotion&wr_id=148",
+          "type": "공식"
+        },
+        {
+          "label": "신아일보 보도(2026-11-02)",
+          "url": "https://www.shinailbo.co.kr/news/articleView.html?idxno=5078430",
+          "type": "보도"
+        }
+      ]
+    },
     {
       "id": "pokemon-fossil-museum-gwangju",
       "brand": "포켓몬코리아 · 국립광주과학관",
