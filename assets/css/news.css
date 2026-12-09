@@ -17,6 +17,10 @@
   --serif: "Noto Serif KR", "Nanum Myeongjo", Georgia, serif;
 }
 
+/* 박스 크기 계산을 통일합니다. 이 규칙이 없으면 .wrap 의 좌우 패딩(22px×2)이
+   폭에 더해져 390px 화면에서 문서가 44px 넘칩니다. */
+*, *::before, *::after { box-sizing: border-box; }
+
 body.news {
   margin: 0;
   background: var(--paper);
