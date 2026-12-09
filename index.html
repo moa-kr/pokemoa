@@ -1848,16 +1848,21 @@
     </div>
 
     <!-- 소식 아카이브 — 첫 화면은 지도·도구 중심을 유지하고, 푸터에서 얇게만 잇습니다. -->
+    <!-- 소식 목록은 손으로 적지 않습니다 — 마커 사이를 tools/build-static.py 가
+         assets/data/news.json 의 최신 6편으로 다시 채웁니다(.github/workflows/build-static-news.yml).
+         news.json 만 고치면 홈 푸터까지 자동으로 최신이 됩니다. -->
     <div class="footer-news">
       <h5>소식</h5>
       <ul class="footer-doc-list">
-        <li><a href="news/beta-chansey-1995.html">손으로 그린 럭키, #1995 — 2021 크리쳐스 베타 카드</a></li>
-        <li><a href="news/korean-league-2027-season-2.html">2027 코리안리그 시즌2 12월 19~20일 부산</a></li>
-        <li><a href="news/pogo-community-day-2026-12.html">포켓몬 GO 12월 커뮤니티 데이 — 이틀에 나눠 14종</a></li>
+        <!-- NEWS_FOOTER_START -->
+        <li><a href="news/pogo-community-day-2026-12.html">포켓몬 GO 12월 커뮤니티 데이</a></li>
+        <li><a href="news/korean-league-2027-season-2.html">2027 코리안리그 시즌2, 12월 19~20일 부산 BEXCO</a></li>
+        <li><a href="news/beta-chansey-1995.html">손으로 그린 럭키, #1995</a></li>
         <li><a href="news/wave-seeker-kr-2026-12.html">한글판 「파동시커」 12월 23일 발매</a></li>
         <li><a href="news/mega-special-deck-set-2026-12.html">스페셜 덱 세트 3종 12월 11일 발매</a></li>
-        <li><a href="news/pogo-winter-2026.html">포켓몬 GO 윈터 이벤트 12월 22~28일</a></li>
+        <li><a href="news/pogo-winter-2026.html">포켓몬 GO 윈터 이벤트</a></li>
         <li><a href="news/">소식 아카이브 전체 보기</a></li>
+        <!-- NEWS_FOOTER_END -->
       </ul>
     </div>
 

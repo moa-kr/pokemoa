@@ -11,6 +11,7 @@
 출력 경로
     sets/index.html, sets/{set_id}.html
     guides/index.html, guides/{guide}.html
+    index.html (푸터 「소식」 목록 — 마커 사이만 다시 씀)
     sitemap.xml
 """
 import argparse
@@ -1826,6 +1827,40 @@ def sitemap(paths):
     return "\n".join(out) + "\n"
 
 
+# ── 홈(index.html) 푸터 「소식」 목록 ─────────────────────────────────────────
+# 첫 화면 푸터의 「소식」 6줄은 손으로 적지 않는다. index.html 의 아래 마커 사이를
+# assets/data/news.json 의 최신 6편으로 이 스크립트가 다시 채운다. 레이아웃·클래스는
+# 그대로 두고 <li> 줄만 갈아끼우므로 news.json 한 개만 바뀌어도 홈 푸터가 따라온다.
+HOME_FILE = "index.html"
+HOME_NEWS_COUNT = 6
+HOME_NEWS_START = "<!-- NEWS_FOOTER_START -->"
+HOME_NEWS_END = "<!-- NEWS_FOOTER_END -->"
+HOME_NEWS_INDENT = "        "
+HOME_NEWS_MORE = "<li><a href=\"news/\">소식 아카이브 전체 보기</a></li>"
+
+
+def home_news_footer_block():
+    lines = [
+        f'{HOME_NEWS_INDENT}<li><a href="news/{n["slug"]}.html">{e(n["title"].split(" — ")[0])}</a></li>'
+        for n in NEWS_SORTED[:HOME_NEWS_COUNT]
+    ]
+    lines.append(HOME_NEWS_INDENT + HOME_NEWS_MORE)
+    return "\n".join(lines)
+
+
+def home_with_news_footer(src):
+    """마커 사이를 최신 소식 6편으로 바꿔 돌려준다. 마커가 없으면 None."""
+    if HOME_NEWS_START not in src or HOME_NEWS_END not in src:
+        return None
+    head, rest = src.split(HOME_NEWS_START, 1)
+    _old, tail = rest.split(HOME_NEWS_END, 1)
+    return (
+        f"{head}{HOME_NEWS_START}\n"
+        f"{home_news_footer_block()}\n"
+        f"{HOME_NEWS_INDENT}{HOME_NEWS_END}{tail}"
+    )
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true", help="파일을 쓰지 않고 결과만 확인")
@@ -1848,10 +1883,19 @@ def main():
         pages[p] = h
     sm = sitemap(pages.keys())
 
+    home_path = ROOT / HOME_FILE
+    home_src = home_path.read_text(encoding="utf-8")
+    home_new = home_with_news_footer(home_src)
+    if home_new is None:
+        print(f"warning: {HOME_FILE} 에 {HOME_NEWS_START} / {HOME_NEWS_END} 마커가 없어 푸터 소식은 건너뜁니다", file=sys.stderr)
+
     if args.check:
         for p in sorted(pages):
             print(f"{p:34s} {len(pages[p]):>7d} bytes")
         print(f"sitemap.xml                        {len(sm):>7d} bytes, {sm.count('<url>')} urls")
+        if home_new is not None:
+            state = "최신" if home_new == home_src else "어긋남 — 다시 돌려 주세요"
+            print(f"{HOME_FILE} 푸터 소식 {HOME_NEWS_COUNT}편: {state}")
         return
 
     for p, t in pages.items():
@@ -1859,7 +1903,13 @@ def main():
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(t, encoding="utf-8")
     (ROOT / "sitemap.xml").write_text(sm, encoding="utf-8")
-    print(f"wrote {len(pages)} pages + sitemap.xml ({sm.count('<url>')} urls)")
+    footer_written = home_new is not None and home_new != home_src
+    if footer_written:
+        home_path.write_text(home_new, encoding="utf-8")
+    print(
+        f"wrote {len(pages)} pages + sitemap.xml ({sm.count('<url>')} urls)"
+        + (" + index.html 푸터 소식" if footer_written else "")
+    )
 
 
 if __name__ == "__main__":
