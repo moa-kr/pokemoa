@@ -31,7 +31,7 @@ KREAM_CHECKED_KO = "11월 17일"     # 위 날짜의 화면 표기
 LAST_MOD = "2026-12-10"           # 이번에 생성한 정적 페이지의 lastmod
 GA_ID = "G-LWRMBRD0X9"
 CSS_V = "4"
-NEWS_CSS_V = "1"
+NEWS_CSS_V = "2"
 
 # Google AdSense — 게시자 ID ca-pub-2702295880931505 (2026-11-18 발급).
 # 정적 페이지는 화면이 단순해 스크립트를 늦게 붙일 이유가 없으므로 head 에서 바로 불러옵니다.
@@ -1573,9 +1573,8 @@ def news_head(path, title, desc, hero_url=None, jsonld=None, og_type="article"):
 <meta name="twitter:image" content="{og_img}">
 <meta name="theme-color" content="#f7f3ea">
 <link rel="icon" href="{FAVICON}">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<!-- 글꼴은 기기에 있는 Noto Sans KR(안드로이드·크롬OS 기본)을 먼저 쓰고, 없으면 시스템 한글 글꼴로 내려갑니다.
+     웹 글꼴을 받아 오지 않아 첫 화면이 글꼴 대기(FOIT)로 비지 않습니다. -->
 <link rel="stylesheet" href="{r}assets/css/news.css?v={NEWS_CSS_V}">
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id={GA_ID}"></script>

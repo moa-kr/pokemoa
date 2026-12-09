@@ -47,7 +47,7 @@ body.news .wrap { width: 100%; max-width: 760px; margin: 0 auto; padding: 0 22px
   padding: 18px 22px 12px;
 }
 .mh-brand {
-  font-weight: 900;
+  font-weight: 700;
   font-size: 17px;
   letter-spacing: -0.02em;
   text-decoration: none;
@@ -95,7 +95,7 @@ body.news .wrap { width: 100%; max-width: 760px; margin: 0 auto; padding: 0 22px
   font-size: 40px;
   line-height: 1.22;
   letter-spacing: -0.03em;
-  font-weight: 900;
+  font-weight: 700;
 }
 .archive-head .deck { max-width: 620px; }
 
@@ -159,7 +159,7 @@ body.news .wrap { width: 100%; max-width: 760px; margin: 0 auto; padding: 0 22px
   font-size: 38px;
   line-height: 1.28;
   letter-spacing: -0.035em;
-  font-weight: 900;
+  font-weight: 700;
 }
 .piece .deck {
   margin-top: 18px;
