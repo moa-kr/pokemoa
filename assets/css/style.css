@@ -2000,6 +2000,20 @@ body.figure-mode .map-brief-toggle { display: none; }
   .footer-docs { grid-template-columns: 1.5fr 1fr 1fr; gap: 24px; }
 }
 
+/* 소식 아카이브 링크(v4.106) — 도감·가이드 링크 아래 한 줄. 첫 화면에는 넣지 않습니다. */
+.footer-news {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.footer-news h5 {
+  margin: 0 0 8px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7f94ba;
+}
+
 .footer-note {
   margin-top: 26px;
   padding-top: 18px;

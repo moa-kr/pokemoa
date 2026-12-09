@@ -28,9 +28,19 @@ BASE = "https://pokemoa.co.kr"
 SITE_NAME = "포켓몬카드모아"
 KREAM_CHECKED = "2026-11-17"      # KREAM 리셀 시세 확인일 — data.js SITE.kreamCheckedAt 과 같아야 한다
 KREAM_CHECKED_KO = "11월 17일"     # 위 날짜의 화면 표기
-LAST_MOD = "2026-12-08"           # 이번에 생성한 정적 페이지의 lastmod
+LAST_MOD = "2026-12-10"           # 이번에 생성한 정적 페이지의 lastmod
 GA_ID = "G-LWRMBRD0X9"
 CSS_V = "4"
+NEWS_CSS_V = "1"
+
+# Google AdSense — 게시자 ID ca-pub-2702295880931505 (2026-11-18 발급).
+# 정적 페이지는 화면이 단순해 스크립트를 늦게 붙일 이유가 없으므로 head 에서 바로 불러옵니다.
+# (첫 화면이 무거운 index.html 만 load/2.5초 뒤에 붙이는 별도 방식을 씁니다.)
+ADSENSE_CLIENT = "ca-pub-2702295880931505"
+ADSENSE_SNIPPET = (
+    '<link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin>\n'
+    f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={ADSENSE_CLIENT}" crossorigin="anonymous"></script>\n'
+)
 
 # 구조화 데이터에 쓰는 실제 자산 URL(라이브에서 200으로 열리는 파일만)
 SITE_HOME = BASE + "/"
@@ -137,7 +147,7 @@ def head(title, desc, path, og_title=None, og_desc=None, extra_head="", og_type=
   gtag('js', new Date());
   gtag('config', '{GA_ID}');
 </script>
-{extra_head}</head>
+{ADSENSE_SNIPPET}{extra_head}</head>
 <body>
 <header class="site-head">
   <div class="wrap">
@@ -152,6 +162,7 @@ def head(title, desc, path, og_title=None, og_desc=None, extra_head="", og_type=
       <a href="{r}sets/">확장팩 도감</a>
       <a href="{r}cards/">카드 도감</a>
       <a href="{r}guides/">가이드</a>
+      <a href="{r}news/">소식</a>
     </nav>
   </div>
 </header>
@@ -179,6 +190,10 @@ def foot(path):
     guide_links = "".join(
         f'<li><a href="{r}guides/{g["slug"]}.html">{e(g["nav"])}</a></li>' for g in GUIDES
     )
+    news_links = "".join(
+        f'<li><a href="{r}news/{n["slug"]}.html">{e(n["title"].split(" — ")[0])}</a></li>'
+        for n in NEWS_SORTED[:3]
+    )
     return f"""  </div>
 </main>
 <footer class="site-foot">
@@ -187,6 +202,8 @@ def foot(path):
     <ul>{set_links}<li><a href="{r}sets/">전체 보기</a></li><li><a href="{r}cards/">카드 도감 {len(ALL_CARDS)}종</a></li></ul>
     <h5>가이드</h5>
     <ul>{guide_links}</ul>
+    <h5>소식</h5>
+    <ul>{news_links}<li><a href="{r}news/">소식 아카이브 전체 보기</a></li></ul>
     <p class="fine">
       {SITE_NAME}는 포켓몬·포켓몬코리아와 무관한 비공식 정보 사이트입니다. 가격·일정은 공개 자료를 정리한 값이고, 리셀 시세는 확인 시점을 기준으로 적었습니다.
       매장 위치는 카카오맵, 편의점 재고는 각 사 앱 조회값입니다. 구매 판단과 결과는 이용자에게 있습니다.<br>
@@ -379,6 +396,13 @@ GUIDES = [
     },
 ]
 GUIDES_BY_SLUG = {g["slug"]: g for g in GUIDES}
+
+# 소식 아카이브 — 발매·대회·이벤트를 1차 출처로 확인해 글로 남긴 정적 페이지.
+# 글은 assets/data/news.json 에 적고, 이 스크립트가 news/index.html 과 news/{slug}.html 을 만든다.
+NEWS_DOC = json.loads((ROOT / "assets/data/news.json").read_text(encoding="utf-8"))
+NEWS = NEWS_DOC["items"]
+NEWS_BY_SLUG = {n["slug"]: n for n in NEWS}
+NEWS_SORTED = sorted(NEWS, key=lambda n: (n["date"], n["slug"]), reverse=True)
 
 
 # ------------------------------------------------------------------ 세트 페이지
@@ -1125,7 +1149,7 @@ def about_page():
 <div class="panel">
   <h3 style="margin-top:4px">무엇을 하는 사이트인가</h3>
   <p>확장팩별 정가(1팩·1박스)와 수록 카드, KREAM 한글판 리셀 시세, 편의점 4사(GS25·CU·세븐일레븐·이마트24)의 조회 가능한 재고를 한 화면에 모아 보여 줍니다. 정가와 리셀가가 얼마나 벌어졌는지, 지금 사는 게 나은지 기다리는 게 나은지 스스로 판단할 기준을 만드는 것이 목적입니다.</p>
-  <p>확장팩 도감 {len(SETS)}세트와 카드 도감 {len(ALL_CARDS)}종, 가이드 {len(GUIDES)}편은 앱 화면 밖에서도 검색으로 찾아올 수 있도록 정적 페이지로 따로 만들었습니다. 카드 도감은 세트마다 확인된 대표 카드만 실었고, 카드 번호·레어도는 공식 카드 목록과 대조해 표기했습니다.</p>
+  <p>확장팩 도감 {len(SETS)}세트와 카드 도감 {len(ALL_CARDS)}종, 가이드 {len(GUIDES)}편, 소식 아카이브 {len(NEWS)}편은 앱 화면 밖에서도 검색으로 찾아올 수 있도록 정적 페이지로 따로 만들었습니다. 카드 도감은 세트마다 확인된 대표 카드만 실었고, 카드 번호·레어도는 공식 카드 목록과 대조해 표기했습니다.</p>
   <p>{SITE_NAME}는 포켓몬·포켓몬코리아와 무관합니다. '포켓몬', '포켓몬 카드 게임' 등 명칭과 카드 이미지의 권리는 각 권리자에게 있습니다.</p>
 </div>
 <h2>자료의 출처</h2>
@@ -1144,11 +1168,14 @@ def about_page():
   <dd>카드 번호·레어도·수록 정보는 공식 카드 목록이 최종 기준입니다. 이 사이트의 표기가 공식과 다르면 알려 주시면 바로 고칩니다.</dd>
   <dt>광고와 정보를 구분합니다</dt>
   <dd>Google AdSense·쿠팡 파트너스 등 제휴 수수료를 받을 수 있지만, 정리한 가격·수치는 제휴 여부와 무관하게 공개 자료를 그대로 적습니다. 광고비를 받고 특정 판매처를 추천하지 않습니다.</dd>
+  <dt>소식은 확인한 날짜와 함께 남깁니다</dt>
+  <dd><a href="news/">소식 아카이브</a>의 글은 포켓몬코리아·포켓몬 카드 게임·포켓몬 GO의 공식 공지와 보도를 확인해 적습니다. 지난 일정도 지우지 않고 날짜를 그대로 두어, 다음 시즌을 준비할 때 비교할 수 있게 합니다.</dd>
 </dl>
 <h2>문의·정정 요청</h2>
 <p>잘못된 가격, 바뀐 일정, 새로 나온 세트, 매장 재고 제보는 이메일로 보내 주시면 확인 후 반영합니다. 답변은 순서대로 드리고, 처리한 내용은 사이트에 반영합니다.</p>
 <p>이메일 <a href="mailto:acewoni3717@gmail.com">acewoni3717@gmail.com</a></p>
 <p><a class="cta ghost" href="./">홈에서 정가·재고 보기</a>
+<a class="cta ghost" href="news/">소식 아카이브 {len(NEWS)}편</a>
 <a class="cta ghost" href="cards/">카드 도감 {len(ALL_CARDS)}종</a>
 <a class="cta ghost" href="sets/">확장팩 도감 {len(SETS)}세트</a>
 <a class="cta ghost" href="guides/">가이드</a></p>
@@ -1215,27 +1242,8 @@ TAG_POINT = {
     "deck": "구성이 고정된 덱 상품이라, 레어도보다 어떤 카드가 들어 있는지가 구매 기준이 됩니다.",
 }
 
-CARD_PAGE_OPENERS = (
-    "이 카드는 {release}에 발매된 {set_name}({code})에 수록된 {rar} 등급 카드입니다. 이 사이트가 정리한 {short} 대표 카드 {rep}종 가운데 {order}번째로 소개합니다.",
-    "{short}({code}) 확장팩의 {rar} 등급 카드입니다. 발매일은 {release}이고, 대표 카드 {rep}종 중 {order}번째로 정리했습니다.",
-    "{short}에 수록된 카드 가운데 {rar} 등급으로 분류되는 한 장입니다. {release} 발매 세트의 대표 카드 {rep}종에 함께 실어 두었습니다.",
-)
-
-CARD_PAGE_BUYERS = (
-    "박스 정가를 장수로 나누면 장당 {per}입니다. 이 값은 카드 1장을 살 때의 기준선으로 쓰기 좋고, 시세가 이보다 훨씬 높게 형성된 카드라면 박스보다 싱글 구매가 유리할 수 있습니다.",
-    "박스 정가를 장수로 나눈 평균이 장당 {per}입니다. 인기 카드는 이 평균과 무관하게 비싸게 거래되므로, 살 때는 카드 단위 시세를 따로 확인하세요.",
-    "정가 기준 장당 가격은 {per}입니다. 실제 카드 1장의 시세는 이 값과 다르므로, 박스를 뜯을지 원하는 카드만 싱글로 살지는 두 값을 견줘 정하는 편이 안전합니다.",
-)
-
-STARTER_BUYER = (
-    "세트 정가를 카드 60장으로 나누면 장당 {per}입니다. 구축덱은 구성이 정해져 있어 팩에서 뽑는 상품이 아니므로, "
-    "덱을 통째로 살지 필요한 카드만 따로 구할지로 비교하게 됩니다."
-)
-
-
-def _pick(seed, items):
-    """카드 id로 고정된 문장 변형을 고른다(같은 카드는 항상 같은 문장)."""
-    return items[sum(map(ord, seed)) % len(items)]
+# 카드 문장은 템플릿을 돌려쓰지 않고, 그 카드·그 세트에서 실제로 계산되는 값으로만 만든다.
+# (같은 문장을 120장에 복사하면 페이지마다 다른 설명이라는 심사 기준을 스스로 무너뜨린다.)
 
 
 def _clip(text, limit):
@@ -1274,58 +1282,35 @@ def card_page(s, c):
     base_price = s["packPrice"] if sid == "starter" else s["boxPrice"]
     per_card = round(base_price / box_cards) if box_cards else 0
 
-    opener = _pick(cid, CARD_PAGE_OPENERS).format(
-        release=s["release"], set_name=s["name"], code=code, rar=rar,
-        short=short, rep=rep_total, order=order,
-    )
-
-    # 카드 번호 — 확인된 카드만 번호를 쓴다(없으면 단정하지 않는다).
-    if num:
-        num_p = (
-            f'카드 번호는 <strong>{e(num)}</strong>입니다. 세트 전체 수록은 {e(s["total"])}이므로, '
-            "이 번호로 공식 카드 목록에서 위치를 확인할 수 있습니다."
-        )
+    if rar:
+        lead = f"{short}({code}) {s['release']} 발매 세트에 수록된 {e(rar)} 카드입니다."
     else:
-        num_p = (
-            f'이 카드에는 확인된 카드 번호를 표시하지 않았습니다. 세트 전체 수록은 {e(s["total"])}이고, '
-            "번호·레어도는 공식 카드 목록이 최종 기준입니다."
-        )
+        lead = f"{short}({code}) {s['release']} 발매 세트에 수록된 카드입니다."
 
+    rar_p = f"<strong>{e(rar)}</strong> 표기는 {rar_label}입니다. {rar_gloss}"
     if len(same_rar) > 1:
-        rar_p = (
-            f'<strong>{e(rar)}</strong> 표기는 {rar_label}입니다. {rar_gloss} '
-            f"이 세트에서 정리한 대표 카드 가운데 {e(rar)} 등급은 {len(same_rar)}종입니다."
-        )
-    else:
-        rar_p = (
-            f'<strong>{e(rar)}</strong> 표기는 {rar_label}입니다. {rar_gloss} '
-            f"이 세트에서 정리한 대표 카드 가운데 {e(rar)} 등급은 이 한 장입니다."
-        )
+        rar_p += f" 이 세트에서 정리한 대표 카드 {rep_total}종 가운데 {e(rar)} 등급은 {len(same_rar)}종입니다."
+    elif rar:
+        rar_p += f" 이 세트에서 정리한 대표 카드 {rep_total}종 가운데 {e(rar)} 등급은 이 한 장입니다."
 
     if sid == "starter":
-        price_p = (
-            f"구축덱 상품이라 팩 단가가 아니라 세트 가격으로 봅니다. 정가는 {won(s['packPrice'])}이고, "
-            f"카드 60장과 데미지 카운터·동전·플레이매트가 함께 들어 있습니다."
+        price_line = (
+            f"구축덱 상품이라 낱팩 단가가 없습니다. 세트 정가는 {won(s['packPrice'])}이고, "
+            f"카드 60장에 데미지 카운터·동전·플레이매트가 함께 들어 있습니다."
         )
     else:
-        price_p = (
-            f"{short}의 정가는 1팩 {won(s['packPrice'])}({s['cardsPerPack']}장), "
-            f"1박스 {won(s['boxPrice'])}({s['packsPerBox']}팩)입니다. 박스 한 개를 뜯으면 카드 {box_cards}장이 "
-            f"나오고, 박스 정가를 장수로 나누면 장당 약 {won(per_card)}입니다."
+        price_line = (
+            f"1팩 {won(s['packPrice'])}({s['cardsPerPack']}장), 1박스 {won(s['boxPrice'])}({s['packsPerBox']}팩)입니다. "
+            f"박스 한 개면 카드 {box_cards}장이라 장당 약 {won(per_card)}꼴입니다."
         )
 
     if kream:
-        kream_p = (
-            f'KREAM 최근 체결가는 {e(kream["label"])} {won(kream["price"])}'
-            f"(정가 대비 {pct(base_price, kream['price'])})입니다. 배송비·수수료는 빠진 값이고 확인 시점 기준입니다."
+        kream_line = (
+            f'<p class="note">KREAM 최근 체결가는 {e(kream["label"])} {won(kream["price"])}'
+            f"(정가 대비 {pct(base_price, kream['price'])})입니다. 배송비·수수료는 빠진 값이고 확인 시점 기준입니다.</p>\n"
         )
     else:
-        kream_p = "이 세트는 아직 정리된 리셀 시세가 없습니다. 가격은 공식 정가를 기준으로 보세요."
-
-    if sid == "starter":
-        buyer_p = STARTER_BUYER.format(per=won(per_card))
-    else:
-        buyer_p = _pick(cid, CARD_PAGE_BUYERS).format(per=won(per_card))
+        kream_line = ""
 
     namesakes = [(x, y) for x, y in NAMESAKES.get(name, []) if y["id"] != cid]
     if namesakes:
@@ -1392,28 +1377,21 @@ def card_page(s, c):
     body = f"""<h1>{e(name)}<span class="code">{e(rar)}</span></h1>
 {hero}
 <div class="panel">
-  <h3 style="margin-top:4px">이 카드에 대해</h3>
-  <p>{opener}</p>
-  <p>{num_p}</p>
+  <h3 style="margin-top:4px">이 카드</h3>
+  <p>{lead} {e(note)}</p>
   <p>{rar_p}</p>
-  <p>{e(note)}</p>
   <p>{tag_p}</p>
 </div>
-<h2>수록 세트와 정가</h2>
-<p>{price_p}</p>
-<p>{kream_p}</p>
-<p>{buyer_p}</p>
-<p><a class="cta ghost" href="../sets/{sid}.html">{e(short)} 페이지 보기</a>
+<h2>수록 세트와 값</h2>
+<p>{price_line}</p>
+{kream_line}<p><a class="cta ghost" href="../sets/{sid}.html">{e(short)} 페이지 보기</a>
 <a class="cta ghost" href="../guides/price-channels.html">정가 구매처 비교</a>
 <a class="cta ghost" href="../guides/market-pop.html">시세·팝수 읽는 법</a></p>
-<h2>세트 안에서의 자리</h2>
-<p>{e(short)}에서 이 사이트가 정리한 대표 카드는 {rep_total}종이고, 그중 {order}번째로 소개하는 카드입니다.
-같은 세트 카드를 함께 보면 어떤 카드를 노릴지 정하기 쉬워집니다.</p>
+<h2>같은 세트의 다른 카드</h2>
+<p>{e(short)} 대표 카드 {rep_total}종 가운데 이 카드와 레어도가 가까운 순서로 실었습니다. 카드를 누르면 레어도·정가·세트 위치가 이어집니다.</p>
 <div class="cards">{sib_html}
 <a class="card-link" href="./"><span class="t">카드 도감 전체 {len(ALL_CARDS)}종</span><span class="s">확장팩별 대표 카드를 한 페이지에서</span></a></div>
-{namesake_html}
-<p class="note">이 페이지의 숫자는 공개 자료를 정리한 값이고, 리셀 시세는 확인 시점 기준입니다. 카드 번호·레어도·수록 정보는 공식 카드 목록이 최종 기준이며, 포켓몬카드모아는 카드를 판매하지 않습니다.</p>
-"""
+{namesake_html}"""
 
     ld = [
         {
@@ -1551,10 +1529,266 @@ def cards_index_page():
     )
 
 
+# ------------------------------------------------------------------ 소식 아카이브
+# /news/index.html · /news/{slug}.html — 아이보리 종이·검은 잉크·딱 한 가지 붉은 강조색만 쓰는
+# 라이트 매거진 톤. 색과 글꼴은 assets/css/news.css 에서만 정의한다(style.css 를 물려받지 않는다).
+def ko_date(iso):
+    import datetime
+    d = datetime.date.fromisoformat(iso)
+    return f"{d.year}년 {d.month}월 {d.day}일 ({'월화수목금토일'[d.weekday()]})"
+
+
+def news_head(path, title, desc, hero_url=None, jsonld=None, og_type="article"):
+    r = rel(path)
+    url = page_url(path)
+    og_img = hero_url or OG_IMAGE
+    extra = ""
+    if jsonld:
+        extra = (
+            '<script type="application/ld+json">'
+            + json.dumps(jsonld, ensure_ascii=False, separators=(",", ":"))
+            + "</script>\n"
+        )
+    return f"""<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="{SITE_NAME}">
+<link rel="canonical" href="{url}">
+<meta property="og:type" content="{og_type}">
+<meta property="og:site_name" content="{SITE_NAME}">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{url}">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:image" content="{og_img}">
+<meta property="og:image:alt" content="{e(title)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{e(title)}">
+<meta name="twitter:description" content="{e(desc)}">
+<meta name="twitter:image" content="{og_img}">
+<meta name="theme-color" content="#f7f3ea">
+<link rel="icon" href="{FAVICON}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="{r}assets/css/news.css?v={NEWS_CSS_V}">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id={GA_ID}"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){{dataLayer.push(arguments);}}
+  gtag('js', new Date());
+  gtag('config', '{GA_ID}');
+</script>
+{ADSENSE_SNIPPET}{extra}</head>
+<body class="news">
+<header class="masthead">
+  <div class="wrap">
+    <a class="mh-brand" href="{r}">{SITE_NAME}<span>POKEMON CARD MOA</span></a>
+    <nav class="mh-nav" aria-label="소식 메뉴">
+      <a href="{r}news/" aria-current="true">소식</a>
+      <a href="{r}sets/">확장팩 도감</a>
+      <a href="{r}cards/">카드 도감</a>
+      <a href="{r}guides/">가이드</a>
+      <a href="{r}">재고·정가 찾기</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+"""
+
+
+def news_foot(path):
+    r = rel(path)
+    return f"""</main>
+<footer class="news-foot">
+  <div class="wrap">
+    <p class="fine">{SITE_NAME}는 포켓몬·포켓몬코리아와 무관한 비공식 정보 사이트입니다. 가격·일정은 공개 자료를 정리한 값이고, 카드 이미지의 권리는 각 권리자에게 있습니다. 구매 판단과 결과는 이용자에게 있습니다.</p>
+    <p class="foot-links"><a href="{r}">홈</a><a href="{r}news/">소식</a><a href="{r}about.html">사이트 소개</a><a href="{r}privacy.html">개인정보처리방침</a><a href="{r}terms.html">이용약관</a><a href="{r}sitemap.xml">사이트맵</a></p>
+    <p class="fine">© 2026 {SITE_NAME}</p>
+  </div>
+</footer>
+</body>
+</html>
+"""
+
+
+def news_article_ld(n, path):
+    url = page_url(path)
+    hero = n.get("hero") or {}
+    d = {
+        "@context": "https://schema.org",
+        "@type": "NewsArticle",
+        "@id": url + "#article",
+        "headline": n["title"],
+        "description": n["deck"],
+        "url": url,
+        "image": [BASE + "/" + (hero.get("og") or hero["src"])] if hero.get("src") else [OG_IMAGE],
+        "datePublished": n["date"] + "T09:00:00+09:00",
+        "dateModified": (n.get("updated") or n["date"]) + "T09:00:00+09:00",
+        "inLanguage": "ko-KR",
+        "articleSection": n.get("kicker"),
+        "author": {"@type": "Organization", "name": SITE_NAME, "url": SITE_HOME},
+        "publisher": publisher_ld(),
+        "isPartOf": {"@type": "WebSite", "@id": SITE_HOME + "#website", "url": SITE_HOME, "name": SITE_NAME},
+        "mainEntityOfPage": {"@type": "WebPage", "@id": url},
+    }
+    bc = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": SITE_NAME, "item": BASE + "/"},
+            {"@type": "ListItem", "position": 2, "name": "소식", "item": BASE + "/news/"},
+            {"@type": "ListItem", "position": 3, "name": n["title"], "item": url},
+        ],
+    }
+    return [bc, d]
+
+
+def news_page(n):
+    slug = n["slug"]
+    path = f"news/{slug}.html"
+    hero = n.get("hero") or {}
+    og_src = hero.get("og") or hero.get("src")
+    hero_url = (BASE + "/" + og_src) if og_src else None
+
+    blocks = []
+    for sec in n["sections"]:
+        paras = "".join(f"<p>{p}</p>" for p in sec.get("paras", []))
+        items = sec.get("list") or []
+        ul = "<ul>" + "".join(f"<li>{x}</li>" for x in items) + "</ul>" if items else ""
+        blocks.append(f"<h2>{e(sec['h'])}</h2>\n{paras}\n{ul}")
+    body_html = "\n".join(blocks)
+
+    facts = "".join(
+        f'<div class="fr"><dt>{e(k)}</dt><dd>{v}</dd></div>' for k, v in n.get("facts", [])
+    )
+    sources = "".join(
+        f'<li><a href="{e(s["url"])}" target="_blank" rel="noopener">{e(s["label"])}</a></li>'
+        for s in n.get("sources", [])
+    )
+    related = "".join(
+        f'<li><a href="{e(x["href"])}">{e(x["label"])}</a></li>' for x in n.get("related", [])
+    )
+
+    order = [x["slug"] for x in NEWS_SORTED]
+    i = order.index(slug)
+    newer = NEWS_SORTED[i - 1] if i > 0 else None
+    older = NEWS_SORTED[i + 1] if i + 1 < len(NEWS_SORTED) else None
+    pager = [
+        f'<a class="pg prev" href="{older["slug"]}.html"><span>이전 소식</span>{e(older["title"].split(" — ")[0])}</a>'
+        if older else '<span></span>',
+        f'<a class="pg next" href="{newer["slug"]}.html"><span>다음 소식</span>{e(newer["title"].split(" — ")[0])}</a>'
+        if newer else '<span></span>',
+    ]
+
+    title = f"{n['title']} | {SITE_NAME} 소식"
+    desc = n["deck"]
+    crumb = (
+        '<nav class="crumbs" aria-label="현재 위치">'
+        f'<a href="../">{e(SITE_NAME)}</a><span aria-hidden="true">›</span>'
+        '<a href="./">소식</a><span aria-hidden="true">›</span>'
+        f'<span aria-current="page">{e(n["kicker"])}</span></nav>'
+    )
+
+    body = f"""{crumb}
+<article class="piece">
+  <p class="kicker">{e(n['kicker'])}</p>
+  <h1>{e(n['title'])}</h1>
+  <p class="deck">{e(n['deck'])}</p>
+  <p class="byline"><time datetime="{n['date']}">{ko_date(n['date'])}</time> · {SITE_NAME} 편집</p>
+  <figure class="hero-shot">
+    <img src="../{e(hero['src'])}" alt="{e(hero.get('alt') or n['title'])}" width="{hero.get('w', 1080)}" height="{hero.get('h', 1350)}" loading="eager" decoding="async">
+    <figcaption>{e(hero.get('caption') or '')}</figcaption>
+  </figure>
+  <div class="body">
+{body_html}
+  </div>
+  <section class="factbox" aria-labelledby="facts-h">
+    <h2 id="facts-h">한눈에 보기</h2>
+    <dl>{facts}</dl>
+  </section>
+  <section class="sources" aria-labelledby="src-h">
+    <h2 id="src-h">확인한 자료</h2>
+    <ul>{sources}</ul>
+    <p class="fine">금액·기간은 각 원문이 공지한 값이고, 확인한 날짜는 이 글의 날짜와 같습니다. 원문과 이 글이 다를 때는 원문이 우선이며, 알려 주시면 바로 고칩니다.</p>
+  </section>
+  <aside class="related" aria-labelledby="rel-h">
+    <h2 id="rel-h">이어서 볼 페이지</h2>
+    <ul>{related}</ul>
+  </aside>
+  <nav class="pager" aria-label="다른 소식">{pager[0]}{pager[1]}</nav>
+</article>
+"""
+    return path, news_head(
+        path, title, desc, hero_url=hero_url, jsonld=news_article_ld(n, path), og_type="article"
+    ) + body + news_foot(path)
+
+
+def news_index_page():
+    path = "news/index.html"
+    cards = []
+    for n in NEWS_SORTED:
+        hero = n.get("hero") or {}
+        tw = 480
+        th = round(tw * hero.get("h", 1350) / hero.get("w", 1080)) if hero.get("w") else 600
+        thumb = (
+            f'<img src="../{e(hero.get("thumb") or hero["src"])}" alt="{e(hero.get("alt") or n["title"])}" '
+            f'width="{tw}" height="{th}" loading="lazy" decoding="async">'
+            if hero.get("src") else ""
+        )
+        cards.append(
+            f'<li class="feed-item">'
+            f'<a class="thumb" href="{n["slug"]}.html" tabindex="-1" aria-hidden="true">{thumb}</a>'
+            f'<div class="txt"><p class="kicker">{e(n["kicker"])} · <time datetime="{n["date"]}">{ko_date(n["date"])}</time></p>'
+            f'<h2><a href="{n["slug"]}.html">{e(n["title"])}</a></h2>'
+            f'<p class="sum">{e(n["deck"])}</p></div></li>'
+        )
+
+    items = [
+        {"@type": "ListItem", "position": i, "name": n["title"], "url": page_url(f"news/{n['slug']}.html")}
+        for i, n in enumerate(NEWS_SORTED, start=1)
+    ]
+    ld = [
+        {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": SITE_NAME, "item": BASE + "/"},
+                {"@type": "ListItem", "position": 2, "name": "소식", "item": BASE + "/news/"},
+            ],
+        },
+        collection_ld(path, "포켓몬카드모아 소식 아카이브", NEWS_DOC["lead"], items, about_name="포켓몬 카드"),
+    ]
+    title = f"소식 아카이브 — 발매·대회·이벤트를 1차 출처로 정리 | {SITE_NAME}"
+    body = f"""<header class="archive-head">
+  <p class="kicker">ARCHIVE</p>
+  <h1>{e(NEWS_DOC['title'])}</h1>
+  <p class="deck">{e(NEWS_DOC['lead'])}</p>
+  <p class="byline">최근 정리 {len(NEWS_SORTED)}편 · 기준일 {ko_date(NEWS_DOC['updatedAt'])}</p>
+</header>
+<ul class="feed">
+{''.join(cards)}
+</ul>
+<section class="how">
+  <h2>이 아카이브를 만드는 법</h2>
+  <p>새 소식은 포켓몬코리아·포켓몬 카드 게임·포켓몬 GO의 공식 공지와 보도를 확인해 적습니다. 가격·기간·구성은 원문에 적힌 값만 쓰고, 확인되지 않은 값은 비우거나 '미확인'으로 남깁니다.</p>
+  <p>이미 지난 일정은 지우지 않고 날짜를 그대로 둡니다. 발매일이 지난 글은 '무엇이 있었는지'를 남기는 기록이 되고, 다음 시즌을 준비할 때 비교 기준이 됩니다.</p>
+  <p>잘못된 값이나 바뀐 일정을 발견하시면 <a href="../about.html">사이트 소개</a>에 적힌 메일로 알려 주세요. 확인 후 이 글에 반영하고, 고친 날짜를 함께 남깁니다.</p>
+</section>
+"""
+    return path, news_head(path, title, NEWS_DOC["lead"], jsonld=ld, og_type="website") + body + news_foot(path)
+
+
 # ------------------------------------------------------------------ 빌드
 def sitemap(paths):
     fixed = [
-        ("", "2026-12-08", "daily", "1.0"),
+        ("", "2026-12-10", "daily", "1.0"),
         ("privacy.html", "2026-11-18", "yearly", "0.3"),
         ("terms.html", "2026-11-18", "yearly", "0.3"),
     ]
@@ -1563,8 +1797,16 @@ def sitemap(paths):
         entries.append((BASE + "/" + loc, lm, cf, pr))
     for p in sorted(paths):
         cf = "weekly"
+        lm = LAST_MOD
         if p in ("sets/index.html", "guides/index.html", "cards/index.html", "about.html"):
             pr = "0.8"
+        elif p == "news/index.html":
+            pr = "0.8"
+        elif p.startswith("news/"):
+            slug = p[len("news/"):-len(".html")]
+            entry = NEWS_BY_SLUG.get(slug, {})
+            lm = entry.get("updated") or entry.get("date") or LAST_MOD
+            pr, cf = "0.7", "monthly"
         elif p.startswith("sets/m6a"):
             pr = "0.9"
         elif p.startswith("cards/"):
@@ -1572,7 +1814,7 @@ def sitemap(paths):
             pr, cf = "0.6", "monthly"
         else:
             pr = "0.7"
-        entries.append((BASE + "/" + p, LAST_MOD, cf, pr))
+        entries.append((BASE + "/" + p, lm, cf, pr))
     out = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for loc, lm, cf, pr in entries:
         out.append("  <url>")
@@ -1601,7 +1843,10 @@ def main():
     for s, c in ALL_CARDS:
         p, h = card_page(s, c)
         pages[p] = h
-
+    pages[news_index_page()[0]] = news_index_page()[1]
+    for n in NEWS_SORTED:
+        p, h = news_page(n)
+        pages[p] = h
     sm = sitemap(pages.keys())
 
     if args.check:
