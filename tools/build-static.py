@@ -1433,18 +1433,14 @@ def card_page(s, c):
     # 이 사이트는 카드를 판매하지 않으므로 Product/Offer 스키마를 쓰지 않는다 — Product는
     # offers(또는 review·aggregateRating)가 있어야 Google 제품 스니펫 검사를 통과하는데,
     # 판매하지 않는 페이지에 offer를 지어내면 구조화 데이터 가이드라인 위반이 된다.
+    # Thing 은 isPartOf 를 갖지 않으므로 세트 연결은 additionalProperty 로만 남긴다
+    # (schema.org validator 의 UNKNOWN_FIELD 경고를 피하려는 것).
     card_about = {
         "@type": "Thing",
         "@id": page_url(path) + "#card",
         "name": f"{name} ({rar})",
         "description": desc,
         "image": (BASE + img_url) if img_url else OG_IMAGE,
-        "isPartOf": {
-            "@type": "CollectionPage",
-            "@id": f"{BASE}/sets/{sid}.html#collection",
-            "name": s["name"],
-            "url": f"{BASE}/sets/{sid}.html",
-        },
         "additionalProperty": [
             {"@type": "PropertyValue", "name": "분류", "value": "포켓몬 카드"},
             {"@type": "PropertyValue", "name": "레어도", "value": rar},
