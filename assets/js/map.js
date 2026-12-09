@@ -2184,9 +2184,15 @@ window.PokeMoaMap = (function () {
   /* 한 매장의 조회 시각 — 중계 응답(updatedAt)이 기준이고, 이마트·롯데는 자기 시각을 쓴다 */
   function storeFreshness(s, nowMs) {
     if (!s) return null;
-    if (s.relay) return s.relayAt ? freshnessOf(s.relayAt, nowMs) : null;
-    if (s.emart) return s.emartAtIso ? freshnessOf(s.emartAtIso, nowMs) : null;
-    return null;
+    var f = null;
+    if (s.relay) f = s.relayAt ? freshnessOf(s.relayAt, nowMs) : null;
+    else if (s.emart) f = s.emartAtIso ? freshnessOf(s.emartAtIso, nowMs) : null;
+    /* 이마트 값은 태블릿 중계가 아니라 브라우저가 이마트 API 를 직접 부른 값이다 —
+       '중계 끊김'이라 적으면 사실과 다르므로, 오래되면 「지연」으로만 적고 경과를 보인다 */
+    if (f && s.emart && f.state === "offline") {
+      f = { state: "stale", ageMs: f.ageMs, rel: f.rel, abs: f.abs, badge: "지연" };
+    }
+    return f;
   }
 
   /* ------------------------------------ 카드가 아닌 액세서리·용품 거르기 */
