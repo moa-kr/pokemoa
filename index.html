@@ -60,7 +60,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="assets/img/icons/apple-touch-icon-180.png?v=3">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='9'%20fill='%23F5B301'/%3E%3Crect%20x='7.0'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'/%3E%3Crect%20x='17.5'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E%3Crect%20x='7.0'%20y='17.5'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E%3Cpath%20d='M22.02%2017.46L18.30%2021.59L20.83%2021.59L20.37%2025.04L24.20%2020.91L21.67%2020.91Z'%20fill='%23FFFFFF'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/style.css?v=193" fetchpriority="high">
+<link rel="stylesheet" href="assets/css/style.css?v=194" fetchpriority="high">
 
 <!-- 첫 페인트 전 숨김(pre-paint) — 2026-12-05
      어드민에서 꺼 둔 섹션(첫 화면 소개 · GS25 팝업/피규어 등)은 site-config-loader 가
@@ -840,6 +840,8 @@
           <span data-legend="check" aria-hidden="true"><i class="l-check"></i>미조회</span>
           <span data-legend="seven" aria-hidden="true"><i class="l-policy"></i>세븐 위치만</span>
           <span data-legend="offline" aria-hidden="true"><i class="l-offline"></i>오프라인 판매처</span>
+          <!-- v4.105 — 15분 넘게 갱신되지 않은 값이 있을 때만 나타나는 범례 키 -->
+          <span data-legend="stale" aria-hidden="true" hidden><i class="l-stale"></i>지연</span>
         </div>
       </div>
 
@@ -876,7 +878,7 @@
     <details class="status-guide-fold" id="mapStatusGuide" data-section="map-status">
       <summary>
         <span class="sgf-title">지도 표시 안내</span>
-        <span class="sgf-count">6개</span>
+        <span class="sgf-count">7개</span>
         <span class="sgf-more">안내 보기</span>
       </summary>
       <div class="status-guide">
@@ -886,6 +888,7 @@
         <div><b data-copy="status5Title">오프라인 판매처</b><span data-copy="status5Desc">이마트·롯데마트·토이저러스는 실시간 재고를 조회하고(토이저러스는 같은 건물 롯데마트에 함께 표시), 홈플러스·아트박스·공식 자판기·카드샵은 위치만 표시합니다.</span></div>
         <div><b>세븐일레븐 위치 안내</b><span>세븐일레븐은 앱에서만 재고를 알려 줍니다. 이 사이트는 <b>매장 위치만</b> 안내합니다.</span></div>
         <div><b>이마트 실시간 점포 재고</b><span>이마트는 이마트 앱 점포 재고를 직접 조회해 <b>재고 수량·품절·수량 비공개·오늘 휴무</b>를 표시합니다. 수량 비공개는 이마트 앱이 수량을 감추는 상태라 매장에 물어보셔야 합니다.</span></div>
+        <div><b>지연 · 중계 끊김</b><span>재고는 조회한 그 순간의 값입니다. 화면은 6분마다 한 번 새로 조회하고, 카드·목록에 <b>마지막 확인 시각과 경과(3분 전)</b>를 함께 적습니다. 15분 넘게 갱신되지 않으면 <b>지연</b>, 1시간을 넘으면 <b>중계 끊김</b>으로 수량을 감춥니다.</span></div>
       </div>
     </details>
 
@@ -2015,8 +2018,8 @@
 <script src="assets/js/json-cache.js?v=1"></script>
 <script src="assets/js/emart.js?v=141"></script>
 <script src="assets/js/lottemart.js?v=8"></script>
-<script src="assets/js/map.js?v=163"></script>
-<script src="assets/js/app.js?v=189"></script>
+<script src="assets/js/map.js?v=164"></script>
+<script src="assets/js/app.js?v=190"></script>
 <!-- GS25 팜사이즈 원더 피규어 — 안내 팝업·상품 전환·주변 GS25 재고 조회 (data.js 의 figure) -->
 <script src="assets/js/figure.js?v=145"></script>
 <!-- 공식 콜라보 — assets/data/collabs.json 을 읽어 일정·소식 > 공식 콜라보 칸을 그립니다. -->

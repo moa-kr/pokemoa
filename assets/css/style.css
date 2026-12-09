@@ -1263,6 +1263,9 @@ body.figure-mode .map-brief-toggle { display: none; }
 }
 .map-legend .l-none { background: #94a3b8; }
 .map-legend .l-policy { background: #8aa0bd; }
+/* v4.105 — 「지연」(15분 넘게 갱신 없음) 키. 필요할 때만 보인다 */
+.map-legend .l-stale { background: #fff; border: 2px solid #e0a11c; box-sizing: border-box; }
+.map-legend span[hidden] { display: none; }
 
 .map-scale {
   position: absolute;
@@ -2502,6 +2505,8 @@ body.figure-mode .map-brief-toggle { display: none; }
 .ms-dot.is-snapshot { background: var(--amber); box-shadow: 0 0 0 3px rgba(240, 165, 0, 0.18); }
 .ms-dot.is-busy { background: #2f6df6; animation: pm-pulse 1.1s ease-in-out infinite; }
 .ms-dot.is-relay { background: #0f9d63; box-shadow: 0 0 0 3px rgba(15, 157, 99, 0.18); }
+/* v4.105 — 재고 값이 늦었을 때(지연·중계 연결 끊김)의 노란 점 */
+.ms-dot.is-stale { background: var(--amber, #e0a11c); box-shadow: 0 0 0 3px rgba(224, 161, 28, 0.2); }
 @keyframes pm-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 .ms-text { flex: 1; min-width: 180px; font-weight: 600; color: #475569; line-height: 1.45; }
 .ms-retry {
@@ -2561,6 +2566,34 @@ body.figure-mode .map-brief-toggle { display: none; }
 }
 
 .chip.chip-relay { background: #e6f7ef; border: 1px solid #b9e6d2; color: #0b7a4b; font-weight: 700; }
+/* v4.105 — 갱신이 늦은 재고 칩. 초록(실시간) 대신 늘린 노랑으로 바꾸고
+   경과 시간("18분 전")을 작게 덧붙인다. */
+.chip.chip-relay.is-aged { background: #fff4e0; border-color: #f0d59a; color: #8a5a05; }
+.chip .chip-age { font-style: normal; font-weight: 800; opacity: 0.9; }
+.chip.chip-stale { background: #fff4e0; border: 1px solid #f0d59a; color: #8a5a05; font-weight: 700; }
+.chip.chip-relay-off { background: #eef1f6; border: 1px solid #d7dfea; color: #5b6577; font-weight: 700; }
+/* 말풍선 안의 경과 시간 — 브랜드 색 위에서도 읽히게 작게, 지연이면 노란 캡슐 */
+.pm-marker .pm-pill .pm-age {
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  opacity: 0.85;
+  padding-left: 5px;
+  margin-left: 1px;
+  border-left: 1px solid rgba(255, 255, 255, 0.45);
+}
+.pm-marker .pm-pill.status-check .pm-age,
+.pm-marker .pm-pill.status-none .pm-age { border-left-color: #cbd5e5; }
+.pm-marker .pm-pill .pm-age.is-stale {
+  opacity: 1;
+  color: #6b4300;
+  background: #ffe9b8;
+  border-left: 0;
+  border-radius: 999px;
+  padding: 1px 5px;
+  margin-left: 2px;
+}
 .pm-pill.is-relay { box-shadow: 0 3px 10px rgba(15, 157, 99, 0.28); }
 /* v2.6 — 수량 비공개(이마트24 9999)·일부 미조회 표식 */
 .chip.chip-undisclosed { background: #fdf6e3; border: 1px solid #f0dfae; color: #8a6410; font-weight: 700; }

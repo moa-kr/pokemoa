@@ -1185,10 +1185,17 @@
     var bits = [];
     if (q) bits.push(q + "팩");
     if (boxQ) bits.push(boxQ + "박스");
-    var label = bits.length
-      ? "실시간 " + bits.join(" · ")
-      : (s.relayHidden ? "재고 있음" : "실시간 0팩");
-    return '<span class="chip chip-relay">' + label + "</span>";
+    /* 마지막 갱신 시각 — 상대 시간은 칩에, 정확한 시각은 title 에 함께 적는다.
+       경과가 15분을 넘으면 「실시간」을 떼고 늘린 색으로 바꿔 오래된 값임을 드러낸다. */
+    var f = (window.PokeMoaFreshness && window.PokeMoaFreshness.of) ? window.PokeMoaFreshness.of(s) : null;
+    var aged = !!(f && f.state !== "fresh");
+    var body = bits.length
+      ? bits.join(" · ")
+      : (s.relayHidden ? "재고 있음" : "0팩");
+    var label = (aged ? "" : "실시간 ") + body;
+    return '<span class="chip chip-relay' + (aged ? " is-aged" : "") + '"' +
+      (f && f.abs ? ' title="마지막 확인 ' + escapeHtml(f.abs) + (f.rel ? " · " + escapeHtml(f.rel) : "") + '"' : "") + ">" +
+      label + (f && f.rel ? ' · <i class="chip-age">' + escapeHtml(f.rel) + "</i>" : "") + "</span>";
   }
 
   /* 정렬: v4.91 부터 매장 목록은 언제나 가까운 거리순이다
@@ -1287,6 +1294,7 @@
     shown.forEach(function (s) {
       var b = D.brandMeta[s.brand] || { label: s.brand, short: "?", color: "#1b2a4a" };
       var dist = s.distance < 1000 ? Math.round(s.distance) + "m" : (s.distance / 1000).toFixed(1) + "km";
+      var sf = (window.PokeMoaFreshness && window.PokeMoaFreshness.of) ? window.PokeMoaFreshness.of(s) : null;
       var sLabel = s.emart
         ? (s.emartState === "in" ? "재고 있음" : s.emartState === "undisclosed" ? "수량 비공개" : "품절")
         : (s.offline
@@ -1295,6 +1303,8 @@
             : (s.relay && s.relayPartial && s.status !== "in" ? "일부 미조회"
               : (s.relay && s.relayPartial ? "재고 있음 · 일부 미조회"
                 : (!s.relay && s.status === "none" ? "미조회" : statusText[s.status])))));
+      /* 오래된 값이면 상태 배지에 『지연』을 붙인다 — 목록만 보고 지나치지 않게 */
+      if (sf && sf.state !== "fresh" && sf.badge) sLabel += " · " + sf.badge;
       var item = document.createElement("li");
       var btn = document.createElement("button");
       btn.type = "button";
@@ -1311,7 +1321,9 @@
         '<span class="s-meta">' +
         '<span class="status-badge ' + (policyOnlyBrand(s.brand) ? "policy" : s.status) + '">' + sLabel + "</span>" +
         (s.emart
-          ? '<span class="chip chip-relay">' + (s.emartState === "in" ? "실시간 " + s.emartQty + "개" : s.emartState === "undisclosed" ? "매장 문의" : "0개") + '</span>' +
+          ? '<span class="chip chip-relay' + (sf && sf.state !== "fresh" ? " is-aged" : "") + '">' +
+              (s.emartState === "in" ? (sf && sf.state !== "fresh" ? "" : "실시간 ") + s.emartQty + "개" : s.emartState === "undisclosed" ? "매장 문의" : "0개") +
+              (sf && sf.rel ? ' · <i class="chip-age">' + escapeHtml(sf.rel) + "</i>" : "") + '</span>' +
             (s.emartClosed ? '<span class="chip chip-closed">오늘 휴무</span>'
               : (s.emartOutside ? '<span class="chip chip-hours">영업시간 외</span>' : ""))
           : (s.offline
@@ -1561,7 +1573,8 @@
       relay.state = "online";
       relayRender();
       trackEvent("relay_connect", { status: "online", auto: opts.silent ? 1 : 0 });
-      relayRefresh(!!opts.manual);
+      /* (재)연결 뒤에는 반드시 한 번 새로 조회한다 — 오래된 값을 그대로 두지 않는다 */
+      relayRefresh(!!opts.manual, true);
     }).catch(function (err) {
       relay.state = "error";
       relayRender();
@@ -1570,7 +1583,7 @@
     });
   }
 
-  function relayRefresh(manual) {
+  function relayRefresh(manual, force) {
     /* GS25 팜사이즈 원더 피규어를 고른 동안에는 카드 재고를 덮어쓰지 않는다
        (피규어 모드는 figure.js 가 /api/gs25 로 따로 조회해 지도에 얹는다). */
     if (window.PokeMoaFigure && window.PokeMoaFigure.isActive && window.PokeMoaFigure.isActive()) return;
@@ -1593,7 +1606,7 @@
        새 매장 탐색(search-start) 뒤에는 번호가 달라지므로 그대로 다시 묻는다 —
        지도가 새로 그려졌는데 새 응답을 안 받는 일은 없다.
        사용자가 직접 누른 조회(manual)는 항상 돈다. */
-    if (!manual && relay.lastAppliedKey === key && relay.lastAppliedSeq === relay.searchSeq && relay.lastAppliedSeq >= 0) {
+    if (!manual && !force && relay.lastAppliedKey === key && relay.lastAppliedSeq === relay.searchSeq && relay.lastAppliedSeq >= 0) {
       relay.pending = false;
       return;
     }
@@ -1656,7 +1669,14 @@
         relay.lastCount = 0;
         relayRender();
         bpRelayFail();
-        if (window.PokeMoaMap) window.PokeMoaMap.clearRelay();
+        /* v4.105 — 오류라고 해서 받아 둔 수량을 바로 지우지 않는다. 화면이 「중계 연결
+           끊김 · 마지막 확인 3분 전」을 함께 보여 주고, 값이 15분을 넘기면 지연, 1시간을
+           넘기면 수량을 감춘다(map.js tickRelayFreshness). 처음부터 연결이 안 된 경우는
+           지울 값도 없다. */
+        if (window.PokeMoaMap && window.PokeMoaMap.setRelayLink) window.PokeMoaMap.setRelayLink(false);
+        var age = relayDataAge();
+        showMapNotice("중계 연결이 끊겼습니다" + (age ? " · 마지막 확인 " + age.rel + " (" + age.abs + ")" : "") +
+          " — 자동으로 다시 시도합니다");
       })
       .finally(function () {
         clearTimeout(timer);
@@ -1678,6 +1698,52 @@
     clearTimeout(relay.timer);
     relay.timer = setTimeout(function () { relayRefresh(false); }, 900);
   }
+
+  /* -------------------------------- 재고 신선도 · 자동 갱신 (v4.105)
+     중계는 같은 좌표 요청을 5분 동안 메모리 캐시로 돌려준다(relay/server.js `RELAY_CACHE_MS`).
+     그래서 화면이 가만히 있어도 6분마다 한 번 조용히 다시 조회해, 보이는 값이 늘 6분 안쪽이 되게
+     한다. 화면이 가려져 있으면 건너뛰고, 다시 보이는 순간 오래된 값이면 바로 한 번 조회한다.
+     이 주기가 있어야 「지연(15분)」이 정상 상태에서 뜨지 않는다. */
+  var RELAY_AUTO_MS = 6 * 60 * 1000;
+  function relayDataAge() {
+    var api = window.PokeMoaFreshness;
+    var root = (window.PokeMoaMap && window.PokeMoaMap.getState) ? window.PokeMoaMap.getState() : null;
+    if (!api || !root || !root.relayAt) return null;
+    return api.at(root.relayAt);
+  }
+  function relayAutoKick() {
+    if (document.hidden) return;
+    var age = relayDataAge();
+    if (!age) return;   /* 받아 둔 중계 값이 없으면 갱신할 것도 없다 */
+    if (relay.state === "online" && age.ageMs < RELAY_AUTO_MS) return;
+    if (relay.state === "online") { relayRefresh(false, true); return; }
+    /* 끊긴 상태 — 주소가 있으면 다시 붙어 본다(성공하면 스스로 새로 조회한다) */
+    if (relay.url) relayConnect(relay.url, { silent: true });
+  }
+  /* 「실시간 다시 조회」 버튼 — 지도 재조회(map.retry)와 함께 중계도 다시 붙인다.
+     (끊긴 상태에서 지도만 다시 그리면 relayScheduleRefresh 가 state=error 라 건너뛰어
+     재고가 영영 돌아오지 않는다) */
+  function relayReconnect() {
+    if (relay.state === "online") { relayRefresh(false, true); return; }
+    if (relay.url) relayConnect(relay.url, { silent: true });
+  }
+  setInterval(relayAutoKick, 60000);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) relayAutoKick();
+  });
+
+  /* 경과 문구·상태줄을 따라가게(map.js 30초 틱) — 범례의 「지연」 키도 필요할 때만 보인다 */
+  function syncFreshLegend(f) {
+    var key = $('[data-legend="stale"]');
+    if (!key) return;
+    key.hidden = !(f && f.state === "stale");
+  }
+  document.addEventListener("pokemoa:freshness", function (e) {
+    var d = e.detail || {};
+    if (d.badge) renderBadge(d.badge);
+    syncFreshLegend(d.freshness);
+    drawStoreList();
+  });
 
   /* 지도가 새로 조회를 끝낼 때마다(지역 변경·내 위치) 실재고도 같이 새로 받는다 */
   document.addEventListener("pokemoa:loaded", relayScheduleRefresh);
@@ -1738,6 +1804,7 @@
   if (mapRetry) {
     mapRetry.addEventListener("click", function () {
       if (mapReady) window.PokeMoaMap.retry();
+      relayReconnect();
     });
   }
 

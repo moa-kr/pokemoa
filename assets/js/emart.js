@@ -257,6 +257,8 @@ window.PokeMoaEmart = (function () {
       distance: base.distance || 0,
       status: status,
       observed: hour,
+      /* 카드·목록이 경과 시간("3분 전")을 계산할 수 있게 원본 시각도 넘긴다 */
+      emartAtIso: at instanceof Date ? at.toISOString() : String(at || ""),
       unit: "개",
       note: "",
       products: products,

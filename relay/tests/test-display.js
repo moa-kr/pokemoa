@@ -24,11 +24,15 @@ const parts = [
   grab('relayUnitOf'),
   grab('relayProducts'),
   grab('relayTimeLabel'),
+  grab('agoLabel'),
+  grab('clockStamp'),
+  grab('freshnessOf'),
   grab('toRelayStore'),
   grab('stockedProducts'),
   grab('relayStackTail'),
   grab('productTagsHtml')
 ].join('\n');
+const freshConsts = src.match(/  var FRESH_STALE_MS = [^\n]+\n  var FRESH_OFFLINE_MS = [^\n]+\n/)[0];
 const consts = src.match(/  var CARD_PRODUCT_WORDS = [^\n]+\n  var CARD_ACCESSORY_WORDS = [^\n]+\n/)[0];
 const relayConsts = src.match(/  var RELAY_ORDER = [^\n]+\n  var RELAY_LABEL = [^\n]+\n/)[0];
 /* v4.96 — 팩·박스 2단위 보정 표(하이클래스 1팩을 바코드로 pack 으로 되돌린다) */
@@ -46,7 +50,7 @@ const sandbox = {
   console
 };
 vm.createContext(sandbox);
-vm.runInContext(consts + relayConsts + unitConsts + parts, sandbox);
+vm.runInContext(freshConsts + consts + relayConsts + unitConsts + parts, sandbox);
 
 let failures = 0;
 function check(name, cond, detail) {
@@ -165,6 +169,42 @@ check('스타터 세트 4개는 relayBoxQty 4', sets.relayBoxQty === 4, 'box=' +
 check('스타터 세트는 낱팩 합계에 안 들어간다(relayQty 0)', sets.relayQty === 0, 'qty=' + sets.relayQty);
 check('스타터 세트 태그는 「1박스」', /1박스/.test(sandbox.productTagsHtml(sets, 'pm-card-products', true)));
 check('스타터 세트 말풍선은 " · 4박스"', sandbox.relayStackTail(sets) === ' · 4박스', sandbox.relayStackTail(sets));
+
+/* ⑨ v4.105 재고 신선도 — 마지막 갱신 시각·경과·지연/중계 끊김 경계
+   근거: 중계는 같은 좌표를 5분 캐시(relay/server.js RELAY_CACHE_MS)하고 화면은 6분마다
+   새로 조회한다 → 정상 최대 11분. 15분 넘으면 지연, 1시간 넘으면 중계 끊김. */
+const NOW = Date.parse('2026-12-09T15:30:00+09:00');
+const ago = (min) => NOW - min * 60000;
+
+check('경과 3분 → fresh', sandbox.freshnessOf(ago(3), NOW).state === 'fresh');
+check('경과 12분(5분 캐시+6분 주기 여유) → fresh', sandbox.freshnessOf(ago(12), NOW).state === 'fresh');
+check('경과 20분 → stale · 배지 「지연」',
+  sandbox.freshnessOf(ago(20), NOW).state === 'stale' && sandbox.freshnessOf(ago(20), NOW).badge === '지연');
+check('경과 59분 → stale(아직 수량 표시)', sandbox.freshnessOf(ago(59), NOW).state === 'stale');
+check('경과 61분 → offline · 배지 「중계 끊김」',
+  sandbox.freshnessOf(ago(61), NOW).state === 'offline' && sandbox.freshnessOf(ago(61), NOW).badge === '중계 끊김');
+check('경과 문구 — 3분 전', sandbox.agoLabel(3 * 60000) === '3분 전', sandbox.agoLabel(3 * 60000));
+check('경과 문구 — 1시간 30분 전', sandbox.agoLabel(90 * 60000) === '1시간 30분 전', sandbox.agoLabel(90 * 60000));
+check('경과 문구 — 방금', sandbox.agoLabel(20000) === '방금', sandbox.agoLabel(20000));
+
+/* 정확한 시각 — 오늘이면 HH:MM, 어제면 「어제 HH:MM」, 그 전이면 「MM-DD HH:MM」.
+   날짜가 빠지면 어제 받은 값이 오늘 값처럼 읽힌다. */
+check('오늘 시각은 HH:MM', sandbox.clockStamp(Date.parse('2026-12-09T09:05:00+09:00'), NOW) === '09:05',
+  sandbox.clockStamp(Date.parse('2026-12-09T09:05:00+09:00'), NOW));
+check('어제 시각은 「어제 HH:MM」', sandbox.clockStamp(Date.parse('2026-12-08T21:40:00+09:00'), NOW) === '어제 21:40',
+  sandbox.clockStamp(Date.parse('2026-12-08T21:40:00+09:00'), NOW));
+check('그 전은 「MM-DD HH:MM」', sandbox.clockStamp(Date.parse('2026-12-06T08:00:00+09:00'), NOW) === '12-06 08:00',
+  sandbox.clockStamp(Date.parse('2026-12-06T08:00:00+09:00'), NOW));
+check('시각 없는 값은 빈 문자열', sandbox.clockStamp('', NOW) === '');
+
+/* 점포에는 원본 갱신 시각(relayAt)이 남아 카드·목록이 경과를 다시 계산할 수 있어야 한다 */
+const stamped = sandbox.toRelayStore({
+  id: 'F1', brand: 'gs25', name: '시각점', lat: 37.5, lng: 127,
+  checked: true, updatedAt: '2026-12-09T06:30:00.000Z',
+  items: [{ name: '포켓몬카드)스톰에메랄다', code: '8800286279709', unit: 'pack', state: 'in', qty: 1 }]
+});
+check('toRelayStore 가 relayAt(원본 ISO)을 남긴다', stamped.relayAt === '2026-12-09T06:30:00.000Z', stamped.relayAt);
+check('toRelayStore observed 는 시:분', /^\d{2}:\d{2}$/.test(stamped.observed), stamped.observed);
 
 console.log('\n결과: ' + (failures ? failures + '개 실패' : '모두 통과'));
 process.exit(failures ? 1 : 0);

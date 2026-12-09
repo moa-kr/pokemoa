@@ -133,7 +133,12 @@ window.PokeMoaMap = (function () {
     allow20: true,
     relay: null,        /* 실시간 재고 조회 요약 { ok, sources, at, count } */
     relayPayload: null, /* 마지막 조회 응답 — 지도 매장을 새로 그린 뒤에도 다시 얹는다 */
-    relayAt: "",
+    relayAt: "",       /* 마지막으로 **실제 조회된** 시각(응답 generatedAt) — 신선도 계산 기준 */
+    relayLinkOk: true,  /* 중계 연결 상태 — false 면 화면이 「연결 끊김」을 함께 알린다 */
+    relayOfflineAt: "",/* 1시간 넘게 갱신이 없어 수량을 감춘 시각 — 상태줄에 마지막 확인으로 남긴다 */
+    relayFresh: null,   /* 마지막으로 계산한 신선도 { state, rel, abs, badge } */
+    freshStamp: "",     /* 마지막으로 그린 경과 문구("fresh|3분 전") — 같은 분이면 다시 그리지 않는다 */
+    freshTimer: null,   /* 신선도 틱(30초) — 경과 문구를 따라가게 한다 */
     emart: null,        /* 이마트 실시간 재고 요약 { ok, count, at, stat } */
     emartPayload: null, /* 마지막 이마트 조회 결과 — 지도 매장을 새로 그린 뒤에도 다시 얹는다 */
     lottePayload: null, /* 마지막 롯데마트·토이저러스 재고 조회 결과(위와 같은 이유로 다시 얹는다) */
@@ -646,6 +651,24 @@ window.PokeMoaMap = (function () {
     return false;
   }
 
+  /* 말풍선 안의 경과 표식 — "3분 전". 재고 수치가 있는 말풍선에는 갱신 시각을 함께 붙인다
+     (정확한 시각은 상단 상태줄·카드·목록·말풍선 title 에 함께 있다). 지연이면 색이 바뀐다. */
+  var PILL_AGE_ALWAYS = true;
+  function pillAgeHtml(s) {
+    var f = storeFreshness(s);
+    if (!f || !f.rel) return "";
+    if (f.state === "fresh" && !PILL_AGE_ALWAYS) return "";
+    return '<i class="pm-age is-' + f.state + '">' + escapeHtml(f.rel) + "</i>";
+  }
+
+  /* 카드·목록의 신선도 배지 — 정상이면 없음, 지연은 「지연」, 오래되면 「중계 끊김」 (짧게) */
+  function freshnessChipHtml(s) {
+    var f = storeFreshness(s);
+    if (!f || f.state === "fresh" || !f.badge) return "";
+    return '<span class="chip chip-' + (f.state === "offline" ? "relay-off" : "stale") + '" title="' +
+      escapeHtml("마지막 확인 " + (f.abs || "") + " · " + (f.rel || "")) + '">' + escapeHtml(f.badge) + "</span>";
+  }
+
   function pillHtml(s) {
     var b = D.brandMeta[s.brand] || { short: "?", color: "#1b2a4a", ink: "#ffffff" };
     var brandVar = '--brand:' + b.color + ';--brand-ink:' + (b.ink || "#ffffff");
@@ -670,14 +693,14 @@ window.PokeMoaMap = (function () {
          문구도 '재고 있음 · 수량 비공개' → '비공개'로 줄인다(재고가 있다는 건 초록 점이 알린다). */
       html = '<span class="pm-pill status-in is-relay is-qty-hidden' + (s.relayPartial ? " is-partial" : "") + '" style="--brand:' + b.color + '">' +
         '<i class="pm-dot is-in"></i>' +
-        "<b>" + b.short + "</b><span>비공개</span></span>";
+        "<b>" + b.short + "</b><span>비공개</span>" + pillAgeHtml(s) + "</span>";
     } else if (s.status === "in" && s.relay) {
       /* 실제 조회 확인 — 브랜드 색 + 초록 점. 낱팩이 있으면 'N팩'만, 없으면 박스 수, 그것도 없으면
          수량 비공개(9999)를 9,999팩으로 세지 않고 '수량 비공개'로 적는다(relayStackTail). */
       var tail = relayStackTail(s);
       html = '<span class="pm-pill status-in is-relay' + (s.relayPartial ? " is-partial" : "") + '" style="' + brandVar + '">' +
         '<i class="pm-dot is-in"></i>' +
-        "<b>" + b.short + "</b><span>재고 있음" + tail + "</span></span>";
+        "<b>" + b.short + "</b><span>재고 있음" + tail + "</span>" + pillAgeHtml(s) + "</span>";
     } else if (s.status === "in") {
       var n = stockProductCount(s);
       html = '<span class="pm-pill status-in" style="' + brandVar + '">' +
@@ -717,12 +740,12 @@ window.PokeMoaMap = (function () {
       /* 일부 상품을 못 물었다 — '없음'으로 단정하지 않고 '일부 미조회'로 구분한다 */
       html = '<span class="pm-pill status-check is-relay-partial" style="--brand:' + b.color + '">' +
         '<i class="pm-dot is-hollow"></i>' +
-        "<span>" + b.short + " · 일부 미조회</span></span>";
+        "<span>" + b.short + " · 일부 미조회</span>" + pillAgeHtml(s) + "</span>";
     } else if (s.relay) {
       /* 실제 조회가 성공했고 재고 0으로 확인 — 차분한 회색 '없음' */
       html = '<span class="pm-pill status-none is-relay-none" style="--brand:' + b.color + '">' +
         '<i class="pm-dot" style="background:#9aa7b8"></i>' +
-        "<span>" + b.short + " · 없음</span></span>";
+        "<span>" + b.short + " · 없음</span>" + pillAgeHtml(s) + "</span>";
     } else {
       /* 아직 재고 조회가 닿지 않은 브랜드 — '미조회' (모호한 '확인' 금지).
          브랜드 색·노란 점과 겹치지 않도록 '빈 원(○)'으로 구분한다. */
@@ -881,11 +904,17 @@ window.PokeMoaMap = (function () {
   /* 매장 하나 = 말풍선(알약) 또는 저줌에서는 브랜드 칩·점 */
   function drawPill(s) {
     var stocked = stockedProducts(s);
-    /* 조회 전에는 이름만 적으므로 읽기 이름도 이름 그대로 */
+    /* 조회 전에는 이름만 적으므로 읽기 이름도 이름 그대로. 재고 수치가 있으면
+       마지막 확인 시각을 title·aria 에 함께 넣는다(상대 "3분 전" + 정확한 시각). */
+    var obsLabel = "";
+    if (!st.preQuery && (s.relay || s.emart)) {
+      var f = storeFreshness(s);
+      if (f && f.abs) obsLabel = " · 조회 " + f.abs + (f.rel ? " (" + f.rel + ")" : "");
+    }
     var label = st.preQuery ? s.name : s.name + " · " + (isPolicyBrand(s.brand) ? POLICY_NOTICE : placeLabel(s)) +
       (stocked.length
         ? " · " + stocked.map(function (p) { return p.short + " " + p.stateLabel; }).join(", ")
-        : "");
+        : "") + obsLabel;
     var node = pillNode(s, label);
     var ov = addOverlay(node, s.lat, s.lng, {
       xAnchor: 0.5,
@@ -1153,7 +1182,12 @@ window.PokeMoaMap = (function () {
       chips.push('<span class="chip chip-hours">영업시간 외</span>');
     }
     if (s.emartHours) chips.push('<span class="chip">' + escapeHtml(s.emartHours) + '</span>');
-    if (s.observed) chips.push('<span class="chip">조회 ' + escapeHtml(s.observed) + '</span>');
+    var ef = storeFreshness(s);
+    if (s.observed) {
+      chips.push('<span class="chip' + (ef && ef.state !== "fresh" ? " chip-stale" : "") + '">조회 ' + escapeHtml(s.observed) +
+        (ef && ef.rel ? " · " + escapeHtml(ef.rel) : "") + '</span>');
+    }
+    if (ef && ef.state !== "fresh") chips.push(freshnessChipHtml(s));
     if (s.phone) chips.push('<span class="chip">' + escapeHtml(s.phone) + '</span>');
     el.card.hidden = false;
     el.card.innerHTML =
@@ -1169,7 +1203,8 @@ window.PokeMoaMap = (function () {
       '</div>' +
       '<ul class="emart-stock">' + emartStockRows(s) + '</ul>' +
       '<p class="pm-card-note">이마트 앱이 보여 주는 <b>점포 전산 재고</b>를 같은 API로 직접 조회했습니다(조회 ' +
-        escapeHtml(s.observed) + '). 이마트 앱도 수량을 약 10분 단위로 갱신하니 방문 전 앱·매장 전화로 한 번 더 확인하세요.' +
+        escapeHtml(s.observed) + (ef && ef.rel ? " · " + escapeHtml(ef.rel) : "") +
+        '). 이마트 앱도 수량을 약 10분 단위로 갱신하니 방문 전 앱·매장 전화로 한 번 더 확인하세요.' +
         (s.emartClosed ? ' 오늘은 <b>휴점일(' + escapeHtml(s.emartHoliday || "오늘") + ')</b>이라 매장에서 살 수 없습니다.' : "") +
         (s.emartOutside ? ' 지금은 영업시간(' + escapeHtml(s.emartHours || "매장 문의") + ')이 아닙니다.' : "") +
         '</p>' +
@@ -1235,10 +1270,16 @@ window.PokeMoaMap = (function () {
     if (s.placeName && !s.toys) subBits.push(s.placeName + " 안");
     var navLink = "https://map.naver.com/p/search/" + encodeURIComponent(s.name);
     var whenLabel = lotteClock(L && L.at);
+    var lotteAt = (L && L.at) || (s.toys && s.toys.lotte && s.toys.lotte.at) || 0;
+    var lotteFresh = lotteAt ? freshnessOf(Number(lotteAt) || lotteAt) : null;
     var chips = [];
     if (L) {
       chips.push('<span class="chip chip-relay">' + (chain === "토이저러스" ? "토이저러스" : "롯데마트") + ' 도와센터 실시간</span>');
-      if (whenLabel) chips.push('<span class="chip">조회 ' + whenLabel + '</span>');
+      if (whenLabel) {
+        chips.push('<span class="chip' + (lotteFresh && lotteFresh.state !== "fresh" ? " chip-stale" : "") + '">조회 ' + whenLabel +
+          (lotteFresh && lotteFresh.rel ? " · " + lotteFresh.rel : "") + '</span>');
+      }
+      if (lotteFresh && lotteFresh.state === "stale") chips.push('<span class="chip chip-stale">' + lotteFresh.badge + '</span>');
     }
     if (s.phone) chips.push('<span class="chip">' + escapeHtml(s.phone) + '</span>');
 
@@ -1284,6 +1325,8 @@ window.PokeMoaMap = (function () {
     if (s.street) subBits.push(s.street);
     subBits.push(dist);
     var subLine = subBits.join(" · ");
+    var cardFresh = storeFreshness(s);
+    var cardAged = !!(cardFresh && cardFresh.state !== "fresh");
     el.card.hidden = false;
     el.card.innerHTML =
       '<div class="pm-card-head">' +
@@ -1300,10 +1343,14 @@ window.PokeMoaMap = (function () {
           ? '<span class="chip chip-policy">' + POLICY_NOTICE + "</span>"
           : (s.relay
             ? '<span class="chip chip-relay">실시간 재고</span>' +
+              freshnessChipHtml(s) +
               (s.relayHidden && !st.hideUndisclosed ? '<span class="chip chip-undisclosed">수량 비공개 ' + s.relayHidden + '종</span>' : "") +
               (s.relayPartial ? '<span class="chip chip-check">일부 미조회</span>' : "")
             : '<span class="chip chip-check">수량 미확인</span>'))) +
-      (s.observed ? '<span class="chip">' + s.observed + "</span>" : "") +
+      (s.observed
+        ? '<span class="chip' + (cardAged ? " chip-stale" : "") + '">조회 ' + escapeHtml(s.observed) +
+          (cardFresh && cardFresh.rel ? " · " + escapeHtml(cardFresh.rel) : "") + "</span>"
+        : "") +
       (s.phone ? '<span class="chip">' + escapeHtml(s.phone) + "</span>" : "") +
       "</div>" +
       productTagsHtml(s, "pm-card-products", true) +
@@ -1312,10 +1359,14 @@ window.PokeMoaMap = (function () {
         : (isPolicyBrand(s.brand)
           ? '<p class="pm-card-note">세븐일레븐은 앱에서만 재고를 확인할 수 있습니다. 매장 위치·상호는 카카오맵 장소 정보이고, <b>재고는 세븐일레븐 앱</b>에서 확인해 주세요.</p>'
           : (s.relay
-            ? '<p class="pm-card-note">편의점 앱에서 <b>실시간으로 조회한 실제 재고</b>입니다(조회 ' + escapeHtml(s.observed) + '). ' +
+            ? '<p class="pm-card-note">편의점 앱에서 <b>실시간으로 조회한 실제 재고</b>입니다(조회 ' + escapeHtml(s.observed) +
+              (cardFresh && cardFresh.rel ? " · " + escapeHtml(cardFresh.rel) : "") + '). ' +
               (s.skuCount ? '카드 ' + s.skuCount + '종을 전부 물었습니다. ' : '') +
               (s.relayHidden && !st.hideUndisclosed ? '<b>수량 비공개</b>는 매장이 수량을 공개하지 않는 상품(예: 이마트24 30주년)이라 재고가 있다는 뜻이며, 9,999팩으로 세지 않습니다. ' : '') +
               (s.relayPartial ? '일부 상품은 조회하지 못해 <b>「일부 미조회」</b>로 표시했습니다 — 「없음」으로 단정하지 않습니다. ' : '') +
+              (cardFresh && cardFresh.state === "stale"
+                ? '<b>15분 넘게 새로 조회하지 못한 값(지연)</b>이라 그사이 팔렸을 수 있습니다. ‘실시간 다시 조회’를 눌러 갱신해 주세요. '
+                : '') +
               '수량은 조회 시점 기준이므로 방문 전 매장 전화로 한 번 더 확인하세요.</p>'
             : '<p class="pm-card-note">매장 위치·상호는 카카오맵 장소 정보입니다. 이 매장은 <b>재고 수량을 확인하지 못해</b> 「미조회」로 표시합니다. 조회가 되면 실제 재고가 자동으로 채워지고, 그 전에는 방문 전 앱·매장 전화로 확인하세요.</p>'))) +
       '<a class="btn btn-sm btn-dark pm-card-link" target="_blank" rel="noopener" href="' + navLink + '">네이버 지도에서 보기</a>';
@@ -1368,6 +1419,17 @@ window.PokeMoaMap = (function () {
         action: true
       };
     }
+    /* 1시간 넘게 갱신이 없어 재고 수량을 감춘 상태 — 다른 어떤 문구보다 먼저 알린다 */
+    if (st.relayOfflineAt && !(st.relay && st.relay.count)) {
+      var offInfo = relayOfflineInfo();
+      return {
+        kind: "stale",
+        text: "중계 끊김 · 마지막 확인 " +
+          (offInfo ? (offInfo.rel === "방금" ? offInfo.abs : offInfo.rel + " (" + offInfo.abs + ")") : "이전") +
+          " — 오래된 수량은 표시하지 않습니다 · 지금 재고는 ‘내 위치로 찾기’로 확인",
+        action: true
+      };
+    }
     /* v4.93 — 첫 화면(조회 전): 미리 저장한 매장 위치만 그린 상태임을 적고, 조회는 버튼으로 */
     if (st.bootPreview) {
       return {
@@ -1394,19 +1456,26 @@ window.PokeMoaMap = (function () {
         /* 세븐일레븐은 재고 조회 대상이 아니다 — 배지 이름에도 넣지 않는다 */
         if (src && src.ok && src.count && !isPolicyBrand(k)) names.push(RELAY_LABEL[k]);
       });
+      var fr = relayFreshness() || { state: "fresh", rel: "", abs: "", badge: "" };
+      var late = fr.state === "stale" || !st.relayLinkOk;
+      var when = fr.rel ? fr.rel + (fr.abs ? " (" + fr.abs + ")" : "") : "";
       return {
-        kind: "relay",
+        kind: late ? "stale" : "relay",
         text: "실시간 재고 · " + (names.length ? names.join("·") + " " : "") + st.relay.count +
           "곳 확인" + (emartNote ? " · " + emartNote : "") +
-          " · 조회 " + relayTimeLabel(st.relayAt),
-        action: false
+          (when ? " · " + when : "") +
+          (!st.relayLinkOk ? " · 중계 연결 끊김" : (fr.state === "stale" ? " · 지연" : "")),
+        action: late
       };
     }
     if (st.emart && st.emart.count && !figureOnlyMode()) {
+      var ef = freshnessOf(st.emart.at);
       return {
-        kind: "relay",
-        text: "이마트 실시간 점포 재고 " + st.emart.count + "곳 · 조회 " + relayTimeLabel(st.emart.at),
-        action: false
+        kind: ef.state === "fresh" ? "relay" : "stale",
+        text: "이마트 실시간 점포 재고 " + st.emart.count + "곳 · " +
+          (ef.rel ? ef.rel + " (" + ef.abs + ")" : "조회 시각 미상") +
+          (ef.state === "stale" ? " · 지연" : (ef.state === "offline" ? " · 지연 — 다시 조회해 주세요" : "")),
+        action: ef.state !== "fresh"
       };
     }
     if (st.source === "live") {
@@ -1516,7 +1585,12 @@ window.PokeMoaMap = (function () {
       allow20: allow20(),
       markerCap: st.radius >= 20000 ? MAX_MARKERS_20 : MAX_MARKERS,
       snapshotAt: (D.osmSnapshot || {}).fetchedAt || "",
-      error: st.lastError
+      error: st.lastError,
+      /* 재고 신선도 — 마지막 갱신 시각과 경과(『지연』·『중계 끊김』 판단 근거) */
+      freshness: st.relayFresh || null,
+      relayAt: st.relayAt || "",
+      relayOfflineAt: st.relayOfflineAt || "",
+      relayLinkOk: !!st.relayLinkOk
     });
   }
 
@@ -2038,6 +2112,84 @@ window.PokeMoaMap = (function () {
     return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
   }
 
+  /* ------------------------------------ 재고 신선도 — 마지막 갱신 시각·경과
+
+     왜 필요한가: 재고 수량은 조회한 그 순간의 값이다. 중계가 끊기거나 화면을 오래
+     켜 두면 지난 값이 그대로 남는데, 시각 표시가 「15:04」처럼 시·분뿐이라 **어제 값도
+     오늘 값처럼** 읽혔다. 그래서 ① 정확한 시각(오늘이 아니면 날짜를 붙인다) ② 경과
+     시간("3분 전") ③ 오래된 값 경고를 한 곳에서 만든다.
+
+     임계값의 근거(브리프의 15분·1시간 예시를 그대로 쓰지 않고 코드·실측에서 뽑음)
+       · 중계 v2.7 은 같은 좌표 요청을 **5분** 동안 메모리 캐시로 그대로 돌려준다
+         (relay/server.js `RELAY_CACHE_MS` 기본 300000 · 라이브 /health `cacheTtlSec":300`).
+         그래서 방금 받은 응답도 값 자체는 최대 5분 전일 수 있다.
+       · 편의점 앱 전산도 약 10분 단위로 갱신된다(assets/js/emart.js — 이마트 앱 약 10분).
+       · 화면은 6분마다 한 번 새로 조회한다(app.js RELAY_AUTO_MS). 정상일 때 경과는
+         0~6분이고, 캐시가 겹쳐도 11분을 넘지 않는다.
+     따라서
+       · 15분 미만 → 정상. "3분 전 (15:04)"
+       · 15분 이상 → 「지연」. 갱신을 두 번 이상 놓친 상태 — 수량은 그대로 두되 배지로 알린다.
+       · 60분 이상 → 「중계 끊김」. 한 시간 전 수량은 「지금 재고」로 오해되므로 수량을 감춘다.
+     15분을 10분으로 줄이면 정상 갱신 구간(5분 캐시+6분 주기)과 겹쳐 늘 경고가 뜬다. */
+  var FRESH_STALE_MS = 15 * 60 * 1000;
+  var FRESH_OFFLINE_MS = 60 * 60 * 1000;
+
+  /* 경과 시간을 짧게 — 방금 / 3분 전 / 1시간 12분 전 / 2일 전 */
+  function agoLabel(ms) {
+    var m = Math.floor((Number(ms) || 0) / 60000);
+    if (m < 1) return "방금";
+    if (m < 60) return m + "분 전";
+    var h = Math.floor(m / 60);
+    var r = m % 60;
+    if (h < 24) return r ? h + "시간 " + r + "분 전" : h + "시간 전";
+    return Math.floor(h / 24) + "일 전";
+  }
+
+  /* 정확한 시각 — 오늘이면 「15:04」, 어제면 「어제 21:40」, 그 전이면 「12-07 21:40」.
+     날짜를 붙이지 않으면 어제 받은 값이 오늘 값처럼 읽힌다(마지막 응답을 다시 얹는 경우). */
+  function clockStamp(when, nowMs) {
+    var t = when instanceof Date ? when.getTime()
+      : (typeof when === "number" ? when : new Date(String(when == null ? "" : when)).getTime());
+    if (!isFinite(t)) return "";
+    var d = new Date(t);
+    var now = new Date(nowMs || Date.now());
+    var hm = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) {
+      return hm;
+    }
+    var y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    if (d.getFullYear() === y.getFullYear() && d.getMonth() === y.getMonth() && d.getDate() === y.getDate()) {
+      return "어제 " + hm;
+    }
+    return String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + " " + hm;
+  }
+
+  /* 신선도 상태 — { state: fresh|stale|offline|unknown, ageMs, rel, abs, badge }
+     when 은 ISO 문자열·Date·밀리초 모두 받는다(중계는 ISO, 이마트·롯데는 Date/ms). */
+  function freshnessOf(when, nowMs) {
+    var t = when instanceof Date ? when.getTime()
+      : (typeof when === "number" ? when : new Date(String(when == null ? "" : when)).getTime());
+    var now = nowMs || Date.now();
+    if (!isFinite(t)) return { state: "unknown", ageMs: null, rel: "", abs: "", badge: "" };
+    var age = Math.max(0, now - t);
+    var state = age >= FRESH_OFFLINE_MS ? "offline" : (age >= FRESH_STALE_MS ? "stale" : "fresh");
+    return {
+      state: state,
+      ageMs: age,
+      rel: agoLabel(age),
+      abs: clockStamp(t, now),
+      badge: state === "offline" ? "중계 끊김" : (state === "stale" ? "지연" : "")
+    };
+  }
+
+  /* 한 매장의 조회 시각 — 중계 응답(updatedAt)이 기준이고, 이마트·롯데는 자기 시각을 쓴다 */
+  function storeFreshness(s, nowMs) {
+    if (!s) return null;
+    if (s.relay) return s.relayAt ? freshnessOf(s.relayAt, nowMs) : null;
+    if (s.emart) return s.emartAtIso ? freshnessOf(s.emartAtIso, nowMs) : null;
+    return null;
+  }
+
   /* ------------------------------------ 카드가 아닌 액세서리·용품 거르기 */
   /* 편의점 조회(중계 /api/nearby)는 '포켓몬카드'로 검색한 상품을 그대로 실어 보내므로
      CU 의 「포켓몬)카드케이스」 같은 **카드 용품**도 카드 재고처럼 섞여 온다.
@@ -2162,7 +2314,9 @@ window.PokeMoaMap = (function () {
          용품만 있는 점포가 '재고 있음'으로 남는다). 비공개(9999)도 '재고 있음'이다.
          남은 카드 상품이 없고 일부를 못 물었으면 '일부 미조회'로 구분한다. */
       status: total > 0 || boxTotal > 0 || hiddenN > 0 ? "in" : (s.partial || unknownN ? "check" : "none"),
-      observed: relayTimeLabel(s.updatedAt),
+      /* 관측 시각 — 오늘이 아니면 날짜를 붙인다(어제 값이 오늘 값처럼 읽히지 않게) */
+      observed: clockStamp(s.updatedAt),
+      relayAt: s.updatedAt ? String(s.updatedAt) : "",
       unit: "개",
       note: "",
       products: products,
@@ -2239,7 +2393,13 @@ window.PokeMoaMap = (function () {
   function applyRelay(payload) {
     if (!st.center) return 0;
     st.relayPayload = payload || null;
-    var raw = ((payload && payload.stores) || []).map(toRelayStore).filter(Boolean);
+    var payloadAt = (payload && payload.generatedAt) || new Date().toISOString();
+    var raw = ((payload && payload.stores) || []).map(function (row) {
+      var r = toRelayStore(row);
+      /* 점포에 updatedAt 이 없으면 응답 생성 시각을 쓴다 — 시각 없는 재고는 보여 주지 않는다 */
+      if (r && !r.relayAt) r.relayAt = payloadAt;
+      return r;
+    }).filter(Boolean);
     /* 세븐일레븐은 세븐일레븐 정책상 재고를 안내하지 않는다 — 응답에 섞여 와도 위치만 쓰고 수량은 버린다 */
     raw = raw.filter(function (r) { return !isPolicyBrand(r.brand); });
     /* 같은 점포가 두 번 실려 오면 하나만 남긴다 */
@@ -2266,6 +2426,7 @@ window.PokeMoaMap = (function () {
         twin.name = r.name || twin.name;
         twin.status = r.status;
         twin.observed = r.observed;
+        twin.relayAt = r.relayAt;
         twin.products = r.products;
         twin.relay = true;
         twin.relayQty = r.relayQty;
@@ -2283,7 +2444,9 @@ window.PokeMoaMap = (function () {
         base.push(r);
       }
     });
-    st.relayAt = (payload && payload.generatedAt) || new Date().toISOString();
+    st.relayAt = payloadAt;
+    st.relayLinkOk = true;
+    st.relayOfflineAt = "";
     st.relay = {
       ok: !!(payload && payload.ok),
       sources: (payload && payload.sources) || {},
@@ -2292,6 +2455,9 @@ window.PokeMoaMap = (function () {
     };
     renderMarkers();
     pushData();
+    /* 이미 오래된 응답을 다시 얹은 경우(지도 재조회 뒤 st.relayPayload 재사용) —
+       받자마자 지연·중계 끊김 상태로 들어간다. */
+    syncRelayFreshness();
     return list.length;
   }
 
@@ -2305,6 +2471,7 @@ window.PokeMoaMap = (function () {
         s.products = s.relayBase.products;
         s.street = s.relayBase.street;
         s.relay = false;
+        delete s.relayAt;
         delete s.relayQty;
         delete s.relayBoxQty;
         delete s.relayHidden;
@@ -2327,9 +2494,96 @@ window.PokeMoaMap = (function () {
     st.relayPayload = null;
     st.relay = null;
     st.relayAt = "";
+    st.relayFresh = null;
     if (st.selectedId && !st.all.some(function (s) { return s.id === st.selectedId; })) closeCard();
     renderMarkers();
     pushData();
+  }
+
+  /* ------------------------------ 신선도 상태 기계 (정상 → 지연 → 중계 끊김)
+     · 지연(15분~1시간): 수량은 그대로. 말풍선·카드·목록에 경과 시간과 「지연」 배지.
+     · 중계 끊김(1시간 이상, 또는 연결이 끊긴 채 15분 이상): 수량을 **감춘다**.
+       한 시간 전 수량을 「지금 재고」로 오해해 헛걸음하는 쪽이 더 나쁘기 때문이다.
+       매장 위치는 그대로 남기고 상태줄에 「중계 끊김 · 마지막 확인 …」을 적는다. */
+  function relayFreshness(nowMs) {
+    if (!st.relayAt) return null;
+    var f = freshnessOf(st.relayAt, nowMs);
+    /* 연결이 끊긴 채 지연 구간을 넘기면 값도 믿을 수 없다 — 바로 「중계 끊김」 */
+    if (!st.relayLinkOk && f.state === "stale") {
+      f.state = "offline";
+      f.badge = "중계 끊김";
+    }
+    return f;
+  }
+
+  function setRelayOffline(atIso) {
+    st.relayOfflineAt = atIso || "";
+    st.relay = null;
+    st.relayPayload = null;
+    st.relayAt = "";
+    st.relayFresh = { state: "offline", ageMs: null, rel: freshnessOf(atIso).rel, abs: clockStamp(atIso), badge: "중계 끊김" };
+  }
+
+  /* 상태줄 문구만 바뀌었을 때(경과 시간이 흐름) — 지도·목록 구조는 그대로 두고
+     말풍선의 경과 문구만 새로 쓴다. 마커를 다시 그리지 않아 깜박임이 없다. */
+  function repaintAges(nowMs) {
+    if (!st.selectedId) return;
+    var s = findAnyStore(st.selectedId);
+    if (s) renderCard(s);
+  }
+
+  function tickRelayFreshness() {
+    if (document.hidden) return;
+    var f = relayFreshness();
+    var prev = st.relayFresh;
+    var changed = !!(f && prev && prev.state !== f.state);
+    st.relayFresh = f;
+    if (f && f.state === "offline" && st.relay) {
+      /* 1시간 넘게 갱신이 없거나, 끊긴 채 지연 구간을 넘김 — 수량을 감춘다 */
+      setRelayOffline(st.relayAt);
+      restoreRelayBase();
+      if (st.selectedId && !st.all.some(function (s) { return s.id === st.selectedId; })) closeCard();
+      renderMarkers();
+      pushData();
+      return;
+    }
+    /* 경과 문구·연결 상태가 그대로면 화면을 다시 그리지 않는다(30초 틱이 목록을 계속 다시 만들지 않게) */
+    var stamp = (f ? f.state + "|" + f.rel : "none") + "|" + (st.relayLinkOk ? "ok" : "down");
+    if (!changed && stamp === st.freshStamp) return;
+    st.freshStamp = stamp;
+    if (changed && (f.state === "stale" || (prev && prev.state === "stale" && f.state === "fresh"))) {
+      /* 지연으로 들어가거나 지연에서 돌아오면 말풍선에 경과 표식을 붙이거나 뗀다 */
+      renderMarkers();
+    }
+    repaintAges();
+    emit("pokemoa:freshness", {
+      freshness: f,
+      offlineAt: st.relayOfflineAt || "",
+      linkOk: !st.relayLinkOk,
+      badge: badge()
+    });
+  }
+
+  function syncRelayFreshness() {
+    if (!st.freshTimer && typeof setInterval === "function") {
+      st.freshTimer = setInterval(tickRelayFreshness, 30000);
+    }
+    tickRelayFreshness();
+  }
+
+  /* 중계 연결 실패·성공을 화면에 알린다(app.js 가 호출) — 수량은 지우지 않고
+     "연결이 끊겼다"는 사실과 마지막 확인 시각을 함께 보여 준 뒤, 오래되면 tick 이 감춘다. */
+  function setRelayLink(ok) {
+    st.relayLinkOk = ok !== false;
+    syncRelayFreshness();
+  }
+
+  function relayFreshnessNow() {
+    return relayFreshness();
+  }
+
+  function relayOfflineInfo() {
+    return st.relayOfflineAt ? { at: st.relayOfflineAt, rel: agoLabel(Date.now() - new Date(st.relayOfflineAt).getTime()), abs: clockStamp(st.relayOfflineAt) } : null;
   }
 
   /* ---------------------------------------- 이마트(대형마트) 실시간 재고 반영 */
@@ -2962,6 +3216,10 @@ window.PokeMoaMap = (function () {
     getVisible: function () { return st.visible.slice(); },
     applyRelay: applyRelay,
     clearRelay: clearRelay,
+    /* 재고 신선도 — app.js·figure.js 가 같은 기준(15분 지연·1시간 중계 끊김)을 쓰게 노출 */
+    setRelayLink: setRelayLink,
+    freshnessNow: relayFreshnessNow,
+    syncFreshness: syncRelayFreshness,
     /* 카드 용품 판별기 — 진행률 패널·롯데마트 조회가 같은 규칙을 쓰도록 노출한다 */
     isCardAccessory: isCardAccessory,
     applyEmart: applyEmart,
@@ -2973,5 +3231,15 @@ window.PokeMoaMap = (function () {
      쓰기 위해서다. lottemart.js 는 이 파일보다 먼저 로드되지만 조회는 화면이 뜬 뒤에 도므로,
      아래는 실행 시점에 window.PokeMoaCardNames 를 찾아 쓴다. */
   window.PokeMoaCardNames = { isAccessory: isCardAccessory };
+  /* 신선도 도우미도 전역에 둔다 — app.js(목록 칩)·figure.js(패널 문구)가 같은 함수로
+     "3분 전 (15:04)" 를 만든다. 기준값(FRESH_STALE_MS·FRESH_OFFLINE_MS)도 함께 넘긴다. */
+  window.PokeMoaFreshness = {
+    of: storeFreshness,
+    at: freshnessOf,
+    ago: agoLabel,
+    clock: clockStamp,
+    staleMs: FRESH_STALE_MS,
+    offlineMs: FRESH_OFFLINE_MS
+  };
   return API;
 })();

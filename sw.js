@@ -26,9 +26,11 @@
    글자 칩 달력 + 장기 일정 접이식). 같은 이유로 오프라인 캐시 이름만 한 단계 올립니다.
    v14(2026-12-08) — 정가 구매처 #channels 딥링크, 지난 일정 배지, JSON 중복 요청·토스트 정리.
    자산은 종전처럼 캐시하지 않고, 열어 둔 탭이 옛 서비스 워커를 붙들지 않게 이름만 올립니다.
+   v15(2026-12-09, 사이트 v4.105) — 재고 신선도 표시(마지막 갱신 시각·지연·중계 끊김).
+   같은 이유로 오프라인 캐시 이름만 한 단계 올립니다(자산은 종전처럼 캐시하지 않음).
    ========================================================================= */
 
-const CACHE = 'pokemoa-offline-v14';
+const CACHE = 'pokemoa-offline-v15';
 const OFFLINE_URL = new URL('offline.html', self.registration.scope).href;
 
 self.addEventListener('install', (event) => {
