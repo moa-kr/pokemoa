@@ -1342,8 +1342,7 @@ window.PokeMoaMap = (function () {
         : (isPolicyBrand(s.brand)
           ? '<span class="chip chip-policy">' + POLICY_NOTICE + "</span>"
           : (s.relay
-            ? '<span class="chip chip-relay">실시간 재고</span>' +
-              freshnessChipHtml(s) +
+            ? '<span class="chip chip-relay' + (cardAged ? " chip-stale" : "") + '">' + (cardAged ? "지연된 재고" : "실시간 재고") + '</span>' +
               (s.relayHidden && !st.hideUndisclosed ? '<span class="chip chip-undisclosed">수량 비공개 ' + s.relayHidden + '종</span>' : "") +
               (s.relayPartial ? '<span class="chip chip-check">일부 미조회</span>' : "")
             : '<span class="chip chip-check">수량 미확인</span>'))) +
@@ -2542,7 +2541,11 @@ window.PokeMoaMap = (function () {
       /* 1시간 넘게 갱신이 없거나, 끊긴 채 지연 구간을 넘김 — 수량을 감춘다 */
       setRelayOffline(st.relayAt);
       restoreRelayBase();
-      if (st.selectedId && !st.all.some(function (s) { return s.id === st.selectedId; })) closeCard();
+      if (st.selectedId) {
+        /* 열려 있는 카드도 다시 그린다 — 감춘 수량이 카드에 남아 있으면 안 된다 */
+        var sel = findAnyStore(st.selectedId);
+        if (sel) renderCard(sel); else closeCard();
+      }
       renderMarkers();
       pushData();
       return;
