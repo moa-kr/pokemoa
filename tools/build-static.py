@@ -1445,30 +1445,38 @@ def card_page(s, c):
             facts.insert(4, ("일러스트", e(off["illus"])))
         if off.get("hp"):
             facts.insert(5, ("HP", str(off["hp"])))
+    elif deep and (deep.get("image") or {}).get("num"):
+        facts[2] = ("카드 번호", e(deep["image"]["num"]))
     fact_html = "".join(
         f'<div><span class="k">{e(k)}</span><span class="v">{v}</span></div>' for k, v in facts
     )
 
-    # 카드 이미지 — card-deep.json 의 image.code 를 420·210 두 폭 webp 로 미리 줄여 둔 파일.
-    if deep and deep.get("image"):
-        stem = deep["image"]["code"].split("/")[-1].lower()
-        credit_url = (deep.get("official") or {}).get("url")
-        credit = (
-            f'<a href="{credit_url}" target="_blank" rel="noopener">포켓몬 카드 게임 공식 카드 DB</a>'
-            if credit_url else "포켓몬 카드 게임 공식 카드 DB"
-        )
-        num_lbl = ((deep.get("official") or {}).get("num") or num or "").strip()
-        alt = deep["image"].get("alt") or f"{name} {rar} 카드 — {short} 수록"
+    # 카드 이미지 — 저장소의 assets/cards/<카드 id>.webp (도감·퀴즈·TOP5 와 같은 파일).
+    # 심층 카드는 카드마다 출처(공식 카드 DB 상세 URL)를 함께 적고, 이미지가 없는 카드는 그리지 않는다.
+    deep_img = (deep or {}).get("image") or {}
+    img_file = deep_img.get("file")
+    img_credit_url = deep_img.get("credit_url")
+    if img_file and not (ROOT / "assets/cards" / img_file).exists():
+        img_file = None
+    if img_file:
+        num_lbl = (deep_img.get("num") or (deep.get("official") or {}).get("num") or "").strip()
+        if img_credit_url:
+            credit = f'<a href="{img_credit_url}" target="_blank" rel="noopener">포켓몬 카드 게임 공식 카드 DB</a>'
+        else:
+            credit = e(deep_img.get("credit") or "공식 카드 이미지")
+        alt = deep_img.get("alt") or f"{name} {rar} 카드 — {short} 수록"
         hero = (
             '<div class="card-hero has-img">'
-            f'<figure class="card-shot"><img src="{r}assets/cards/{stem}-420.webp" '
-            f'srcset="{r}assets/cards/{stem}-210.webp 210w, {r}assets/cards/{stem}-420.webp 420w" sizes="245px" '
+            f'<figure class="card-shot"><img src="{r}assets/cards/{img_file}" '
             f'alt="{e(alt)}" width="245" height="342" loading="lazy" decoding="async">'
-            f"<figcaption>{e(num_lbl)} · 사진 = {credit} · 카드 이미지 권리는 각 권리자에게 있습니다.</figcaption></figure>"
+            f"<figcaption>{e(num_lbl + ' · ' if num_lbl else '')}사진 = {credit} · 카드 이미지 권리는 각 권리자에게 있습니다.</figcaption></figure>"
             f'<div class="facts">{fact_html}</div>'
             "</div>"
         )
-        og_image_url = f"{BASE}/assets/cards/{stem}-420.webp"
+        og_image_url = f"{BASE}/assets/cards/{img_file}"
+    elif deep_img.get("skip"):
+        hero = f'<div class="card-hero"><div class="facts">{fact_html}</div></div>'
+        og_image_url = None
     elif img_url:
         hero = (
             '<div class="card-hero has-img">'

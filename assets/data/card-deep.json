@@ -2,7 +2,7 @@
   "version": 1,
   "checked": "2026-12-10",
   "policy": "검색 수요 상위 30종만 심층 분석 + 카드 이미지(웹 압축·출처 표기)로 색인하고, 나머지 카드 페이지는 noindex, follow 로 두고 sitemap.xml 에서 제외합니다. robots.txt 로 /cards/ 를 막지 않고 canonical 은 카드마다 자기 주소만 가리킵니다.",
-  "method": "구글 자동완성 '포켓몬카드 {이름}' 제안 수(0~10) + 세트 대표성(최고가·2위, FUR·BWR·MUR·SAR 가중)으로 순위를 매기고, 같은 이름은 세트 내 1장·전체 2장까지만 넣었습니다. 카드 사실(번호·레어도·일러스트·HP·기술)은 포켓몬 카드 게임 공식 카드 DB(pokemoncard.co.kr) 원문에서 확인했고, 세트 가격·구성은 assets/js/data.js 값을 그대로 씁니다.",
+  "method": "구글 자동완성 '포켓몬카드 {이름}' 제안 수(0~10) + 세트 대표성(최고가·2위, FUR·BWR·MUR·SAR 가중)으로 순위를 매기고, 같은 이름은 세트 내 1장·전체 2장까지만 넣었습니다. 카드 사실(번호·레어도·일러스트·HP·기술)은 포켓몬 카드 게임 공식 카드 DB(pokemoncard.co.kr) 원문에서 확인했고, 세트 가격·구성은 assets/js/data.js 값을 그대로 씁니다. 카드 이미지는 저장소의 assets/cards/<카드 id>.webp(도감·퀴즈와 같은 웹용 webp)를 쓰고, 카드마다 공식 카드 DB 상세 링크를 출처로 답니다. 저장된 이미지가 다른 카드였던 classic-pikachu 는 이미지를 넣지 않았습니다.",
   "cards": [
     {
       "id": "fur-mew",
@@ -22,8 +22,9 @@
         "text": "특성 기억의 나선(벤치 포켓몬의 기술을 모두 사용) · 텔레포트 브레이크 30"
       },
       "image": {
-        "code": "MEGA/M6a/M6a_135",
-        "alt": "뮤 ex FUR 카드 — 30th CELEBRATION 수록"
+        "file": "fur-mew.webp",
+        "alt": "뮤 ex FUR 카드 — 30th CELEBRATION 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2026006135"
       },
       "paras": [
         "30th CELEBRATION 135/103, 이 세트 시크릿 번호대의 마지막 자리입니다. FUR 2종 가운데 뮤 ex로, 134번 뮤츠 ex와 짝을 이룹니다. 특성 '기억의 나선'은 벤치 포켓몬이 가진 기술을 그대로 쓸 수 있게 하고, 텔레포트 브레이크는 30 데미지 뒤 원하면 벤치와 교체합니다.",
@@ -50,8 +51,9 @@
         "text": "포톤불릿(상대 포켓몬 ex 전원에게 각각 50) · 사이킥포스 230(다음 차례 기술 사용 불가)"
       },
       "image": {
-        "code": "MEGA/M6a/M6a_134",
-        "alt": "뮤츠 ex FUR 카드 — 30th CELEBRATION 수록"
+        "file": "fur-mewtwo.webp",
+        "alt": "뮤츠 ex FUR 카드 — 30th CELEBRATION 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2026006134"
       },
       "paras": [
         "30th CELEBRATION(M6a) 134/103, 30주년 세트에서 새로 쓰인 FUR 등급 2종 가운데 하나입니다. 103종 기본 세트를 넘는 시크릿 번호대에 뮤 ex와 나란히 놓였고, 일러스트는 두 장 모두 YOSHIROTTEN이 맡았습니다. HP 230에 포톤불릿은 상대 포켓몬 ex 전원에게 각각 50, 사이킥포스는 230을 주는 대신 다음 차례 기술을 쓰지 못합니다.",
@@ -78,8 +80,9 @@
         "text": "기술 베어가르기 50 · 볼티지버스트 130+(상대가 가져간 프라이즈 수 × 50, 자신에게 30 데미지)"
       },
       "image": {
-        "code": "SV/SV11B/SV11B_174",
-        "alt": "제크로무 ex BWR 카드 — 블랙볼트 수록"
+        "file": "sv11b-bwr-zekrom.webp",
+        "alt": "제크로무 ex BWR 카드 — 블랙볼트 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2025007174"
       },
       "paras": [
         "블랙볼트(SV11B) 174/086, 세트에서 유일한 BWR 등급 제크로무 ex입니다. 기본 86종을 넘는 시크릿 번호대의 끝에 놓이는 카드이고, 일러스트는 takuyoa가 맡았습니다. HP 230에 베어가르기 50, 볼티지버스트 130+로, 볼티지버스트는 상대가 가져간 프라이즈 장수 × 50을 더하고 자신에게 30 데미지를 줍니다.",
@@ -106,8 +109,9 @@
         "text": "특성 죽음의선고(기절 시 동전 앞면이면 상대 포켓몬 기절) · 카오스페인(상대 1마리에 데미지 카운터 13개)"
       },
       "image": {
-        "code": "MEGA/M6a/M6a_131",
-        "alt": "팬텀 ex SAR 카드 — 30th CELEBRATION 수록"
+        "file": "sar-gengar.webp",
+        "alt": "팬텀 ex SAR 카드 — 30th CELEBRATION 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2026006131"
       },
       "paras": [
         "30th CELEBRATION 131/103, 팬텀 ex의 스페셜 아트입니다. HP 280에 특성 '죽음의선고'는 이 포켓몬이 기술 데미지로 기절했을 때 동전을 던져 앞면이면 상대 포켓몬을 함께 기절시키고, 카오스페인은 상대 한 마리에 데미지 카운터를 13개 얹습니다.",
@@ -134,8 +138,9 @@
         "text": "은밀베기(상대 1마리에 얹힌 데미지 카운터 × 30) · 아쿠아에지 160"
       },
       "image": {
-        "code": "MEGA/M6a/M6a_125",
-        "alt": "개굴닌자 ex SAR 카드 — 30th CELEBRATION 수록"
+        "file": "sar-greninja.webp",
+        "alt": "개굴닌자 ex SAR 카드 — 30th CELEBRATION 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2026006125"
       },
       "paras": [
         "30th CELEBRATION 125/103, 2진화 포켓몬 개굴닌자 ex의 스페셜 아트입니다. HP 300에 은밀베기는 상대 포켓몬 한 마리에 얹힌 데미지 카운터 수 × 30을 주고, 아쿠아에지가 160입니다. GIDORA의 일러스트로, 같은 세트 RR 사양(015/103)과는 그림부터 다릅니다.",
@@ -162,8 +167,9 @@
         "text": "피카피카 퍼레이드(덱에서 기본 포켓몬을 원하는 만큼 벤치로) · 10만볼트 200(에너지 전부 트래쉬)"
       },
       "image": {
-        "code": "MEGA/M6a/M6a_126",
-        "alt": "피카츄 ex SAR 카드 — 30th CELEBRATION 수록"
+        "file": "sar-pikachu-a.webp",
+        "alt": "피카츄 ex SAR 카드 — 30th CELEBRATION 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2026006126"
       },
       "paras": [
         "30th CELEBRATION 126/103, 이 세트 SAR 피카츄 ex 2종 가운데 126번입니다. 127번도 같은 피카츄 ex SAR이지만 일러스트가 달라, 구매할 때 번호를 확인하지 않으면 원하는 그림을 놓치기 쉽습니다. 126번은 kantaro가 그렸고 HP 190입니다.",
@@ -190,8 +196,9 @@
         "text": "포켓몬 ex · HP 200 · 일러스트 GIDORA"
       },
       "image": {
-        "code": "SV/SV8/SV8_132",
-        "alt": "피카츄 ex SAR 카드 — 초전 브레이커 수록"
+        "file": "sv8-sar-pikachu.webp",
+        "alt": "피카츄 ex SAR 카드 — 초전 브레이커 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2024017132"
       },
       "paras": [
         "초전 브레이커(SV8) 132/106, 이 세트 대표 카드 가운데 시세가 가장 높은 피카츄 ex SAR입니다. 기본 106종짜리 세트에서 132번은 시크릿 번호대이고, GIDORA가 그린 스페셜 아트 한 장으로 들어 있습니다. 초전 브레이커는 2024년 11월 27일 발매, 1팩 1,000원·5장, 1박스 30,000원·30팩(150장) 구성입니다.",
@@ -218,8 +225,9 @@
         "text": "특성 무지갯빛DNA(패에서 이브이 진화 ex로 진화) · 쿼츠샤인 200"
       },
       "image": {
-        "code": "SV/SV8a/SV8a_223",
-        "alt": "이브이 ex SAR 카드 — 테라스탈 페스타 ex 수록"
+        "file": "sv8a-sar-eevee.webp",
+        "alt": "이브이 ex SAR 카드 — 테라스탈 페스타 ex 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2024019223"
       },
       "paras": [
         "테라스탈 페스타 ex 223/187, 이브이 본체의 SAR입니다. 같은 이브이 ex가 223·224 두 번호로 수록되어 있어, 살 때는 그림이 다른 두 장을 구분해야 합니다. 이 페이지가 다루는 223번은 tono의 일러스트이고, HP 200에 특성 '무지갯빛DNA'로 패에서 이브이 진화 ex를 바로 올려 진화시킬 수 있습니다.",
@@ -237,7 +245,12 @@
         "포켓몬카드 리자몽 초판"
       ],
       "official": null,
-      "image": null,
+      "image": {
+        "file": "classic-charizard.webp",
+        "alt": "리자몽 1996 복각 카드 — 30th CELEBRATION 수록",
+        "num": "137/103",
+        "credit": "30th CELEBRATION 복각 카드(공식 카드 이미지)"
+      },
       "paras": [
         "1996년 첫 확장팩의 리자몽을 30주년 세트에 복각한 카드입니다. 일러스트는 원판과 같은 Mitsuhiro Arita가 맡았고, 카드에 적힌 문구도 당시 그대로 남겼습니다. 복각판은 원판의 인쇄 방식이나 카드 두께까지 같지는 않으니, 원판과 나란히 놓고 비교할 때는 카드 아래 표기를 먼저 보세요.",
         "리자몽은 자동완성에 '리자몽 초판', '리자몽 vmax 가격', '리자몽 sar'가 모두 뜨는, 카드 시장에서 가장 검색이 많은 이름입니다. 그만큼 원판·복각·다른 세트 사양이 뒤섞여 거래되므로, 이 카드를 살 때는 '1996' 표기와 30주년 세트 마크를 확인하는 것이 가격을 판단하는 첫 단계입니다.",
@@ -254,7 +267,12 @@
         "포켓몬카드 루기아 가격"
       ],
       "official": null,
-      "image": null,
+      "image": {
+        "file": "classic-lugia.webp",
+        "alt": "루기아 복각 카드 — 30th CELEBRATION 수록",
+        "num": "142/103",
+        "credit": "30th CELEBRATION 복각 카드(공식 카드 이미지)"
+      },
       "paras": [
         "30th CELEBRATION에 복각으로 들어온 루기아입니다. 원판은 '바다에서 부는 바람(Wind from the Sea)' 계열로 꼽히는 루기아 카드이고, 30주년 세트는 이 카드를 지금의 카드 규격으로 다시 찍어 넣었습니다. 복각 카드는 원판의 그림과 문구를 살리되 발매 연도와 세트 표기가 다릅니다.",
         "루기아는 자동완성에 '루기아 복각', '루기아 vstar 가격', '루기아 특일'이 함께 뜰 만큼 사양별 검색이 많습니다. 원판을 구하기 어려운 분에게 복각은 대안이 되지만, 원판과 복각은 같은 그림이어도 시세가 다르므로 '복각'이라는 표기를 확인하지 않고 가격을 비교하면 오해하기 쉽습니다.",
@@ -271,7 +289,10 @@
         "포켓몬카드 피카츄&제크로무 가격"
       ],
       "official": null,
-      "image": null,
+      "image": {
+        "skip": true,
+        "reason": "저장된 classic-pikachu.webp 가 영문 베이스 세트 카드여서 이 카드 이미지로 쓰지 않습니다."
+      },
       "paras": [
         "1996년 포켓몬 카드 게임 제1탄을 상징하는 피카츄를 30주년 세트에 복각한 카드입니다. 원판과 같은 Mitsuhiro Arita의 일러스트를 그대로 옮겼고, 카드에 적힌 문구와 구성도 당시를 따릅니다. 복각판은 원판과 인쇄·카드 질감이 다르므로 같은 그림이라도 같은 카드가 아닙니다.",
         "피카츄는 30주년 세트에서 30종 시리즈와 이 복각 카드로 두 번 등장합니다. 017~046번이 30명의 작가가 그린 피카츄라면, 이 카드는 1996년 원화를 다시 찍은 한 장입니다. 같은 피카츄라도 어느 쪽을 모으는지에 따라 모아야 할 카드 수가 30장과 1장으로 갈립니다.",
@@ -297,8 +318,9 @@
         "text": "전기쇼크 20(동전 앞면이면 상대 배틀 포켓몬 마비)"
       },
       "image": {
-        "code": "MEGA/M6a/M6a_017",
-        "alt": "피카츄 30종 01번(Ken Sugimori) 카드 — 30th CELEBRATION 수록"
+        "file": "pika-sugimori.webp",
+        "alt": "피카츄 30종 01번(Ken Sugimori) 카드 — 30th CELEBRATION 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2026006017"
       },
       "paras": [
         "30th CELEBRATION 017/103, 피카츄 30종 시리즈의 첫 장입니다. 30명의 일러스트레이터가 피카츄 한 마리씩을 맡아 017~046번을 채웠고, 017번은 1996년 정글 시리즈 피카츄를 그린 Ken Sugimori가 맡았습니다. HP 70에 전기쇼크 20, 동전 앞면이면 상대를 마비시킵니다.",
@@ -325,8 +347,9 @@
         "text": "특성 테라스탈 · 매지컬차밍 160(다음 차례 받는 기술 데미지 -100) · 엔젤라이트(상대 벤치 2마리 덱으로)"
       },
       "image": {
-        "code": "SV/SV8a/SV8a_212",
-        "alt": "님피아 ex SAR 카드 — 테라스탈 페스타 ex 수록"
+        "file": "sv8a-sar-sylveon.webp",
+        "alt": "님피아 ex SAR 카드 — 테라스탈 페스타 ex 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2024019212"
       },
       "paras": [
         "테라스탈 페스타 ex 212/187, 이 세트 시세 2위로 꼽히는 님피아 ex SAR입니다. 이브이 계열 SAR 9장 가운데 블래키 다음 자리이고, Cona Nitanda의 일러스트에 HP 270입니다. 특성 테라스탈로 벤치에 있는 동안 기술 데미지를 받지 않고, 매지컬차밍은 160을 주면서 상대의 다음 기술 데미지를 100 깎습니다.",
@@ -344,7 +367,12 @@
         "포켓몬카드 잉어킹 가격"
       ],
       "official": null,
-      "image": null,
+      "image": {
+        "file": "classic-magikarp.webp",
+        "alt": "잉어킹 2023 AR 복각 카드 — 30th CELEBRATION 수록",
+        "num": "165/103",
+        "credit": "30th CELEBRATION 복각 카드(공식 카드 이미지)"
+      },
       "paras": [
         "2023년 AR 사양으로 나왔던 잉어킹을 30주년 세트에 복각한 카드입니다. 30주년 복각 라인업 가운데 가장 최근 연도의 카드를 다시 찍은 사례로 꼽히고, 일러스트는 원판과 같은 Shinji Kanda입니다. 잉어킹은 성능 카드가 아니라 그림으로 모으는 카드라, 복각 여부가 가격에 크게 작용합니다.",
         "자동완성에 '포켓몬카드 잉어킹 ar', '잉어킹 프로모', '잉어킹&고래왕'이 함께 뜨는 것처럼 잉어킹은 사양이 많습니다. AR·프로모·복각이 이름은 같아도 다른 카드이므로, 이 카드를 찾을 때는 '2023 AR 복각'이라는 설명과 카드 표기를 함께 확인해야 합니다.",
@@ -370,8 +398,9 @@
         "text": "특성 테라스탈(벤치에 있는 한 기술 데미지 무효) · 문미라주 160(상대 배틀 포켓몬 혼란) · 오닉스"
       },
       "image": {
-        "code": "SV/SV8a/SV8a_217",
-        "alt": "블래키 ex SAR 카드 — 테라스탈 페스타 ex 수록"
+        "file": "sv8a-sar-umbreon.webp",
+        "alt": "블래키 ex SAR 카드 — 테라스탈 페스타 ex 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2024019217"
       },
       "paras": [
         "테라스탈 페스타 ex(SV8a) 217/187, 이 세트에서 시세 1위로 꼽히는 블래키 ex SAR입니다. 기본 187종을 넘는 시크릿 번호대에 이브이 진화형 SAR 9장이 몰려 있는데, 그 가운데 217번이 가장 앞자리를 차지합니다. 일러스트는 YASHIRO Nanaco, HP 280입니다.",
@@ -398,8 +427,9 @@
         "text": "자신의 패에서 룰을 가진 포켓몬을 제외한 포켓몬을 2장까지 트래쉬하고 그 장수 × 3장 드로우"
       },
       "image": {
-        "code": "MEGA/M5/M5_117",
-        "alt": "무쿠 SAR 카드 — 어비스아이 수록"
+        "file": "m5-sar-muku.webp",
+        "alt": "무쿠 SAR 카드 — 어비스아이 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2026004117"
       },
       "paras": [
         "어비스아이 117/081, 트레이너 서포트 '무쿠'의 스페셜 아트입니다. Naoki Saito의 일러스트로, 패에서 룰을 가진 포켓몬을 제외한 포켓몬을 2장까지 버리고 그 장수 × 3장을 뽑습니다. 포켓몬 카드가 아니라 서포트 카드라 HP나 기술 대신 서포트 룰이 적용됩니다.",
@@ -426,8 +456,9 @@
         "text": "특성 테라스탈 · 버닝차지 130(덱에서 기본 에너지 2장까지 부착) · 카닐리언 280(다음 차례 기술 사용 불가)"
       },
       "image": {
-        "code": "SV/SV8a/SV8a_202",
-        "alt": "부스터 ex SAR 카드 — 테라스탈 페스타 ex 수록"
+        "file": "sv8a-sar-flareon.webp",
+        "alt": "부스터 ex SAR 카드 — 테라스탈 페스타 ex 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2024019202"
       },
       "paras": [
         "테라스탈 페스타 ex 202/187, 이브이 계열 SAR의 부스터 ex입니다. Nurikabe가 그렸고 HP 270, 버닝차지는 130 데미지와 함께 덱에서 기본 에너지 2장까지 붙이고, 카닐리언은 280을 주는 대신 다음 차례 기술을 쓰지 못합니다.",
@@ -454,8 +485,9 @@
         "text": "특성 테라스탈 · 신록의폭풍 60×(상대 전원의 에너지 수 × 60) · 모스아게이트 230(벤치 전원 HP 100 회복)"
       },
       "image": {
-        "code": "SV/SV8a/SV8a_200",
-        "alt": "리피아 ex SAR 카드 — 테라스탈 페스타 ex 수록"
+        "file": "sv8a-sar-leafeon.webp",
+        "alt": "리피아 ex SAR 카드 — 테라스탈 페스타 ex 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2024019200"
       },
       "paras": [
         "테라스탈 페스타 ex 200/187, 이브이 계열 SAR 가운데 리피아 ex입니다. Jiro Sasumo의 일러스트에 HP 270이고, 특성 테라스탈로 벤치에 있는 동안 기술 데미지를 받지 않습니다. 신록의폭풍은 상대 포켓몬 전원의 에너지 수 × 60, 모스아게이트는 230 데미지와 함께 벤치 전원의 HP를 100씩 회복합니다.",
@@ -482,8 +514,9 @@
         "text": "나이트레이드 110+(벤치에 데미지 카운터가 있으면 +110) · 어비스아이(상대 배틀 포켓몬이 특수 상태면 기절)"
       },
       "image": {
-        "code": "MEGA/M5/M5_118",
-        "alt": "메가다크라이 ex MUR 카드 — 어비스아이 수록"
+        "file": "m5-mur-darkrai.webp",
+        "alt": "메가다크라이 ex MUR 카드 — 어비스아이 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2026004118"
       },
       "paras": [
         "어비스아이(M5) 118/081, 이 세트에서 MUR 표기를 쓴 유일한 카드인 메가다크라이 ex입니다. 5ban Graphics가 그렸고 HP 280, 나이트레이드는 110에 내 벤치에 데미지 카운터가 있으면 110을 더하며, 어비스아이는 상대 배틀 포켓몬이 특수 상태라면 그대로 기절시킵니다.",
@@ -510,8 +543,9 @@
         "text": "소원이루기(패가 7장이 되도록 드로우) · 스피드스타 150(약점·저항력·상대 효과를 계산하지 않음)"
       },
       "image": {
-        "code": "MEGA/M6a/M6a_132",
-        "alt": "지라치 ex SAR 카드 — 30th CELEBRATION 수록"
+        "file": "sar-jirachi.webp",
+        "alt": "지라치 ex SAR 카드 — 30th CELEBRATION 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2026006132"
       },
       "paras": [
         "30th CELEBRATION 132/103, 지라치 ex의 스페셜 아트입니다. AKIRA EGAWA가 그렸고 HP 160에 소원이루기는 패가 7장이 되도록 덱을 뽑으며, 스피드스타는 150 데미지를 주되 약점·저항력과 상대 배틀 포켓몬에 걸린 효과를 계산하지 않습니다.",
@@ -538,8 +572,9 @@
         "text": "특성 메탈 시그널(덱에서 강철 타입 진화 포켓몬 서치) · 프로텍트차지 150(다음 차례 받는 데미지 -30)"
       },
       "image": {
-        "code": "SV/SV11B/SV11B_172",
-        "alt": "게노세크트 ex SAR 카드 — 블랙볼트 수록"
+        "file": "sv11b-sar-genesect.webp",
+        "alt": "게노세크트 ex SAR 카드 — 블랙볼트 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2025007172"
       },
       "paras": [
         "블랙볼트 172/086, 게노세크트 ex의 스페셜 아트입니다. kantaro의 일러스트, HP 220에 특성 메탈 시그널은 덱에서 강철 타입 진화 포켓몬을 2장까지 찾아 오고, 프로텍트차지는 150 데미지와 함께 다음 차례 받는 데미지를 30 줄입니다.",
@@ -566,8 +601,9 @@
         "text": "베어가르기 50 · 블리자드 버스트 130(상대 벤치 전원에게 프라이즈 수 × 10)"
       },
       "image": {
-        "code": "SV/SV11B/SV11B_168",
-        "alt": "큐레무 ex SAR 카드 — 블랙볼트 수록"
+        "file": "sv11b-sar-kyurem.webp",
+        "alt": "큐레무 ex SAR 카드 — 블랙볼트 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2025007168"
       },
       "paras": [
         "블랙볼트 168/086, 큐레무 ex의 스페셜 아트입니다. chibi의 일러스트에 HP 230이고, 베어가르기 50과 블리자드 버스트 130으로 구성됩니다. 블리자드 버스트는 상대 벤치 전원에게 상대가 가져간 프라이즈 수 × 10을 추가로 주는 구조라, 후반으로 갈수록 벤치 압박이 커집니다.",
@@ -594,8 +630,9 @@
         "text": "특성 테라스탈 · 크래시헤드 200(상대 덱 위 3장 트래쉬) · 옵시디언 130(상대 벤치 2마리에 각각 130)"
       },
       "image": {
-        "code": "SV/SV8/SV8_133",
-        "alt": "삼삼드래 ex SAR 카드 — 초전 브레이커 수록"
+        "file": "sv8-sar-hydreigon.webp",
+        "alt": "삼삼드래 ex SAR 카드 — 초전 브레이커 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2024017133"
       },
       "paras": [
         "초전 브레이커 133/106, 2진화 포켓몬 삼삼드래 ex의 스페셜 아트입니다. HP 330으로 이 세트 카드 가운데 손꼽히게 높고, AKIRA EGAWA가 일러스트를 맡았습니다. 크래시헤드는 200 데미지와 함께 상대 덱 위에서 3장을 버리고, 옵시디언은 상대 벤치 두 마리에 각각 130을 줍니다.",
@@ -622,8 +659,9 @@
         "text": "특성 테라스탈 · 프로스트불릿 110(상대 벤치 1마리에 30) · 유클레이스(카운터 6개 이상인 상대 포켓몬 기절)"
       },
       "image": {
-        "code": "SV/SV8a/SV8a_206",
-        "alt": "글레이시아 ex SAR 카드 — 테라스탈 페스타 ex 수록"
+        "file": "sv8a-sar-glaceon.webp",
+        "alt": "글레이시아 ex SAR 카드 — 테라스탈 페스타 ex 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2024019206"
       },
       "paras": [
         "테라스탈 페스타 ex 206/187, 이브이 계열 SAR의 글레이시아 ex입니다. Kamome Shirahama의 일러스트, HP 270에 테라스탈 특성이 붙습니다. 프로스트불릿은 110 데미지와 함께 상대 벤치 한 마리에 30을 더 주고, 유클레이스는 데미지 카운터가 6개 이상 쌓인 상대 포켓몬을 기절시킵니다.",
@@ -650,8 +688,9 @@
         "text": "특성 테라스탈 · 유니언비트 30×(벤치 수 × 30) · 크라운오팔 180(기본 포켓몬에게서 기술 데미지 무효)"
       },
       "image": {
-        "code": "SV/SV8a/SV8a_226",
-        "alt": "테라파고스 ex SAR 카드 — 테라스탈 페스타 ex 수록"
+        "file": "sv8a-sar-terapagos.webp",
+        "alt": "테라파고스 ex SAR 카드 — 테라스탈 페스타 ex 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2024019226"
       },
       "paras": [
         "테라스탈 페스타 ex 226/187, 세트 이름을 대표하는 테라파고스 ex의 SAR입니다. mashu의 일러스트에 HP 230이고, 유니언비트는 벤치 포켓몬 수 × 30(후공 첫 차례에는 사용 불가), 크라운오팔은 180 데미지와 함께 다음 차례 기본 포켓몬에게서 기술 데미지를 받지 않습니다.",
@@ -678,8 +717,9 @@
         "text": "특성 파워세이버(내 필드 로켓단 포켓몬 4마리 이상일 때 기술 사용) · 이레이저볼 160+(벤치 에너지 트래쉬 × 60 추가)"
       },
       "image": {
-        "code": "SV/SV10/SV10_125",
-        "alt": "로켓단의 뮤츠 ex SAR 카드 — 로켓단의 영광 수록"
+        "file": "sv10-sar-mewtwo.webp",
+        "alt": "로켓단의 뮤츠 ex SAR 카드 — 로켓단의 영광 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2025006125"
       },
       "paras": [
         "로켓단의 영광(SV10) 125/098, 이 세트 시세 1위로 꼽히는 로켓단의 뮤츠 ex SAR입니다. Iwamoto05의 일러스트에 HP 280이고, 특성 파워세이버는 내 필드에 로켓단 포켓몬이 4마리 이상일 때만 기술을 쓸 수 있게 합니다. 이레이저볼은 160에 벤치 에너지를 버린 장수 × 60을 더합니다.",
@@ -706,8 +746,9 @@
         "text": "소크루다이브 100(양쪽 플레이어 패 6장까지) · 드래곤버스터 260(붙은 에너지 전부 트래쉬)"
       },
       "image": {
-        "code": "SV/SV9a/SV9a_087",
-        "alt": "난천의 한카리아스 ex SAR 카드 — 열풍의 아레나 수록"
+        "file": "sv9a-sar-garchomp.webp",
+        "alt": "난천의 한카리아스 ex SAR 카드 — 열풍의 아레나 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2025005087"
       },
       "paras": [
         "열풍의 아레나(SV9a) 087/063, 이 세트 최고가로 꼽히는 난천의 한카리아스 ex SAR입니다. HICO KIM의 일러스트에 HP 330이고, 소크루다이브는 100 데미지와 함께 양쪽 플레이어의 패를 6장까지 맞추며, 드래곤버스터는 260을 주고 붙은 에너지를 모두 버립니다.",
@@ -734,8 +775,9 @@
         "text": "특성 파워세이버 · 이레이저볼 160+(벤치 에너지 트래쉬 × 60)"
       },
       "image": {
-        "code": "SV/SV10/SV10_130",
-        "alt": "로켓단의 뮤츠 ex UR 카드 — 로켓단의 영광 수록"
+        "file": "sv10-ur-mewtwo.webp",
+        "alt": "로켓단의 뮤츠 ex UR 카드 — 로켓단의 영광 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2025006130"
       },
       "paras": [
         "로켓단의 영광 130/098, 로켓단의 뮤츠 ex의 골드 UR 판입니다. 같은 카드의 SAR(125/098)과 능력치는 같고 일러스트만 다릅니다. 이 세트 UR 3종 가운데 하나이고, aky CG Works가 금박 사양으로 그렸습니다.",
@@ -762,8 +804,9 @@
         "text": "포켓몬 ex · HP 280 · 일러스트 Megumi Mizutani"
       },
       "image": {
-        "code": "SV/SV9/SV9_127",
-        "alt": "N의 조로아크 ex SAR 카드 — 배틀 파트너즈 수록"
+        "file": "sv9-sar-zoroark.webp",
+        "alt": "N의 조로아크 ex SAR 카드 — 배틀 파트너즈 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2025001127"
       },
       "paras": [
         "배틀 파트너즈(SV9) 127/100, 이 세트 대표 체이스로 꼽히는 N의 조로아크 ex SAR입니다. Megumi Mizutani가 그렸고 HP 280, 기본 100종을 넘는 시크릿 번호대에 들어 있습니다. 같은 카드의 SR(117/100)과 RR(061/100)이 함께 수록되어 덱용과 수집용 수요가 나뉩니다.",
@@ -790,8 +833,9 @@
         "text": "특성 금빛의 불꽃(패의 기본 불꽃 에너지를 벤치의 심향의 포켓몬에게) · 샤이닝페더 160(내 포켓몬 전원 HP 50 회복)"
       },
       "image": {
-        "code": "SV/SV9a/SV9a_086",
-        "alt": "심향의 칠색조 ex SAR 카드 — 열풍의 아레나 수록"
+        "file": "sv9a-sar-hooh.webp",
+        "alt": "심향의 칠색조 ex SAR 카드 — 열풍의 아레나 수록",
+        "credit_url": "https://pokemoncard.co.kr/cards/detail/BS2025005086"
       },
       "paras": [
         "열풍의 아레나 086/063, 심향의 칠색조 ex SAR입니다. Atsushi Furusawa의 일러스트, HP 230에 특성 금빛의 불꽃은 패의 기본 불꽃 에너지를 벤치의 심향의 포켓몬에게 붙이고, 샤이닝페더는 160 데미지와 함께 내 포켓몬 전원의 HP를 50씩 회복합니다.",
