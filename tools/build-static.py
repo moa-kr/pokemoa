@@ -1945,6 +1945,8 @@ def news_index_page():
 #   · 소식 글       ← news.json 의 글마다 date/updated
 #   · about         ← ABOUT_UPDATED (소개·검수 절차 글은 생성기 안에 직접 쓰므로 고칠 때 올린다)
 #   · privacy/terms ← LEGAL_UPDATED
+# JSON 데이터 파일이 스스로 밝히는 기준일(updatedAt·checked)도 함께 쓴다 — CI 의 얕은 클론
+# 에서도 홈·소식 목록의 날짜가 따라간다.
 # git 이 없거나 얕은 클론(depth 1)이라 날짜를 못 구하면 이전 sitemap.xml 의 값을 그대로 지킨다.
 #  · GitHub Actions 의 checkout 은 기본이 depth 1 이고, 얕은 경계 커밋은 모든 파일을 「추가」한
 #    것처럼 보여 모든 데이터 파일이 오늘 바뀐 것으로 계산된다. 그래서 얕은 클론에서는 git 날짜를
@@ -2013,6 +2015,30 @@ def content_sources(path):
     return []
 
 
+_DECLARED = {}
+
+
+def declared_date(relpath):
+    """JSON 데이터 파일이 스스로 밝히는 기준일(updatedAt·checked·basisDate). 없으면 None.
+    git 기록을 못 쓰는 환경(CI 의 얕은 클론)에서도 홈·소식 목록의 날짜가 따라가게 한다."""
+    if not relpath.endswith(".json"):
+        return None
+    if relpath in _DECLARED:
+        return _DECLARED[relpath]
+    date = None
+    try:
+        doc = json.loads((ROOT / relpath).read_text(encoding="utf-8"))
+        for key in ("updatedAt", "checked", "basisDate"):
+            val = doc.get(key)
+            if isinstance(val, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", val):
+                date = val
+                break
+    except (OSError, ValueError):
+        date = None
+    _DECLARED[relpath] = date
+    return date
+
+
 def lastmod_for(path):
     """페이지 하나의 lastmod(YYYY-MM-DD). 정할 수 없으면 None."""
     if path == "about.html":
@@ -2024,7 +2050,9 @@ def lastmod_for(path):
         own = entry.get("updated") or entry.get("date")
         if own:
             return own
-    dates = [d for d in (content_date(s) for s in content_sources(path)) if d]
+    dates = []
+    for src in content_sources(path):
+        dates += [d for d in (content_date(src), declared_date(src)) if d]
     return max(dates) if dates else None
 
 
