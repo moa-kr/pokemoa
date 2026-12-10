@@ -2167,7 +2167,7 @@ def home_data_brief_block():
         for n in NEWS_SORTED[:HOME_BRIEF_NEWS]
     )
     return (
-        '        <p class="db-line"><b>지금 담긴 것</b><span>' + " · ".join(bits) + "</span></p>\n"
+        '        <p class="db-line"><b>포케모아 한눈에 보기</b><span>' + " · ".join(bits) + "</span></p>\n"
         '        <ul class="db-news" aria-label="최신 소식">' + news + "</ul>"
     )
 

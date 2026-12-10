@@ -6365,6 +6365,11 @@ a.pt-row:hover { border-color: #d5dfee; box-shadow: var(--shadow); }
   border-bottom: 1px solid var(--line);
 }
 .data-brief .db-news a:hover { border-bottom-color: var(--navy-3); }
+/* 「동네에서 찾기」 탭 맨 아래로 옮긴 요약·구경거리 묶음 (v4.107)
+   두 블록 사이를 띄우고, 탭 끝에서 바로 붙지 않도록 위 여백만 준다. */
+.home-foot-summary { display: flex; flex-direction: column; gap: 10px; }
+.home-foot-summary .data-brief { margin: 0; }
+.home-foot-summary .play-strip { margin: 0; }
 @media (max-width: 560px) {
   .data-brief { font-size: 12px; padding: 8px 10px; }
   .data-brief .db-news a { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
