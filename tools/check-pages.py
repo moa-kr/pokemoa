@@ -7,7 +7,9 @@
   · <script type="application/ld+json"> 이 모두 올바른 JSON
   · 태그 짝이 맞음(html.parser 스택 검사)
   · 카드 페이지: 심층 카드만 index, follow + sitemap 등재, 나머지는 noindex, follow + 제외
-  · index.html: 애드센스 스크립트 1회, 빈 상태 문구(「표시 중 0곳」「불러오는 중」) 없음
+  · 광고 로더: 색인 페이지는 <head> 에 1회, noindex 페이지는 0회
+  · sitemap.xml: lastmod 가 전부 같은 날짜가 아닌지(레이아웃 빌드가 덮어쓴 신호)
+  · index.html: 애드센스 스크립트 1회, 빈 상태·로딩 문구(「표시 중 0곳」「불러오는 중」「확인하는 중」) 없음
 
     python3 tools/check-pages.py        # 검사만
 종료 코드 0 = 오류 없음, 1 = 오류 있음.
@@ -91,6 +93,18 @@ def check_page(path):
         except json.JSONDecodeError as e:
             errors.append(f"{rel}: JSON-LD #{i + 1} 파싱 실패 — {e}")
 
+    # 광고 로더 — 색인 페이지는 <head> 에 1회, noindex, follow 페이지에는 없어야 한다.
+    robots_txt = robots[0] if robots else ""
+    ads = len(re.findall(r'<script[^>]+src="[^"]*adsbygoogle\.js\?client=ca-pub-', html))
+    head_txt = html.split("</head>", 1)[0]
+    if "noindex" in robots_txt:
+        if "ca-pub-" in html or "adsbygoogle" in html:
+            errors.append(f"{rel}: noindex 페이지에 광고 로더/ID 가 남아 있음")
+    elif ads != 1:
+        errors.append(f"{rel}: 애드센스 로더 {ads}회 (색인 페이지는 1회여야 함)")
+    elif "adsbygoogle.js" not in head_txt:
+        errors.append(f"{rel}: 애드센스 로더가 <head> 에 없음")
+
     dup = {i for i in stack.ids if stack.ids.count(i) > 1}
     if dup:
         warns.append(f"{rel}: id 중복 {sorted(dup)[:5]}")
@@ -142,12 +156,17 @@ def main():
         elif url not in locs:
             warns.append(f"{rel}: index 페이지인데 sitemap 에 없음")
 
+    # lastmod 가 전부 같은 날짜면 레이아웃만 바뀐 빌드가 페이지별 수정일을 덮어쓴 신호다.
+    lms = re.findall(r"<lastmod>([^<]+)</lastmod>", sm)
+    if len(lms) > 3 and len(set(lms)) == 1:
+        warns.append(f"sitemap.xml: 모든 URL 의 lastmod 가 {lms[0]} 하나 — 페이지별 수정일이 지켜지는지 확인")
+
     # index.html 전용
     home = (ROOT / "index.html").read_text(encoding="utf-8")
     ads = home.count("pagead2.googlesyndication.com/pagead/js/adsbygoogle.js")
     if ads != 1:
         errors.append(f"index.html: 애드센스 스크립트 {ads}회 (1회여야 함)")
-    for bad in ("표시 중 <b>0</b>곳", "실제 지도와 주변 매장 위치를 불러오는 중", "주변 매장을 불러오는 중"):
+    for bad in ("표시 중 <b>0</b>곳", "실제 지도와 주변 매장 위치를 불러오는 중", "주변 매장을 불러오는 중", "확인하는 중"):
         if bad in home:
             errors.append(f"index.html: 빈 상태 문구 남음 — {bad}")
     if "DATA_BRIEF_START" not in home:

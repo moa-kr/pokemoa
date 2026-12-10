@@ -19,6 +19,7 @@ import html
 import json
 import pathlib
 import re
+import subprocess
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -53,6 +54,9 @@ OPERATOR = {
 # Google AdSense — 게시자 ID ca-pub-2702295880931505 (2026-11-18 발급).
 # 정적 페이지는 화면이 단순해 스크립트를 늦게 붙일 이유가 없으므로 head 에서 바로 불러옵니다.
 # (첫 화면이 무거운 index.html 만 load/2.5초 뒤에 붙이는 별도 방식을 씁니다.)
+# 단, noindex, follow 로 둔 얇은 카드 페이지(90종)에는 로더를 넣지 않습니다 — 색인도 광고도
+# 없는 페이지라 광고 심사·정책상 로더 자체가 필요 없고, bokjimoa.com 의 noindex 기업 페이지와
+# 같은 규칙(색인 페이지 head 에만 1회)으로 맞춥니다. head() 가 robots 를 보고 판단합니다.
 ADSENSE_CLIENT = "ca-pub-2702295880931505"
 ADSENSE_SNIPPET = (
     '<link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin>\n'
@@ -131,6 +135,8 @@ def head(title, desc, path, og_title=None, og_desc=None, extra_head="", og_type=
             '<meta property="og:image:height" content="630">\n'
         )
     og_img_alt = og_image_alt or f"{SITE_NAME} — 포켓몬 카드 정가 구매처·편의점 재고·확장팩 도감"
+    # 색인 대상(index, follow) 페이지만 광고 로더를 <head> 에 1회 넣는다.
+    ads = ADSENSE_SNIPPET if not robots.lstrip().startswith("noindex") else ""
     return f"""<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -165,7 +171,7 @@ def head(title, desc, path, og_title=None, og_desc=None, extra_head="", og_type=
   gtag('js', new Date());
   gtag('config', '{GA_ID}');
 </script>
-{ADSENSE_SNIPPET}{extra_head}</head>
+{ads}{extra_head}</head>
 <body>
 <header class="site-head">
   <div class="wrap">
@@ -1927,8 +1933,83 @@ def news_index_page():
 
 
 # ------------------------------------------------------------------ 빌드
+# ── sitemap.xml <lastmod> ──────────────────────────────────────────────────
+# lastmod 는 「그 페이지 내용을 마지막으로 바꾼 날」이다. 예전에는 생성된 HTML 이 한 글자라도
+# 달라지면 그 페이지를 오늘로 올렸기 때문에, static.css 버전만 올린 빌드에서 색인 59 URL 이
+# 모두 같은 날짜(2026-12-10)로 덮어써졌다. 이제는 페이지마다 내용의 출처를 정해 두고 그
+# 출처의 마지막 커밋 날짜(git log -1 --format=%cs)를 쓴다. 레이아웃(헤더·푸터·CSS 버전·
+# 광고 로더)만 고친 커밋은 아래 출처 파일을 건드리지 않으므로 날짜가 흔들리지 않는다.
+#   · 세트·가이드   ← assets/js/data.js (정가·구성·판매처·재고 기준 데이터)
+#   · 카드          ← assets/data/card-deep.json + assets/js/data.js (심층 분석글·카드 정보)
+#   · 홈            ← data.js · news.json · collabs.json · pokemongo.json · cardnews.json + index.html
+#   · 소식 글       ← news.json 의 글마다 date/updated
+#   · about         ← ABOUT_UPDATED (소개·검수 절차 글은 생성기 안에 직접 쓰므로 고칠 때 올린다)
+#   · privacy/terms ← LEGAL_UPDATED
+# git 이 없거나 얕은 클론이라 날짜를 못 구하면 이전 sitemap.xml 의 값을 그대로 지킨다.
+DATA_JS = "assets/js/data.js"
+CARD_DEEP_DATA = "assets/data/card-deep.json"
+NEWS_DATA = "assets/data/news.json"
+HOME_DATA_FILES = [
+    DATA_JS, NEWS_DATA, "assets/data/collabs.json",
+    "assets/data/pokemongo.json", "assets/data/cardnews.json",
+]
+ABOUT_UPDATED = "2026-12-10"   # about.html — 운영자 소개·검수 절차 E-E-A-T 보강
+LEGAL_UPDATED = "2026-11-18"   # privacy.html · terms.html 본문
+
+_GIT_DATES = {}
+
+
+def content_date(relpath):
+    """저장소 파일 relpath 의 내용 기준일(YYYY-MM-DD). 아직 커밋하지 않은 변경이 있으면 오늘."""
+    if relpath in _GIT_DATES:
+        return _GIT_DATES[relpath]
+    date = None
+    try:
+        log = subprocess.run(["git", "log", "-1", "--format=%cs", "--", relpath],
+                             cwd=ROOT, capture_output=True, text=True, timeout=20)
+        s = (log.stdout or "").strip()
+        if log.returncode == 0 and re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
+            date = s
+        dirty = subprocess.run(["git", "status", "--porcelain", "--", relpath],
+                               cwd=ROOT, capture_output=True, text=True, timeout=20)
+        if dirty.returncode == 0 and (dirty.stdout or "").strip():
+            date = LAST_MOD
+    except (OSError, subprocess.SubprocessError):
+        date = None
+    _GIT_DATES[relpath] = date
+    return date
+
+
+def content_sources(path):
+    """그 페이지의 내용을 결정하는 파일들 — 이 파일들의 마지막 커밋이 곧 페이지 수정일."""
+    if path == "index.html":
+        return HOME_DATA_FILES + ["index.html"]
+    if path.startswith("cards/"):
+        return [CARD_DEEP_DATA, DATA_JS]
+    if path.startswith(("sets/", "guides/")):
+        return [DATA_JS]
+    if path.startswith("news/"):
+        return [NEWS_DATA]
+    return []
+
+
+def lastmod_for(path):
+    """페이지 하나의 lastmod(YYYY-MM-DD). 정할 수 없으면 None."""
+    if path == "about.html":
+        return ABOUT_UPDATED
+    if path in ("privacy.html", "terms.html"):
+        return LEGAL_UPDATED
+    if path.startswith("news/") and path != "news/index.html":
+        entry = NEWS_BY_SLUG.get(path[len("news/"):-len(".html")]) or {}
+        own = entry.get("updated") or entry.get("date")
+        if own:
+            return own
+    dates = [d for d in (content_date(s) for s in content_sources(path)) if d]
+    return max(dates) if dates else None
+
+
 def old_lastmods():
-    """이전 sitemap.xml 의 loc → lastmod. 다시 만들 때 내용이 그대로인 페이지의 날짜를 지키기 위해 읽는다."""
+    """이전 sitemap.xml 의 loc → lastmod. git 으로 날짜를 못 구할 때 지킬 값으로 쓴다."""
     p = ROOT / "sitemap.xml"
     if not p.exists():
         return {}
@@ -1936,15 +2017,19 @@ def old_lastmods():
     return dict(re.findall(r"<loc>([^<]+)</loc>\s*<lastmod>([^<]+)</lastmod>", txt))
 
 
-def sitemap(paths, changed=None):
+def sitemap(paths):
     """paths: 이번에 만든 페이지. 색인 대상이 아닌 카드(noindex)는 부르는 쪽에서 이미 빼고 넘긴다.
-    lastmod 는 실제로 내용이 바뀐 페이지만 오늘(LAST_MOD)로 올리고, 나머지는 이전 값을 유지한다."""
-    changed = changed or {}
+    lastmod 는 페이지마다 그 내용의 출처(데이터 파일·글 날짜)를 따라간다 — 레이아웃만 바뀐
+    빌드는 어떤 URL 의 날짜도 건드리지 않는다."""
     prev = old_lastmods()
+
+    def lm_for(path):
+        return lastmod_for(path) or prev.get(page_url(path)) or LAST_MOD
+
     fixed = [
-        ("", "2026-12-10" if changed.get("index.html", True) else prev.get(BASE + "/", "2026-12-10"), "daily", "1.0"),
-        ("privacy.html", "2026-11-18", "yearly", "0.3"),
-        ("terms.html", "2026-11-18", "yearly", "0.3"),
+        ("", lm_for("index.html"), "daily", "1.0"),
+        ("privacy.html", LEGAL_UPDATED, "yearly", "0.3"),
+        ("terms.html", LEGAL_UPDATED, "yearly", "0.3"),
     ]
     entries = []
     for loc, lm, cf, pr in fixed:
@@ -1952,15 +2037,12 @@ def sitemap(paths, changed=None):
     for p in sorted(paths):
         cf = "weekly"
         loc = page_url(p)
-        lm = LAST_MOD if changed.get(p, True) else prev.get(loc, LAST_MOD)
+        lm = lm_for(p)
         if p in ("sets/index.html", "guides/index.html", "cards/index.html", "about.html"):
             pr = "0.8"
         elif p == "news/index.html":
             pr = "0.8"
         elif p.startswith("news/"):
-            slug = p[len("news/"):-len(".html")]
-            entry = NEWS_BY_SLUG.get(slug, {})
-            lm = entry.get("updated") or entry.get("date") or lm
             pr, cf = "0.7", "monthly"
         elif p.startswith("sets/m6a"):
             pr = "0.9"
@@ -1980,6 +2062,18 @@ def sitemap(paths, changed=None):
         out.append("  </url>")
     out.append("</urlset>")
     return "\n".join(out) + "\n"
+
+
+def report_lastmods(lastmods):
+    """lastmod 분포를 찍는다. 전부 같은 날짜면 경고 — 내용 출처 없이 덮어쓴 신호다."""
+    counts = {}
+    for d in lastmods:
+        counts[d] = counts.get(d, 0) + 1
+    line = " · ".join(f"{d} {n}건" for d, n in sorted(counts.items(), reverse=True)) or "(없음)"
+    print(f"sitemap lastmod {line}")
+    if len(counts) == 1:
+        print("warning: 모든 URL 의 lastmod 가 같은 날짜입니다 — 페이지별 내용 출처를 확인하세요",
+              file=sys.stderr)
 
 
 # ── 홈(index.html) 푸터 「소식」 목록 ─────────────────────────────────────────
@@ -2081,14 +2175,12 @@ def main():
         p, h = news_page(n)
         pages[p] = h
 
-    # 내용이 실제로 바뀐 페이지만 lastmod 를 오늘로 올린다.
-    changed = {}
-    for p, t in pages.items():
-        dest = ROOT / p
-        changed[p] = (not dest.exists()) or dest.read_text(encoding="utf-8") != t
     # sitemap 에는 색인 대상만 넣는다 — 심층 분석이 없는 카드 페이지는 noindex, follow.
+    # lastmod 는 페이지별 내용 출처(데이터 파일·글 날짜)에서 나오므로 레이아웃만 바뀐
+    # 빌드(예: static.css 버전만 올림)는 어떤 URL 의 날짜도 바꾸지 않는다.
     indexable = [p for p in pages if not p.startswith("cards/") or p == "cards/index.html" or p[len("cards/"):-len(".html")] in DEEP_BY_ID]
-    sm = sitemap(indexable, changed)
+    sm = sitemap(indexable)
+    lastmods = re.findall(r"<lastmod>([^<]+)</lastmod>", sm)
 
     home_path = ROOT / HOME_FILE
     home_src = home_path.read_text(encoding="utf-8")
@@ -2101,13 +2193,13 @@ def main():
             print(f"warning: {HOME_FILE} 에 {HOME_BRIEF_START} / {HOME_BRIEF_END} 마커가 없어 데이터 요약은 건너뜁니다", file=sys.stderr)
         else:
             home_new = brief
-    changed[HOME_FILE] = home_new != home_src
 
     if args.check:
         for p in sorted(pages):
             print(f"{p:34s} {len(pages[p]):>7d} bytes")
         print(f"sitemap.xml                        {len(sm):>7d} bytes, {sm.count('<url>')} urls")
         print(f"색인 페이지 {len(indexable)} · noindex 카드 {len(pages) - len(indexable)} · 심층 카드 {len(DEEP_BY_ID)}")
+        report_lastmods(lastmods)
         if home_new is not None:
             state = "최신" if home_new == home_src else "어긋남 — 다시 돌려 주세요"
             print(f"{HOME_FILE} 푸터 소식 {HOME_NEWS_COUNT}편: {state}")
@@ -2125,6 +2217,7 @@ def main():
         f"wrote {len(pages)} pages + sitemap.xml ({sm.count('<url>')} urls)"
         + (" + index.html 푸터 소식·데이터 요약" if footer_written else "")
     )
+    report_lastmods(lastmods)
 
 
 if __name__ == "__main__":
