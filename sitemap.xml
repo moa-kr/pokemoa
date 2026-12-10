@@ -817,6 +817,18 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://pokemoa.co.kr/news/pokemon-fossil-museum-gwangju-2026.html</loc>
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://pokemoa.co.kr/news/potr-pokemon-30th-2026.html</loc>
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://pokemoa.co.kr/news/wave-seeker-kr-2026-12.html</loc>
     <lastmod>2026-12-10</lastmod>
     <changefreq>monthly</changefreq>
