@@ -277,6 +277,8 @@ details.qa p { margin: 8px 0 0; color: #3d4a61; }
   .lead { font-size: 14.5px; }
   table { font-size: 13px; }
   th, td { padding: 8px 10px; }
+  /* 검수 절차 표 — 칸을 짓누르는 대신 표만 가로로 넘긴다(.table-scroll 안). */
+  .table-scroll table.proc { min-width: 560px; }
 }
 
 /* 인쇄·접근성 */

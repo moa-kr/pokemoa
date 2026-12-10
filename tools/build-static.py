@@ -31,7 +31,7 @@ KREAM_CHECKED = "2026-11-17"      # KREAM 리셀 시세 확인일 — data.js SI
 KREAM_CHECKED_KO = "11월 17일"     # 위 날짜의 화면 표기
 LAST_MOD = "2026-12-10"           # 이번에 생성한 정적 페이지의 lastmod
 GA_ID = "G-LWRMBRD0X9"
-CSS_V = "5"
+CSS_V = "6"
 NEWS_CSS_V = "4"
 
 # 운영자(E-E-A-T) — about.html 의 운영자 소개와 JSON-LD author 가 같은 값을 쓴다.
@@ -1216,7 +1216,7 @@ def about_page():
 </dl>
 <h2>검수 절차 — 1차 출처 확인 → 대조 → 2단계 분리 검수 → 발행</h2>
 <p>소식과 도감의 숫자는 아래 순서를 거쳐 올립니다. 사실 확인과 화면 확인은 한 번에 묶지 않고 두 번에 나누어 보는데, 앞 단계에서 맞힌 값도 화면에서 잘려 보이면 소용이 없기 때문입니다.</p>
-<div class="table-scroll"><table><caption>글·표를 발행할 때 거치는 순서</caption>
+<div class="table-scroll"><table class="proc"><caption>글·표를 발행할 때 거치는 순서</caption>
 <thead><tr><th>단계</th><th>하는 일</th><th>남기는 것</th></tr></thead><tbody>
 <tr><td class="num">1. 1차 출처 확인</td><td>포켓몬코리아·포켓몬 카드 게임·포켓몬 GO의 공식 공지, 포켓몬스토어 상품 페이지, 카드샵·편의점의 공식 앱과 공지를 원문에서 직접 엽니다. 보도는 공식 발표를 확인할 때만 근거로 씁니다.</td><td>원문 링크</td></tr>
 <tr><td class="num">2. 대조</td><td>가격·일정·구성은 원문에 적힌 값만 쓰고, 카드 번호·레어도·수록 세트는 공식 카드 목록과 맞춰 봅니다. 원문에 없는 값은 비우거나 '미확인'으로 남깁니다.</td><td>확인한 날짜</td></tr>
