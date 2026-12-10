@@ -292,6 +292,73 @@ body.news .wrap { width: 100%; max-width: 760px; margin: 0 auto; padding: 0 22px
 .foot-links a { text-decoration: none; color: var(--ink-2); }
 .foot-links a:hover { color: var(--red); }
 
+/* ---------------------------------------------------------------- 링크 허브(/ig.html)
+   인스타그램 프로필 링크로 들어온 사람이 소식·재고 지도·도감 중 갈 곳을 고르는 한 장.
+   라이트 매거진 톤 그대로 — 아이보리 종이·검은 잉크·붉은 강조 한 색만 쓴다. */
+.hub-head { padding: 44px 0 26px; border-bottom: 1px solid var(--ink); }
+.hub-head h1 {
+  margin: 0;
+  font-size: 38px;
+  line-height: 1.24;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+.hub-head .deck { max-width: 620px; }
+
+.hub { list-style: none; margin: 0; padding: 0; }
+.hub > li { border-bottom: 1px solid var(--rule); }
+.hub a {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 26px;
+  grid-template-areas: "n t g" "n d g";
+  column-gap: 16px;
+  row-gap: 6px;
+  align-items: start;
+  padding: 24px 2px 26px;
+  text-decoration: none;
+  color: var(--ink);
+}
+.hub a:hover strong { color: var(--red); }
+.hub a:hover .go { transform: translateX(3px); }
+.hub .n {
+  grid-area: n;
+  padding-top: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.hub strong {
+  grid-area: t;
+  font-size: 23px;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+.hub .d { grid-area: d; font-size: 14.5px; line-height: 1.7; color: var(--ink-2); }
+.hub .go {
+  grid-area: g;
+  padding-top: 6px;
+  font-size: 17px;
+  line-height: 1;
+  color: var(--red);
+  text-align: right;
+  transition: transform 0.15s ease;
+}
+
+.hub-sub { margin: 22px 0 0; }
+.hub-note { margin: 26px 0 0; }
+
+@media (max-width: 640px) {
+  .hub-head { padding: 32px 0 20px; }
+  .hub-head h1 { font-size: 28px; }
+  .hub a { grid-template-columns: 30px minmax(0, 1fr) 20px; column-gap: 10px; padding: 20px 0 22px; }
+  .hub .n { font-size: 11px; padding-top: 6px; }
+  .hub strong { font-size: 19px; }
+  .hub .d { font-size: 13.5px; }
+}
+
 /* ---------------------------------------------------------------- 좁은 화면 */
 @media (max-width: 640px) {
   body.news { font-size: 16.5px; line-height: 1.78; }

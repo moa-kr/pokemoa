@@ -31,8 +31,24 @@ KREAM_CHECKED = "2026-11-17"      # KREAM 리셀 시세 확인일 — data.js SI
 KREAM_CHECKED_KO = "11월 17일"     # 위 날짜의 화면 표기
 LAST_MOD = "2026-12-10"           # 이번에 생성한 정적 페이지의 lastmod
 GA_ID = "G-LWRMBRD0X9"
-CSS_V = "4"
-NEWS_CSS_V = "3"
+CSS_V = "5"
+NEWS_CSS_V = "4"
+
+# 운영자(E-E-A-T) — about.html 의 운영자 소개와 JSON-LD author 가 같은 값을 쓴다.
+# 실명·연락처는 공개하지 않고, 사이트에서 이미 공개한 활동 채널(@acewoni_)로만 밝힌다.
+OPERATOR = {
+    "name": "acewoni",
+    "handle": "@acewoni_",
+    "instagram": "https://www.instagram.com/acewoni_/",
+    "blog": "https://blog.naver.com/y__woni",
+    "email": "acewoni3717@gmail.com",
+    "description": (
+        "포켓몬카드모아를 운영하며, 포켓몬 카드를 직접 모으고 새 세트가 나올 때마다 "
+        "정가와 KREAM 한글판 리셀 시세를 확인해 왔습니다."
+    ),
+    "updated": "2026-12-10",
+    "updated_ko": "2026년 12월 10일 (목)",
+}
 
 # Google AdSense — 게시자 ID ca-pub-2702295880931505 (2026-11-18 발급).
 # 정적 페이지는 화면이 단순해 스크립트를 늦게 붙일 이유가 없으므로 head 에서 바로 불러옵니다.
@@ -255,7 +271,20 @@ def publisher_ld():
     }
 
 
-def article_ld(path, headline, description, section=None):
+def operator_ld():
+    """사이트 운영자 — E-E-A-T용 Person. 공개한 활동 채널로만 연결한다."""
+    return {
+        "@type": "Person",
+        "@id": SITE_HOME + "#operator",
+        "name": OPERATOR["name"],
+        "alternateName": OPERATOR["handle"],
+        "url": BASE + "/about.html#operator",
+        "description": OPERATOR["description"],
+        "sameAs": [OPERATOR["instagram"], OPERATOR["blog"]],
+    }
+
+
+def article_ld(path, headline, description, section=None, author=None, date_modified=None):
     """가이드·도감 페이지의 글 정보.
 
     포켓몬카드모아는 직접 판매하지 않는 정보 사이트이므로 Product/Offer 스키마와
@@ -271,9 +300,9 @@ def article_ld(path, headline, description, section=None):
         "url": url,
         "image": [OG_IMAGE],
         "datePublished": PUBLISHED_AT,
-        "dateModified": MODIFIED_AT,
+        "dateModified": date_modified or MODIFIED_AT,
         "inLanguage": "ko-KR",
-        "author": {"@type": "Organization", "name": SITE_NAME, "url": SITE_HOME},
+        "author": author or {"@type": "Organization", "name": SITE_NAME, "url": SITE_HOME},
         "publisher": publisher_ld(),
         "isPartOf": {
             "@type": "WebSite",
@@ -1143,16 +1172,29 @@ def about_page():
     )
     desc = (
         f"{SITE_NAME}는 포켓몬 카드의 정가·구성·수록 카드·주변 매장 재고를 공개 자료로 정리하는 비공식 정보 사이트입니다. "
-        "데이터 출처와 편집 원칙, 문의처를 안내합니다."
+        "운영자 소개와 데이터 출처, 2단계 검수 절차, 문의처를 안내합니다."
     )
     body = f"""<h1>사이트 소개</h1>
 <p class="lead">{SITE_NAME}는 포켓몬 카드를 살 때 필요한 숫자를 한자리에 모으는 비공식 정보 사이트입니다. 카드를 팔지 않고, 공개된 자료를 정리해 비교할 수 있게 합니다.</p>
+<p class="byline">운영 {OPERATOR['name']} ({OPERATOR['handle']}) · 최종 수정: {OPERATOR['updated_ko']}</p>
 <div class="panel">
   <h3 style="margin-top:4px">무엇을 하는 사이트인가</h3>
   <p>확장팩별 정가(1팩·1박스)와 수록 카드, KREAM 한글판 리셀 시세, 편의점 4사(GS25·CU·세븐일레븐·이마트24)의 조회 가능한 재고를 한 화면에 모아 보여 줍니다. 정가와 리셀가가 얼마나 벌어졌는지, 지금 사는 게 나은지 기다리는 게 나은지 스스로 판단할 기준을 만드는 것이 목적입니다.</p>
   <p>확장팩 도감 {len(SETS)}세트와 카드 도감 {len(ALL_CARDS)}종, 가이드 {len(GUIDES)}편, 소식 아카이브 {len(NEWS)}편은 앱 화면 밖에서도 검색으로 찾아올 수 있도록 정적 페이지로 따로 만들었습니다. 카드 도감은 세트마다 확인된 대표 카드만 실었고, 카드 번호·레어도는 공식 카드 목록과 대조해 표기했습니다.</p>
   <p>{SITE_NAME}는 포켓몬·포켓몬코리아와 무관합니다. '포켓몬', '포켓몬 카드 게임' 등 명칭과 카드 이미지의 권리는 각 권리자에게 있습니다.</p>
 </div>
+<h2 id="operator">운영자 소개</h2>
+<p>포켓몬카드모아는 <strong>{OPERATOR['name']}</strong>(<strong>{OPERATOR['handle']}</strong>)가 혼자 운영하는 사이트입니다. 포켓몬 카드를 직접 모으면서 새 세트가 나올 때마다 1팩·1박스 정가와 KREAM 한글판 리셀 시세를 확인해 왔고, 그때 확인한 값과 판단 기준을 이 사이트에 정리합니다. 카드샵·편의점·포켓몬스토어의 판매 조건이 서로 달라 생기는 혼동을 줄이는 것이 목적입니다.</p>
+<p>사이트 밖에서는 같은 내용을 다음 채널에 먼저 올립니다. 사이트에 없는 최근 사진·현장 사진은 이 채널들에 있습니다.</p>
+<dl class="defs">
+  <dt>인스타그램 {OPERATOR['handle']}</dt>
+  <dd>포켓몬 카드 신제품·콜라보·포켓몬 GO 소식을 카드뉴스와 릴스로 정리합니다. <a href="{OPERATOR['instagram']}" target="_blank" rel="noopener me">인스타그램에서 보기</a></dd>
+  <dt>네이버 블로그 y__woni</dt>
+  <dd>카드 구매·보관처럼 글로 길게 남겨야 하는 내용을 올립니다. <a href="{OPERATOR['blog']}" target="_blank" rel="noopener me">블로그에서 보기</a></dd>
+  <dt>문의 메일</dt>
+  <dd><a href="mailto:{OPERATOR['email']}">{OPERATOR['email']}</a> — 정정 요청·제보는 이 주소로 받습니다.</dd>
+</dl>
+<p>카드를 대신 사 주거나 되팔지 않고, 재고를 예약해 두지도 않습니다. 사이트에 적힌 숫자는 확인 시점의 공개 자료이고, 구매 판단은 이용자에게 있습니다.</p>
 <h2>자료의 출처</h2>
 <p>가격·일정·구성은 아래 공개 자료를 기준으로 정리합니다. 숫자는 확인 시점을 함께 적고, 확인되지 않은 값은 비워 두거나 '미확인'으로 표시합니다.</p>
 <div class="table-scroll"><table><caption>30th CELEBRATION 기준 정가·일정·시세 항목의 출처 — 세트가 바뀌면 data.js의 facts를 고쳐 다시 생성합니다</caption>
@@ -1172,6 +1214,15 @@ def about_page():
   <dt>소식은 확인한 날짜와 함께 남깁니다</dt>
   <dd><a href="news/">소식 아카이브</a>의 글은 포켓몬코리아·포켓몬 카드 게임·포켓몬 GO의 공식 공지와 보도를 확인해 적습니다. 지난 일정도 지우지 않고 날짜를 그대로 두어, 다음 시즌을 준비할 때 비교할 수 있게 합니다.</dd>
 </dl>
+<h2>검수 절차 — 1차 출처 확인 → 대조 → 2단계 분리 검수 → 발행</h2>
+<p>소식과 도감의 숫자는 아래 순서를 거쳐 올립니다. 사실 확인과 화면 확인은 한 번에 묶지 않고 두 번에 나누어 보는데, 앞 단계에서 맞힌 값도 화면에서 잘려 보이면 소용이 없기 때문입니다.</p>
+<div class="table-scroll"><table><caption>글·표를 발행할 때 거치는 순서</caption>
+<thead><tr><th>단계</th><th>하는 일</th><th>남기는 것</th></tr></thead><tbody>
+<tr><td class="num">1. 1차 출처 확인</td><td>포켓몬코리아·포켓몬 카드 게임·포켓몬 GO의 공식 공지, 포켓몬스토어 상품 페이지, 카드샵·편의점의 공식 앱과 공지를 원문에서 직접 엽니다. 보도는 공식 발표를 확인할 때만 근거로 씁니다.</td><td>원문 링크</td></tr>
+<tr><td class="num">2. 대조</td><td>가격·일정·구성은 원문에 적힌 값만 쓰고, 카드 번호·레어도·수록 세트는 공식 카드 목록과 맞춰 봅니다. 원문에 없는 값은 비우거나 '미확인'으로 남깁니다.</td><td>확인한 날짜</td></tr>
+<tr><td class="num">3. 2단계 분리 검수</td><td>① 팩트·문구 검수 — 숫자와 출처가 원문과 같은지, 확인하지 않은 것을 단정하는 문장이 없는지 봅니다. ② 화면 검수 — 원본 크기와 모바일(390px) 화면에서 표·그림이 잘리거나 가로로 넘치지 않는지 눈으로 봅니다.</td><td>검수 완료 표시</td></tr>
+<tr><td class="num">4. 발행</td><td>두 검수를 통과한 글만 올리고, 글마다 확인한 날짜와 최종 수정일을 함께 적습니다. 발행 뒤 오류가 나오면 고친 날짜를 덧붙입니다.</td><td>발행일·최종 수정일</td></tr>
+</tbody></table></div>
 <h2>문의·정정 요청</h2>
 <p>잘못된 가격, 바뀐 일정, 새로 나온 세트, 매장 재고 제보는 이메일로 보내 주시면 확인 후 반영합니다. 답변은 순서대로 드리고, 처리한 내용은 사이트에 반영합니다.</p>
 <p>이메일 <a href="mailto:acewoni3717@gmail.com">acewoni3717@gmail.com</a></p>
@@ -1183,7 +1234,14 @@ def about_page():
 <p class="note">{SITE_NAME}는 개인이 운영하는 비공식 정보 사이트입니다. 구매 판단과 그 결과는 이용자에게 있습니다.</p>
 """
     ld = [
-        article_ld(path, f"{SITE_NAME} 사이트 소개 — 데이터 출처와 편집 원칙", desc, section="사이트 안내"),
+        article_ld(
+            path,
+            f"{SITE_NAME} 사이트 소개 — 운영자·검수 절차·데이터 출처",
+            desc,
+            section="사이트 안내",
+            author=operator_ld(),
+            date_modified=OPERATOR["updated"] + "T09:00:00+09:00",
+        ),
         {
             "@context": "https://schema.org",
             "@type": "AboutPage",
@@ -1192,12 +1250,16 @@ def about_page():
             "url": page_url(path),
             "description": desc,
             "inLanguage": "ko-KR",
+            "author": operator_ld(),
+            "mainEntity": operator_ld(),
+            "datePublished": PUBLISHED_AT,
+            "dateModified": OPERATOR["updated"] + "T09:00:00+09:00",
             "publisher": publisher_ld(),
         },
     ]
     return path, page(
         path,
-        f"사이트 소개 — 데이터 출처·편집 원칙·문의 | {SITE_NAME}",
+        f"사이트 소개 — 운영자·검수 절차·데이터 출처 | {SITE_NAME}",
         desc,
         [(SITE_NAME, "./"), ("사이트 소개", None)],
         body,

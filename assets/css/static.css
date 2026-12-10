@@ -94,6 +94,8 @@ h1 .code {
   letter-spacing: 0.04em;
 }
 .lead { margin: 0 0 22px; color: var(--muted); font-size: 15.5px; }
+/* 운영자·최종 수정 줄 — 사이트 소개(about.html)에서 쓴다. */
+.byline { margin: -14px 0 20px; color: var(--muted); font-size: 13px; letter-spacing: 0.01em; }
 
 h2 {
   margin: 34px 0 12px;

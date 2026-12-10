@@ -2,33 +2,93 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- =====================================================================
-     포켓몬카드모아 — 인스타그램 유입용 짧은 주소 (2026-12-06)
-     프로필 링크에는 긴 UTM 주소 대신 이 주소(https://pokemoa.co.kr/ig)만 둡니다.
-     여는 즉시 홈으로 보내고, 유입 출처는 홈에서 utm_source=instagram 으로 잡힙니다.
-     · <script> location.replace 가 먼저 도는 본선이고, meta refresh 는 자바스크립트가
-       꺼진 브라우저를 위한 대비책입니다. replace 라서 뒤로 가기로 이 페이지에 돌아오지 않습니다.
+     포켓몬카드모아 — 인스타그램 유입 링크 허브 (2026-12-10)
+     인스타그램 프로필 링크에는 긴 UTM 주소 대신 이 주소(https://pokemoa.co.kr/ig)만 둡니다.
+     · 2026-12-06 에는 곧바로 홈으로 보내는 0초 리다이렉트였으나, 프로필 링크가 하나뿐이라
+       소식 아카이브로 들어올 길이 없었습니다. 그래서 「오늘 소식 · 재고 지도 · 도감/시세」
+       세 곳을 고르는 한 장으로 바꿨습니다.
+     · 아래 링크마다 utm_source=instagram 을 달아, 어느 칸으로 들어왔는지 GA 에서 갈라집니다.
      · 이 페이지는 검색에 실릴 필요가 없어 noindex 입니다(sitemap 에도 넣지 않음).
+       광고 스크립트도 넣지 않습니다(noindex 안내 페이지).
      ===================================================================== -->
-<title>포켓몬카드모아로 이동합니다</title>
+<title>포켓몬카드모아 — 인스타그램에서 오셨나요</title>
+<meta name="description" content="인스타그램에서 보신 포켓몬 카드 소식의 원문·숫자를 확인하세요. 오늘 소식, 동네 편의점 재고 지도, 카드 도감·시세로 바로 갈 수 있습니다.">
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="refresh" content="0;url=/?utm_source=instagram&utm_medium=social">
-<script>location.replace('/?utm_source=instagram&utm_medium=social');</script>
-<style>
-  html, body { margin: 0; min-height: 100%; background: #101f3c; color: #fff;
-    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif; }
-  .wrap { display: flex; min-height: 100vh; align-items: center; justify-content: center;
-    text-align: center; padding: 24px; box-sizing: border-box; }
-  p { margin: 0; font-size: 14px; line-height: 1.7; opacity: .88; }
-  a { color: #F5B301; font-weight: 700; text-decoration: none; }
-</style>
+<meta name="theme-color" content="#f7f3ea">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='9'%20fill='%23F5B301'/%3E%3Crect%20x='7.0'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'/%3E%3Crect%20x='17.5'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E%3Crect%20x='7.0'%20y='17.5'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E%3Cpath%20d='M22.02%2017.46L18.30%2021.59L20.83%2021.59L20.37%2025.04L24.20%2020.91L21.67%2020.91Z'%20fill='%23FFFFFF'/%3E%3C/svg%3E">
+<!-- 글꼴은 기기에 있는 Noto Sans KR(안드로이드·크롬OS 기본)을 먼저 쓰고, 없으면 시스템 한글 글꼴로 내려갑니다. -->
+<link rel="stylesheet" href="assets/css/news.css?v=4">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LWRMBRD0X9"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-LWRMBRD0X9');
+</script>
 </head>
-<body>
-<div class="wrap">
-  <p>포켓몬카드모아로 이동 중입니다.<br>잠시만 기다려 주세요.<br><br>
-    <a href="/?utm_source=instagram&amp;utm_medium=social">바로 열기</a></p>
-</div>
+<body class="news">
+<header class="masthead">
+  <div class="wrap">
+    <a class="mh-brand" href="/">포켓몬카드모아<span>POKEMON CARD MOA</span></a>
+    <nav class="mh-nav" aria-label="주 메뉴">
+      <a href="/news/?utm_source=instagram&amp;utm_medium=social">소식</a>
+      <a href="/cards/?utm_source=instagram&amp;utm_medium=social">카드 도감</a>
+      <a href="/sets/?utm_source=instagram&amp;utm_medium=social">확장팩 도감</a>
+      <a href="about.html">사이트 소개</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <header class="hub-head">
+    <p class="kicker">FROM INSTAGRAM</p>
+    <h1>인스타그램에서 오셨네요</h1>
+    <p class="deck">카드뉴스·릴스에서 본 발매일과 가격은 원문에서 한 번 더 확인해 정리한 값입니다. 지금 필요한 쪽으로 바로 가세요.</p>
+  </header>
+
+  <ul class="hub">
+    <li>
+      <a href="/news/?utm_source=instagram&amp;utm_medium=social&amp;utm_campaign=hub-news">
+        <span class="n">01</span>
+        <strong>오늘 소식</strong>
+        <span class="d">발매·추첨·이벤트를 공식 공지에서 확인해, 확인한 날짜와 함께 정리했습니다.</span>
+        <span class="go" aria-hidden="true">→</span>
+      </a>
+    </li>
+    <li>
+      <a href="/?utm_source=instagram&amp;utm_medium=social&amp;utm_campaign=hub-map">
+        <span class="n">02</span>
+        <strong>동네 재고 지도</strong>
+        <span class="d">GS25·CU·세븐일레븐·이마트24 재고와 정가 구매처를 지도 한 화면에서 봅니다.</span>
+        <span class="go" aria-hidden="true">→</span>
+      </a>
+    </li>
+    <li>
+      <a href="/cards/?utm_source=instagram&amp;utm_medium=social&amp;utm_campaign=hub-cards">
+        <span class="n">03</span>
+        <strong>카드 도감·시세</strong>
+        <span class="d">120종 카드의 번호·레어도·정가와 KREAM 한글판 시세를 확인 시점과 함께 적었습니다.</span>
+        <span class="go" aria-hidden="true">→</span>
+      </a>
+    </li>
+  </ul>
+
+  <p class="foot-links hub-sub">
+    <a href="/sets/?utm_source=instagram&amp;utm_medium=social">확장팩 도감 9세트</a>
+    <a href="/guides/?utm_source=instagram&amp;utm_medium=social">가이드</a>
+    <a href="about.html">사이트 소개·운영자</a>
+  </p>
+
+  <p class="fine hub-note">포켓몬카드모아는 포켓몬·포켓몬코리아와 무관한 비공식 정보 사이트입니다. 카드를 팔지 않고, 공개된 자료를 정리해 비교할 수 있게 합니다. 숫자는 확인 시점의 값이라 지금과 다를 수 있습니다.</p>
+</main>
+<footer class="news-foot">
+  <div class="wrap">
+    <p class="fine">포켓몬카드모아는 포켓몬·포켓몬코리아와 무관한 비공식 정보 사이트입니다. 가격·일정은 공개 자료를 정리한 값이고, 카드 이미지의 권리는 각 권리자에게 있습니다.</p>
+    <p class="foot-links"><a href="/">홈</a><a href="/news/">소식</a><a href="about.html">사이트 소개</a><a href="privacy.html">개인정보처리방침</a><a href="terms.html">이용약관</a><a href="sitemap.xml">사이트맵</a></p>
+    <p class="fine">© 2026 포켓몬카드모아</p>
+  </div>
+</footer>
 </body>
 </html>
