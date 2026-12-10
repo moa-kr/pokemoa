@@ -1584,12 +1584,15 @@ def cards_index_page():
         for c in s["cards"]:
             deep = DEEP_BY_ID.get(c["id"])
             deep_chip = f' <span class="chip deep">심층 {deep["rank"]}</span>' if deep else ""
+            off = (deep or {}).get("official") or {}
+            num_txt = off.get("num") or c.get("num") or "—"
+            illus_txt = off.get("illus") or c.get("illus") or "—"
             rows.append(
                 "<tr>"
                 f'<td><a href="{c["id"]}.html"><strong>{e(c["name"])}</strong></a>{deep_chip}</td>'
                 f'<td><span class="chip">{e(c.get("rarity") or "")}</span></td>'
-                f'<td class="num">{e(c.get("num") or "—")}</td>'
-                f'<td>{e(c.get("illus") or "—")}</td>'
+                f'<td class="num">{e(num_txt)}</td>'
+                f'<td>{e(illus_txt)}</td>'
                 f'<td>{e(_clip(c.get("note") or "", 60))}</td>'
                 "</tr>"
             )
