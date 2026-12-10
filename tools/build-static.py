@@ -31,7 +31,7 @@ KREAM_CHECKED = "2026-11-17"      # KREAM 리셀 시세 확인일 — data.js SI
 KREAM_CHECKED_KO = "11월 17일"     # 위 날짜의 화면 표기
 LAST_MOD = "2026-12-10"           # 이번에 생성한 정적 페이지의 lastmod
 GA_ID = "G-LWRMBRD0X9"
-CSS_V = "6"
+CSS_V = "7"
 NEWS_CSS_V = "4"
 
 # 운영자(E-E-A-T) — about.html 의 운영자 소개와 JSON-LD author 가 같은 값을 쓴다.
@@ -117,9 +117,10 @@ def rel(path):
     return "../" * depth
 
 
-def head(title, desc, path, og_title=None, og_desc=None, extra_head="", og_type="article", og_image=None, og_image_alt=None):
+def head(title, desc, path, og_title=None, og_desc=None, extra_head="", og_type="article",
+         og_image=None, og_image_alt=None, robots="index, follow"):
     r = rel(path)
-    url = BASE + "/" + ("" if path == "index.html" else path)
+    url = page_url(path)
     og_img = og_image or OG_IMAGE
     if og_image:
         og_img_extra = ""
@@ -137,7 +138,7 @@ def head(title, desc, path, og_title=None, og_desc=None, extra_head="", og_type=
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
-<meta name="robots" content="index, follow">
+<meta name="robots" content="{robots}">
 <meta name="author" content="{SITE_NAME}">
 <link rel="canonical" href="{url}">
 <meta property="og:type" content="{og_type}">
@@ -233,7 +234,8 @@ def foot(path):
 """
 
 
-def page(path, title, desc, crumb_items, body, jsonld=None, og_type="article", og_image=None, og_image_alt=None):
+def page(path, title, desc, crumb_items, body, jsonld=None, og_type="article", og_image=None,
+         og_image_alt=None, robots="index, follow"):
     extra = ""
     if jsonld:
         extra = (
@@ -250,6 +252,7 @@ def page(path, title, desc, crumb_items, body, jsonld=None, og_type="article", o
             og_type=og_type,
             og_image=og_image,
             og_image_alt=og_image_alt,
+            robots=robots,
         )
         + crumbs(crumb_items)
         + body
@@ -258,7 +261,14 @@ def page(path, title, desc, crumb_items, body, jsonld=None, og_type="article", o
 
 
 def page_url(path):
-    return BASE + "/" + ("" if path == "index.html" else path)
+    """페이지의 canonical 주소. 폴더형 index(news/index.html 등)는 폴더 주소(/news/)로 통일한다.
+    GitHub Pages 는 /news/ 를 index.html 로 서빙하므로, 두 주소가 같이 canonical 이 되면
+    같은 내용이 두 URL 로 갈라진다. 내부 링크가 이미 /news/ 형태이므로 폴더 주소를 정본으로 쓴다."""
+    if path == "index.html":
+        return BASE + "/"
+    if path.endswith("/index.html"):
+        return BASE + "/" + path[: -len("index.html")]
+    return BASE + "/" + path
 
 
 def publisher_ld():
@@ -394,6 +404,15 @@ SETS = DATA["sets"]
 # 카드 한 장 단위 페이지(cards/*.html)의 모수 — 대표 카드만 실린 SETS[].cards 를 그대로 쓴다.
 ALL_CARDS = [(s, c) for s in SETS for c in s.get("cards", [])]
 CARD_IMG_IDS = set(DATA.get("card_img") or {})
+
+# 카드 심층 분석(검색 수요 상위 30종) — assets/data/card-deep.json.
+# 여기 있는 카드만 index, follow + sitemap 등재 + 카드 이미지(웹 압축·출처 표기)를 갖습니다.
+# 나머지 카드 페이지는 noindex, follow 로 두고 sitemap.xml 에서 빼되 cards/index.html 의
+# 링크와 내부 이동은 그대로 둡니다(robots.txt 로 /cards/ 를 막지 않는다는 원칙).
+DEEP_FILE = ROOT / "assets/data/card-deep.json"
+DEEP = json.loads(DEEP_FILE.read_text(encoding="utf-8")) if DEEP_FILE.exists() else {"cards": []}
+DEEP_BY_ID = {c["id"]: c for c in DEEP.get("cards", [])}
+DEEP_CHECKED = DEEP.get("checked") or "2026-12-10"
 # 같은 이름으로 여러 사양·세트에 수록된 카드 묶음(예: 뮤 ex FUR / 뮤 ex SAR / 뮤 RGB).
 NAMESAKES = {}
 for _s, _c in ALL_CARDS:
@@ -1339,8 +1358,10 @@ def card_page(s, c):
     note = (c.get("note") or "").strip()
     num = c.get("num")
     illus = c.get("illus")
+    deep = DEEP_BY_ID.get(cid)
     img_id = cid if cid in CARD_IMG_IDS else None
     img_url = f"/assets/cards/{img_id}.webp" if img_id else None
+    r = rel(path)
     kream = (s.get("kream") or [None])[0]
     base_price = s["packPrice"] if sid == "starter" else s["boxPrice"]
     per_card = round(base_price / box_cards) if box_cards else 0
@@ -1415,11 +1436,40 @@ def card_page(s, c):
     if illus:
         facts.append(("일러스트", e(illus)))
     facts.append(("대표 카드", f"{order} / {rep_total}"))
+    if deep and deep.get("official"):
+        off = deep["official"]
+        if off.get("num"):
+            facts[2] = ("카드 번호", f'{e(off["num"])} <small>· 공식 카드 DB</small>')
+        if off.get("illus"):
+            facts = [f for f in facts if f[0] != "일러스트"]
+            facts.insert(4, ("일러스트", e(off["illus"])))
+        if off.get("hp"):
+            facts.insert(5, ("HP", str(off["hp"])))
     fact_html = "".join(
         f'<div><span class="k">{e(k)}</span><span class="v">{v}</span></div>' for k, v in facts
     )
 
-    if img_url:
+    # 카드 이미지 — card-deep.json 의 image.code 를 420·210 두 폭 webp 로 미리 줄여 둔 파일.
+    if deep and deep.get("image"):
+        stem = deep["image"]["code"].split("/")[-1].lower()
+        credit_url = (deep.get("official") or {}).get("url")
+        credit = (
+            f'<a href="{credit_url}" target="_blank" rel="noopener">포켓몬 카드 게임 공식 카드 DB</a>'
+            if credit_url else "포켓몬 카드 게임 공식 카드 DB"
+        )
+        num_lbl = ((deep.get("official") or {}).get("num") or num or "").strip()
+        alt = deep["image"].get("alt") or f"{name} {rar} 카드 — {short} 수록"
+        hero = (
+            '<div class="card-hero has-img">'
+            f'<figure class="card-shot"><img src="{r}assets/cards/{stem}-420.webp" '
+            f'srcset="{r}assets/cards/{stem}-210.webp 210w, {r}assets/cards/{stem}-420.webp 420w" sizes="245px" '
+            f'alt="{e(alt)}" width="245" height="342" loading="lazy" decoding="async">'
+            f"<figcaption>{e(num_lbl)} · 사진 = {credit} · 카드 이미지 권리는 각 권리자에게 있습니다.</figcaption></figure>"
+            f'<div class="facts">{fact_html}</div>'
+            "</div>"
+        )
+        og_image_url = f"{BASE}/assets/cards/{stem}-420.webp"
+    elif img_url:
         hero = (
             '<div class="card-hero has-img">'
             f'<figure class="card-shot"><img src="{img_url}" alt="{e(name)} {e(rar)} 카드 — {e(short)} 수록" '
@@ -1428,22 +1478,36 @@ def card_page(s, c):
             f'<div class="facts">{fact_html}</div>'
             "</div>"
         )
+        og_image_url = BASE + img_url
     else:
         hero = f'<div class="card-hero"><div class="facts">{fact_html}</div></div>'
+        og_image_url = None
 
-    desc = (
-        f"{short}에 수록된 {name}({rar}) 카드. {_clip(note, 70)} "
-        f"발매 {s['release']} · 1팩 {won(s['packPrice'])}. 레어도와 세트 정가, 세트 안에서의 위치를 정리했습니다."
-    )
+    if deep:
+        deep_paras = "\n".join(f"  <p>{e(p)}</p>" for p in deep.get("paras", []))
+        desc = _clip(deep["paras"][0] if deep.get("paras") else note, 150)
+    else:
+        deep_paras = ""
+        desc = (
+            f"{short}에 수록된 {name}({rar}) 카드. {_clip(note, 70)} "
+            f"발매 {s['release']} · 1팩 {won(s['packPrice'])}. 레어도와 세트 정가, 세트 안에서의 위치를 정리했습니다."
+        )
     title = f"{name} ({rar}) — {short} 수록 카드·레어도·정가 | {SITE_NAME}"
+
+    intro_p = f"<p>{lead} {e(note)}</p>" if not deep else f'<p class="lead">{lead}</p>'
+    detail_html = deep_paras if deep else f"<p>{rar_p}</p>\n  <p>{tag_p}</p>"
+    deep_source = (
+        f'<p class="note">카드 번호·레어도·기술 문구는 포켓몬 카드 게임 공식 카드 DB에서 {DEEP_CHECKED} 확인했습니다. '
+        "카드 이미지를 눌러 나오는 원본도 같은 공식 DB이며, 이미지 저작권은 각 권리자에게 있습니다.</p>\n"
+        if deep else ""
+    )
 
     body = f"""<h1>{e(name)}<span class="code">{e(rar)}</span></h1>
 {hero}
 <div class="panel">
   <h3 style="margin-top:4px">이 카드</h3>
-  <p>{lead} {e(note)}</p>
-  <p>{rar_p}</p>
-  <p>{tag_p}</p>
+  {intro_p}
+  {detail_html}
 </div>
 <h2>수록 세트와 값</h2>
 <p>{price_line}</p>
@@ -1454,7 +1518,7 @@ def card_page(s, c):
 <p>{e(short)} 대표 카드 {rep_total}종 가운데 이 카드와 레어도가 가까운 순서로 실었습니다. 카드를 누르면 레어도·정가·세트 위치가 이어집니다.</p>
 <div class="cards">{sib_html}
 <a class="card-link" href="./"><span class="t">카드 도감 전체 {len(ALL_CARDS)}종</span><span class="s">확장팩별 대표 카드를 한 페이지에서</span></a></div>
-{namesake_html}"""
+{namesake_html}{deep_source}"""
 
     ld = [
         {
@@ -1481,7 +1545,7 @@ def card_page(s, c):
         "@id": page_url(path) + "#card",
         "name": f"{name} ({rar})",
         "description": desc,
-        "image": (BASE + img_url) if img_url else OG_IMAGE,
+        "image": og_image_url or OG_IMAGE,
         "additionalProperty": [
             {"@type": "PropertyValue", "name": "분류", "value": "포켓몬 카드"},
             {"@type": "PropertyValue", "name": "레어도", "value": rar},
@@ -1505,8 +1569,9 @@ def card_page(s, c):
         ],
         body,
         jsonld=ld,
-        og_image=(BASE + img_url) if img_url else None,
-        og_image_alt=f"{name} {rar} 카드 — {short} 수록" if img_url else None,
+        og_image=og_image_url,
+        og_image_alt=f"{name} {rar} 카드 — {short} 수록" if og_image_url else None,
+        robots="index, follow" if deep else "noindex, follow",
     )
 
 
@@ -1517,9 +1582,11 @@ def cards_index_page():
     for s in SETS:
         rows = []
         for c in s["cards"]:
+            deep = DEEP_BY_ID.get(c["id"])
+            deep_chip = f' <span class="chip deep">심층 {deep["rank"]}</span>' if deep else ""
             rows.append(
                 "<tr>"
-                f'<td><a href="{c["id"]}.html"><strong>{e(c["name"])}</strong></a></td>'
+                f'<td><a href="{c["id"]}.html"><strong>{e(c["name"])}</strong></a>{deep_chip}</td>'
                 f'<td><span class="chip">{e(c.get("rarity") or "")}</span></td>'
                 f'<td class="num">{e(c.get("num") or "—")}</td>'
                 f'<td>{e(c.get("illus") or "—")}</td>'
@@ -1552,6 +1619,7 @@ def cards_index_page():
   <p>세트마다 전 카드를 싣지는 않았습니다. 공식 카드 목록·TCGHeart·리치몬에서 번호와 레어도를 대조해 확인된 대표 카드만 골라 실었고, 그래서 세트별 수록 수가 세트 전체 수록 수보다 적습니다.</p>
   <p>레어도는 카드 오른쪽 아래에 인쇄된 표기를 그대로 적었습니다. 같은 포켓몬이라도 RR·SR·SAR처럼 사양이 나뉘면 가격이 크게 달라지므로, 카드 이름만 보고 판단하지 말고 표기를 함께 확인하세요.</p>
   <p>정가는 1팩·1박스 공식 가격입니다. 박스 정가를 수록 장수로 나눈 장당 가격은 카드 1장을 살 때의 기준선으로 쓸 수 있지만, 인기 카드의 실제 시세는 이 값과 무관하게 형성됩니다.</p>
+  <p><span class="chip deep">심층</span> 표기가 붙은 {len(DEEP_BY_ID)}종은 검색 수요가 큰 카드로, 공식 카드 DB에서 확인한 번호·레어도·기술과 세트 안에서의 위치, 카드 이미지(공식 DB 출처 표기)를 함께 정리했습니다. 나머지 카드는 기본 정보만 담은 짧은 페이지입니다.</p>
 </div>
 <p><a class="cta ghost" href="../sets/">확장팩 도감 9세트 비교표</a>
 <a class="cta ghost" href="../guides/price-channels.html">정가 구매처 비교</a>
@@ -1848,9 +1916,22 @@ def news_index_page():
 
 
 # ------------------------------------------------------------------ 빌드
-def sitemap(paths):
+def old_lastmods():
+    """이전 sitemap.xml 의 loc → lastmod. 다시 만들 때 내용이 그대로인 페이지의 날짜를 지키기 위해 읽는다."""
+    p = ROOT / "sitemap.xml"
+    if not p.exists():
+        return {}
+    txt = p.read_text(encoding="utf-8")
+    return dict(re.findall(r"<loc>([^<]+)</loc>\s*<lastmod>([^<]+)</lastmod>", txt))
+
+
+def sitemap(paths, changed=None):
+    """paths: 이번에 만든 페이지. 색인 대상이 아닌 카드(noindex)는 부르는 쪽에서 이미 빼고 넘긴다.
+    lastmod 는 실제로 내용이 바뀐 페이지만 오늘(LAST_MOD)로 올리고, 나머지는 이전 값을 유지한다."""
+    changed = changed or {}
+    prev = old_lastmods()
     fixed = [
-        ("", "2026-12-10", "daily", "1.0"),
+        ("", "2026-12-10" if changed.get("index.html", True) else prev.get(BASE + "/", "2026-12-10"), "daily", "1.0"),
         ("privacy.html", "2026-11-18", "yearly", "0.3"),
         ("terms.html", "2026-11-18", "yearly", "0.3"),
     ]
@@ -1859,7 +1940,8 @@ def sitemap(paths):
         entries.append((BASE + "/" + loc, lm, cf, pr))
     for p in sorted(paths):
         cf = "weekly"
-        lm = LAST_MOD
+        loc = page_url(p)
+        lm = LAST_MOD if changed.get(p, True) else prev.get(loc, LAST_MOD)
         if p in ("sets/index.html", "guides/index.html", "cards/index.html", "about.html"):
             pr = "0.8"
         elif p == "news/index.html":
@@ -1867,7 +1949,7 @@ def sitemap(paths):
         elif p.startswith("news/"):
             slug = p[len("news/"):-len(".html")]
             entry = NEWS_BY_SLUG.get(slug, {})
-            lm = entry.get("updated") or entry.get("date") or LAST_MOD
+            lm = entry.get("updated") or entry.get("date") or lm
             pr, cf = "0.7", "monthly"
         elif p.startswith("sets/m6a"):
             pr = "0.9"
@@ -1876,7 +1958,7 @@ def sitemap(paths):
             pr, cf = "0.6", "monthly"
         else:
             pr = "0.7"
-        entries.append((BASE + "/" + p, lm, cf, pr))
+        entries.append((loc, lm, cf, pr))
     out = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for loc, lm, cf, pr in entries:
         out.append("  <url>")
@@ -1899,6 +1981,50 @@ HOME_NEWS_START = "<!-- NEWS_FOOTER_START -->"
 HOME_NEWS_END = "<!-- NEWS_FOOTER_END -->"
 HOME_NEWS_INDENT = "        "
 HOME_NEWS_MORE = "<li><a href=\"news/\">소식 아카이브 전체 보기</a></li>"
+
+# ── 홈(index.html) 확인된 데이터 요약 띠 ──────────────────────────────────────
+# 첫 화면 본문의 “표시 중 0곳 / 불러오는 중…” 같은 빈 상태 문구를 걷어내고,
+# JS 가 돌기 전에도 크롤러와 사람이 읽을 수 있는 실제 숫자 한 줄과 최신 소식 3편 링크를
+# 마커 사이에 채운다. 숫자는 모두 이 저장소의 데이터에서 계산한다(지어내지 않는다).
+HOME_BRIEF_START = "<!-- DATA_BRIEF_START -->"
+HOME_BRIEF_END = "<!-- DATA_BRIEF_END -->"
+HOME_BRIEF_NEWS = 3
+
+
+def osm_store_count():
+    """assets/js/data-osm.js 의 내장 좌표 스냅샷에 든 편의점 매장 수(브랜드별 항목 수)."""
+    p = ROOT / "assets/js/data-osm.js"
+    if not p.exists():
+        return None
+    src = p.read_text(encoding="utf-8")
+    brands = re.findall(r'brand:\s*"([a-z0-9]+)"', src)
+    return len(brands) or None
+
+
+def home_data_brief_block():
+    stores = osm_store_count()
+    bits = []
+    if stores:
+        bits.append(f"편의점 4사 매장 <b>{stores:,}곳</b> 좌표")
+    bits.append(f"카드 도감 <b>{len(ALL_CARDS)}종</b>(심층 분석 {len(DEEP_BY_ID)}종)")
+    bits.append(f"확장팩 <b>{len(SETS)}세트</b>")
+    bits.append("재고는 편의점 앱에서 조회한 값만")
+    news = "".join(
+        f'<li><a href="news/{n["slug"]}.html">{e(n["title"].split(" — ")[0])}</a></li>'
+        for n in NEWS_SORTED[:HOME_BRIEF_NEWS]
+    )
+    return (
+        '        <p class="db-line"><b>지금 담긴 것</b><span>' + " · ".join(bits) + "</span></p>\n"
+        '        <ul class="db-news" aria-label="최신 소식">' + news + "</ul>"
+    )
+
+
+def home_with_data_brief(src):
+    if HOME_BRIEF_START not in src or HOME_BRIEF_END not in src:
+        return None
+    head, rest = src.split(HOME_BRIEF_START, 1)
+    _old, tail = rest.split(HOME_BRIEF_END, 1)
+    return f"{head}{HOME_BRIEF_START}\n{home_data_brief_block()}\n        {HOME_BRIEF_END}{tail}"
 
 
 def home_news_footer_block():
@@ -1943,18 +2069,34 @@ def main():
     for n in NEWS_SORTED:
         p, h = news_page(n)
         pages[p] = h
-    sm = sitemap(pages.keys())
+
+    # 내용이 실제로 바뀐 페이지만 lastmod 를 오늘로 올린다.
+    changed = {}
+    for p, t in pages.items():
+        dest = ROOT / p
+        changed[p] = (not dest.exists()) or dest.read_text(encoding="utf-8") != t
+    # sitemap 에는 색인 대상만 넣는다 — 심층 분석이 없는 카드 페이지는 noindex, follow.
+    indexable = [p for p in pages if not p.startswith("cards/") or p == "cards/index.html" or p[len("cards/"):-len(".html")] in DEEP_BY_ID]
+    sm = sitemap(indexable, changed)
 
     home_path = ROOT / HOME_FILE
     home_src = home_path.read_text(encoding="utf-8")
     home_new = home_with_news_footer(home_src)
     if home_new is None:
         print(f"warning: {HOME_FILE} 에 {HOME_NEWS_START} / {HOME_NEWS_END} 마커가 없어 푸터 소식은 건너뜁니다", file=sys.stderr)
+    else:
+        brief = home_with_data_brief(home_new)
+        if brief is None:
+            print(f"warning: {HOME_FILE} 에 {HOME_BRIEF_START} / {HOME_BRIEF_END} 마커가 없어 데이터 요약은 건너뜁니다", file=sys.stderr)
+        else:
+            home_new = brief
+    changed[HOME_FILE] = home_new != home_src
 
     if args.check:
         for p in sorted(pages):
             print(f"{p:34s} {len(pages[p]):>7d} bytes")
         print(f"sitemap.xml                        {len(sm):>7d} bytes, {sm.count('<url>')} urls")
+        print(f"색인 페이지 {len(indexable)} · noindex 카드 {len(pages) - len(indexable)} · 심층 카드 {len(DEEP_BY_ID)}")
         if home_new is not None:
             state = "최신" if home_new == home_src else "어긋남 — 다시 돌려 주세요"
             print(f"{HOME_FILE} 푸터 소식 {HOME_NEWS_COUNT}편: {state}")
@@ -1970,7 +2112,7 @@ def main():
         home_path.write_text(home_new, encoding="utf-8")
     print(
         f"wrote {len(pages)} pages + sitemap.xml ({sm.count('<url>')} urls)"
-        + (" + index.html 푸터 소식" if footer_written else "")
+        + (" + index.html 푸터 소식·데이터 요약" if footer_written else "")
     )
 
 

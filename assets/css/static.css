@@ -284,3 +284,6 @@ details.qa p { margin: 8px 0 0; color: #3d4a61; }
 /* 인쇄·접근성 */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* 카드 도감 「심층」 표기 — 심층 분석 페이지가 있는 카드에만 붙입니다(2026-12-10). */
+.chip.deep { background: #101f3c; color: #fff; border-color: #101f3c; }

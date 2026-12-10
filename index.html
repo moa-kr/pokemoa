@@ -60,7 +60,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="assets/img/icons/apple-touch-icon-180.png?v=3">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='9'%20fill='%23F5B301'/%3E%3Crect%20x='7.0'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'/%3E%3Crect%20x='17.5'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E%3Crect%20x='7.0'%20y='17.5'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E%3Cpath%20d='M22.02%2017.46L18.30%2021.59L20.83%2021.59L20.37%2025.04L24.20%2020.91L21.67%2020.91Z'%20fill='%23FFFFFF'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/style.css?v=195" fetchpriority="high">
+<link rel="stylesheet" href="assets/css/style.css?v=196" fetchpriority="high">
 
 <!-- 첫 페인트 전 숨김(pre-paint) — 2026-12-05
      어드민에서 꺼 둔 섹션(첫 화면 소개 · GS25 팝업/피규어 등)은 site-config-loader 가
@@ -113,27 +113,12 @@
 <!-- =====================================================================
      Google AdSense — 게시자 ID ca-pub-2702295880931505 (2026-11-18 발급)
      루트 ads.txt: google.com, pub-2702295880931505, DIRECT, f08c47fec0942fa0
-     v4.84 — 광고 스크립트(약 220KB)를 첫 화면 렌더 뒤(load 또는 2.5초)에 붙입니다.
-     수동 광고 단위(<ins class="adsbygoogle">)는 없고 자동 광고만 쓰므로 늦게 붙어도 화면은 그대로입니다.
+     v4.106 — 2.5초 지연 로딩을 걷어내고 head 에 정적 <script async> 로 직접 넣었습니다.
+     심사(AdSense/AdsBot)가 첫 응답 HTML 에서 스크립트를 바로 읽을 수 있어야 하고,
+     수동 광고 단위(<ins class="adsbygoogle">)는 없이 자동 광고만 쓰므로 화면은 그대로입니다.
+     이 스크립트는 문서 전체에서 이 한 곳에서만 불러옵니다(중복 로드 없음).
      ===================================================================== -->
-<script>
-  (function () {
-    var ADS = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2702295880931505";
-    function loadAds() {
-      if (window.__moaAdsOn) return;
-      window.__moaAdsOn = true;
-      var s = document.createElement("script");
-      s.async = true;
-      s.src = ADS;
-      s.crossOrigin = "anonymous";
-      document.head.appendChild(s);
-    }
-    /* load 가 늦어지는 경우(지도 타일·중계 조회)에도 광고는 2.5초 뒤 붙입니다. */
-    setTimeout(loadAds, 2500);
-    if (document.readyState === "complete") loadAds();
-    else window.addEventListener("load", loadAds, { once: true });
-  })();
-</script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2702295880931505" crossorigin="anonymous"></script>
 
 <script type="application/ld+json">
 {
@@ -457,7 +442,7 @@
       <div class="set-picker box-picker" id="boxPicker" role="tablist" aria-label="정가 구매처를 볼 박스 선택"></div>
 
       <div class="box-board" id="boxBoard">
-        <p class="box-fallback">박스 목록을 불러오는 중입니다…</p>
+        <p class="box-fallback">박스별 정가·구성은 아래 표에서 확인하세요.</p>
       </div>
 
       <p class="src-note mt-16" data-copy="boxesSource">출처: 포켓몬 카드 게임 공식 제품 정보(정가·구성), KREAM 한글판 1박스 즉시구매 최저가, 포켓몬 스토어 · G마켓 포켓몬카드공식인증샵 · 네이버 브랜드스토어 · SSG · 티씨지박스 · 롯데ON 판매처 페이지. 재고와 가격은 시점·판매처에 따라 달라지므로 구매 전 판매처 페이지에서 확인하세요.</p>
@@ -580,6 +565,18 @@
       <!-- v4.77 — 긴 설명은 처음엔 접어 두고(「자세히 보기 ▼」), 펼친 선택만 localStorage 에 기억한다 -->
       <p class="map-brief-summary"><span data-copy="mapBriefSummary">카카오맵 실제 위치에 편의점 4사·오프라인 매장을 표시하고, 재고는 앱에서 조회한 값만 보여 줍니다.</span><button type="button" class="map-brief-toggle" id="mapBriefToggle" aria-expanded="false" aria-controls="mapBriefDetail"><span class="map-brief-toggle-label">자세히 보기</span><i aria-hidden="true">▼</i></button></p>
     </div>
+
+    <!-- -------------------------------------- 확인된 데이터 요약 (v4.106)
+         광고 심사(AdSense)는 JS 가 돌기 전의 첫 응답 HTML 을 읽습니다. 그래서 예전에 첫 화면에
+         그대로 보이던 「표시 중 0곳 / 불러오는 중…」 같은 빈 상태 문구를 걷어내고, 저장소 데이터로
+         확인되는 숫자 한 줄과 최신 소식 3편 링크를 정적으로 둡니다. 숫자와 소식 목록은
+         tools/build-static.py 가 마커 사이를 다시 채웁니다(손으로 고치지 않습니다). -->
+    <section class="data-brief" aria-label="사이트에 담긴 데이터 요약">
+      <!-- DATA_BRIEF_START -->
+        <p class="db-line"><b>지금 담긴 것</b><span>편의점 4사 매장 <b>987곳</b> 좌표 · 카드 도감 <b>120종</b>(심층 분석 30종) · 확장팩 <b>9세트</b> · 재고는 편의점 앱에서 조회한 값만</span></p>
+        <ul class="db-news" aria-label="최신 소식"><li><a href="news/pokemon-fossil-museum-gwangju-2026.html">포켓몬 화석 박물관 광주</a></li><li><a href="news/potr-pokemon-30th-2026.html">포켓몬 × POTR 가방</a></li><li><a href="news/pogo-community-day-2026-12.html">포켓몬 GO 12월 커뮤니티 데이</a></li></ul>
+        <!-- DATA_BRIEF_END -->
+    </section>
 
     <!-- 상세 안내(기본 접힘) — 기존 안내 상자(데모 고지)와 긴 설명 문단을 그대로 담는다 -->
     <div class="map-brief-detail" id="mapBriefDetail" hidden>
@@ -726,7 +723,7 @@
           <span><span aria-hidden="true">📌</span> 이 지역 고정</span>
         </label>
         <button type="button" class="btn btn-ghost btn-sm toolbar-spacer" id="filterReset" data-copy="mapFilterReset">필터 초기화</button>
-        <span class="toolbar-count" id="mapCount">표시 중 <b>0</b>곳</span>
+        <span class="toolbar-count" id="mapCount" aria-live="polite"></span>
       </div>
       <!-- v4.91 — 「정렬: 재고 우선 / 가까운 거리순」 선택은 의미가 없다고 판단해 걷어냈다.
            매장 목록은 항상 가까운 거리순으로 나온다(재고 있는 매장만 보기와 무관). -->
@@ -804,8 +801,7 @@
 
     <div class="map-statusbar" id="mapStatusBar">
       <span class="ms-dot" id="mapStatusDot" aria-hidden="true"></span>
-      <span class="ms-text" id="mapStatusText">지도와 주변 매장 정보를 확인하는 중입니다…</span>
-      <button type="button" class="ms-retry" id="mapRetry" hidden>실시간 다시 조회</button>
+      <span class="ms-text" id="mapStatusText">지도와 주변 매장 정보를 확인하는 중입니다…</span>      <button type="button" class="ms-retry" id="mapRetry" hidden>실시간 다시 조회</button>
     </div>
 
     <p class="map-notice" id="mapNotice" role="status" aria-live="polite" hidden></p>
@@ -815,9 +811,9 @@
         <div class="map-loading" id="mapLoading" role="status" aria-live="polite">
           <div class="ml-box">
             <span class="ml-spinner" aria-hidden="true"></span>
-            <strong id="mapLoadingText">실제 지도와 주변 매장 위치를 불러오는 중...</strong>
+            <strong id="mapLoadingText">지도와 주변 매장 위치</strong>
             <span class="ml-bar"><i id="mapLoadingBar"></i></span>
-            <small id="mapLoadingStep">지도 타일 → 실시간 매장 조회 순서로 불러옵니다.</small>
+            <small id="mapLoadingStep">지도 타일 → 실시간 매장 조회 순서로 표시합니다.</small>
           </div>
         </div>
 
@@ -855,7 +851,7 @@
           <div class="sk-row"><span class="sk-dot"></span><span class="sk-lines"><i></i><i></i></span></div>
           <div class="sk-row"><span class="sk-dot"></span><span class="sk-lines"><i></i><i></i></span></div>
           <div class="sk-row"><span class="sk-dot"></span><span class="sk-lines"><i></i><i></i></span></div>
-          <p class="sk-note">주변 매장을 불러오는 중...</p>
+          <p class="sk-note">가까운 매장부터 표시됩니다.</p>
         </div>
         <ul class="store-list" id="storeList" hidden></ul>
         <div class="store-more-wrap" id="storeMoreWrap" hidden>
@@ -1143,7 +1139,7 @@
         <div class="pgo-filter-row" id="pgoStatusRow" data-label="상태" role="group" aria-label="진행 상태로 거르기"></div>
         <div class="pgo-filter-row" id="pgoTypeRow" data-label="유형" role="group" aria-label="유형으로 거르기"></div>
       </div>
-      <div class="pgo-summary" id="pgoSummary">일정을 불러오는 중…</div>
+      <div class="pgo-summary" id="pgoSummary">포켓몬 GO 일정은 공식 공지 기준으로 정리합니다.</div>
 
       <!-- C안(v4.100) — 달력 바로 위 「오늘 · 이번 주 핵심」 가로 카드.
            오늘~향후 7일 안에 시작하거나 끝나는 단기 일정(장기 시즌·상시 소식 제외)만
@@ -1182,7 +1178,7 @@
       </details>
 
       <div class="pgo-listview" id="pgoListView" hidden>
-        <ul class="pgo-list" id="pgoList"><li class="pgo-empty">일정을 불러오는 중…</li></ul>
+        <ul class="pgo-list" id="pgoList"><li class="pgo-empty">포켓몬 GO 일정은 공식 공지 기준으로 정리합니다.</li></ul>
       </div>
       <p class="pgo-note" id="pgoSrc"></p>
     </section>
@@ -1231,8 +1227,8 @@
         <div class="collab-filter-row" id="collabStatusRow" role="group" aria-label="진행 상태로 거르기"><span class="collab-filter-label">상태</span></div>
         <div class="collab-filter-row" id="collabCatRow" role="group" aria-label="분류로 거르기"><span class="collab-filter-label">분류</span></div>
       </div>
-      <div class="collab-summary" id="collabSummary">콜라보 목록을 불러오는 중…</div>
-      <ul class="collab-list" id="collabList"><li class="collab-empty">콜라보 목록을 불러오는 중…</li></ul>
+      <div class="collab-summary" id="collabSummary">공식 콜라보 일정을 정리합니다.</div>
+      <ul class="collab-list" id="collabList"><li class="collab-empty">공식 콜라보 일정을 정리합니다.</li></ul>
       <p class="collab-src" id="collabSrc"></p>
     </section>
     </div>
@@ -1328,7 +1324,7 @@
     <section class="fx-widget" id="fxWidget" aria-labelledby="fxTitle" data-section="rates">
       <div class="fx-head">
         <span class="fx-title" id="fxTitle" data-copy="fxTitle">오늘의 환율</span>
-        <span class="fx-src" id="fxSrc">불러오는 중…</span>
+        <span class="fx-src" id="fxSrc">환율 출처</span>
       </div>
       <div class="fx-cards">
         <div class="fx-card">
@@ -1349,7 +1345,7 @@
       <div class="fx-calc" id="fxCalc">
         <div class="fx-calc-head">
           <span class="fx-calc-title" data-copy="fxCalcTitle">해외직구 카드값 계산기 (원화 · 관부가세)</span>
-          <span class="fx-calc-rate" id="fxCalcRate">환율 불러오는 중…</span>
+          <span class="fx-calc-rate" id="fxCalcRate">환율 기준</span>
         </div>
 
         <div class="fx-calc-cur" role="group" aria-label="직구 국가 선택">

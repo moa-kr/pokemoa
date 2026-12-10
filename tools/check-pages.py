@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""포켓몬카드모아 — 생성된 HTML/JSON-LD 구조 검사.
+
+광고 심사·검색 색인 전에 페이지가 갖춰야 할 최소 구조를 한 번에 확인합니다.
+  · <title>·<meta name="description">·canonical·robots 가 페이지마다 정확히 하나
+  · canonical 이 자기 주소(폴더형 index 는 폴더 주소)를 가리키고 다른 페이지와 겹치지 않음
+  · <script type="application/ld+json"> 이 모두 올바른 JSON
+  · 태그 짝이 맞음(html.parser 스택 검사)
+  · 카드 페이지: 심층 카드만 index, follow + sitemap 등재, 나머지는 noindex, follow + 제외
+  · index.html: 애드센스 스크립트 1회, 빈 상태 문구(「표시 중 0곳」「불러오는 중」) 없음
+
+    python3 tools/check-pages.py        # 검사만
+종료 코드 0 = 오류 없음, 1 = 오류 있음.
+"""
+import json
+import pathlib
+import re
+import sys
+from html.parser import HTMLParser
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+BASE = "https://pokemoa.co.kr"
+VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta",
+        "param", "source", "track", "wbr"}
+OPTIONAL = {"p", "li", "td", "th", "tr", "option", "dt", "dd"}
+
+errors = []
+warns = []
+
+
+class Stack(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack = []
+        self.mismatch = []
+        self.ids = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in VOID:
+            a = dict(attrs)
+            if a.get("id"):
+                self.ids.append(a["id"])
+            return
+        self.stack.append(tag)
+
+    def handle_endtag(self, tag):
+        if tag in VOID:
+            return
+        if tag in self.stack:
+            while self.stack and self.stack[-1] != tag:
+                dropped = self.stack.pop()
+                if dropped not in OPTIONAL:
+                    self.mismatch.append(f"<{dropped}> 닫히지 않음 (</{tag}> 앞)")
+            if self.stack:
+                self.stack.pop()
+        # 닫는 태그만 있고 여는 태그가 없으면 무시(브라우저도 무시)
+
+
+def one(pattern, text):
+    m = re.findall(pattern, text, flags=re.S)
+    return m
+
+
+def check_page(path):
+    rel = path.relative_to(ROOT).as_posix()
+    html = path.read_text(encoding="utf-8")
+    stack = Stack()
+    stack.feed(html)
+    for m in stack.mismatch:
+        errors.append(f"{rel}: 태그 짝 {m}")
+    for t in stack.stack:
+        if t not in OPTIONAL:
+            errors.append(f"{rel}: <{t}> 가 닫히지 않음")
+
+    titles = one(r"<title>(.*?)</title>", html)
+    if len(titles) != 1 or not titles[0].strip():
+        errors.append(f"{rel}: <title> {len(titles)}개")
+    desc = one(r'<meta name="description" content="(.*?)">', html)
+    if len(desc) != 1 or not desc[0].strip():
+        errors.append(f"{rel}: meta description {len(desc)}개")
+    canon = one(r'<link rel="canonical" href="(.*?)">', html)
+    if len(canon) != 1:
+        errors.append(f"{rel}: canonical {len(canon)}개")
+    robots = one(r'<meta name="robots" content="(.*?)">', html)
+    if len(robots) != 1:
+        errors.append(f"{rel}: robots {len(robots)}개")
+
+    for i, block in enumerate(one(r'<script type="application/ld\+json">(.*?)</script>', html)):
+        try:
+            json.loads(block)
+        except json.JSONDecodeError as e:
+            errors.append(f"{rel}: JSON-LD #{i + 1} 파싱 실패 — {e}")
+
+    dup = {i for i in stack.ids if stack.ids.count(i) > 1}
+    if dup:
+        warns.append(f"{rel}: id 중복 {sorted(dup)[:5]}")
+    return rel, (canon[0] if canon else None), (robots[0] if robots else None)
+
+
+def main():
+    files = [ROOT / "index.html", ROOT / "about.html", ROOT / "privacy.html",
+             ROOT / "terms.html"]
+    for sub in ("cards", "sets", "guides", "news"):
+        files += sorted((ROOT / sub).glob("*.html"))
+    seen = {}
+    robots_by = {}
+    for f in files:
+        if not f.exists():
+            errors.append(f"{f.name}: 파일 없음")
+            continue
+        rel, canon, robots = check_page(f)
+        if canon:
+            seen.setdefault(canon, []).append(rel)
+        robots_by[rel] = robots
+
+    for canon, pages in seen.items():
+        if len(pages) > 1:
+            errors.append(f"canonical 중복: {canon} ← {pages}")
+
+    # canonical 이 자기 파일 주소와 맞는지(폴더형 index 는 폴더 주소가 정본)
+    for canon, pages in seen.items():
+        for rel in pages:
+            if rel == "index.html":
+                expect = BASE + "/"
+            elif rel.endswith("/index.html"):
+                expect = BASE + "/" + rel[: -len("index.html")]
+            else:
+                expect = BASE + "/" + rel
+            if canon != expect:
+                errors.append(f"{rel}: canonical 이 자기 주소가 아님 — {canon} (기대 {expect})")
+
+    # sitemap 과 색인 상태
+    sm = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
+    locs = set(re.findall(r"<loc>(.*?)</loc>", sm))
+    for rel, robots in robots_by.items():
+        url = BASE + "/" + ("" if rel == "index.html" else rel)
+        if rel.endswith("/index.html"):
+            url = BASE + "/" + rel[: -len("index.html")]
+        if robots and "noindex" in robots:
+            if url in locs:
+                errors.append(f"{rel}: noindex 인데 sitemap 에 있음")
+        elif url not in locs:
+            warns.append(f"{rel}: index 페이지인데 sitemap 에 없음")
+
+    # index.html 전용
+    home = (ROOT / "index.html").read_text(encoding="utf-8")
+    ads = home.count("pagead2.googlesyndication.com/pagead/js/adsbygoogle.js")
+    if ads != 1:
+        errors.append(f"index.html: 애드센스 스크립트 {ads}회 (1회여야 함)")
+    for bad in ("표시 중 <b>0</b>곳", "실제 지도와 주변 매장 위치를 불러오는 중", "주변 매장을 불러오는 중"):
+        if bad in home:
+            errors.append(f"index.html: 빈 상태 문구 남음 — {bad}")
+    if "DATA_BRIEF_START" not in home:
+        errors.append("index.html: 데이터 요약 마커 없음")
+
+    print(f"검사한 페이지 {len(files)} · sitemap URL {len(locs)}")
+    for w in warns:
+        print(f"  warn  {w}")
+    for e in errors:
+        print(f"  ERROR {e}")
+    print("오류 0건" if not errors else f"오류 {len(errors)}건")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

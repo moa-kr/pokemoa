@@ -6309,3 +6309,67 @@ a.pt-row:hover { border-color: #d5dfee; box-shadow: var(--shadow); }
 /* 퀴즈 카드 그림을 조금 더 크게 (실제 카드 비율) */
 .quiz-grid { grid-template-columns: 112px minmax(0, 1fr); }
 .quiz-art { aspect-ratio: 5 / 7; }
+
+/* ---------------------------------------- 확인된 데이터 요약 띠 (v4.106)
+   첫 응답 HTML 만 읽어도 내용이 보이도록 둔 정적 한 줄 + 최신 소식 3편 링크.
+   숫자는 tools/build-static.py 가 assets/data/card-deep.json·data-osm.js 에서 계산해 채웁니다.
+   지도 도구를 가리지 않도록 폭 전체에서 얇게(테두리 한 줄)만 씁니다. */
+.data-brief {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin: 10px 0 2px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, #fbfcff 0%, #ffffff 100%);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.data-brief .db-line {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.data-brief .db-line b {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--yellow-soft);
+  color: #7a5b00;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.data-brief .db-line span { color: var(--ink-2); }
+.data-brief .db-line span b { padding: 0; background: none; color: var(--navy); font-size: inherit; }
+.data-brief .db-news {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex: 1 1 100%;
+}
+.data-brief .db-news li { min-width: 0; }
+.data-brief .db-news a {
+  color: var(--navy-3);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+.data-brief .db-news a:hover { border-bottom-color: var(--navy-3); }
+@media (max-width: 560px) {
+  .data-brief { font-size: 12px; padding: 8px 10px; }
+  .data-brief .db-news a { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .data-brief .db-news li { flex: 1 1 100%; }
+}
+
+/* 카드 도감 「심층」 표기 — 정적 카드 페이지가 있는 카드만 붙습니다. */
+.chip.deep { background: var(--navy); color: #fff; border-color: var(--navy); }
