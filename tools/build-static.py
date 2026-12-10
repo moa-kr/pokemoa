@@ -1945,7 +1945,11 @@ def news_index_page():
 #   · 소식 글       ← news.json 의 글마다 date/updated
 #   · about         ← ABOUT_UPDATED (소개·검수 절차 글은 생성기 안에 직접 쓰므로 고칠 때 올린다)
 #   · privacy/terms ← LEGAL_UPDATED
-# git 이 없거나 얕은 클론이라 날짜를 못 구하면 이전 sitemap.xml 의 값을 그대로 지킨다.
+# git 이 없거나 얕은 클론(depth 1)이라 날짜를 못 구하면 이전 sitemap.xml 의 값을 그대로 지킨다.
+#  · GitHub Actions 의 checkout 은 기본이 depth 1 이고, 얕은 경계 커밋은 모든 파일을 「추가」한
+#    것처럼 보여 모든 데이터 파일이 오늘 바뀐 것으로 계산된다. 그래서 얕은 클론에서는 git 날짜를
+#    믿지 않고 이전 값을 지킨다(빌드가 날짜를 거짓으로 올리는 것보다 안전하다). 전체 기록을 받은
+#    클론에서 빌드하면 날짜가 정확히 계산된다.
 DATA_JS = "assets/js/data.js"
 CARD_DEEP_DATA = "assets/data/card-deep.json"
 NEWS_DATA = "assets/data/news.json"
@@ -1957,23 +1961,39 @@ ABOUT_UPDATED = "2026-12-10"   # about.html — 운영자 소개·검수 절차 
 LEGAL_UPDATED = "2026-11-18"   # privacy.html · terms.html 본문
 
 _GIT_DATES = {}
+_SHALLOW = None
+
+
+def is_shallow():
+    """저장소가 얕은 클론인지. 얕은 경계 커밋은 모든 파일이 바뀐 것처럼 보여 날짜를 믿을 수 없다."""
+    global _SHALLOW
+    if _SHALLOW is None:
+        try:
+            r = subprocess.run(["git", "rev-parse", "--is-shallow-repository"],
+                               cwd=ROOT, capture_output=True, text=True, timeout=20)
+            _SHALLOW = (r.stdout or "").strip() != "false"
+        except (OSError, subprocess.SubprocessError):
+            _SHALLOW = True
+    return _SHALLOW
 
 
 def content_date(relpath):
-    """저장소 파일 relpath 의 내용 기준일(YYYY-MM-DD). 아직 커밋하지 않은 변경이 있으면 오늘."""
+    """저장소 파일 relpath 의 내용 기준일(YYYY-MM-DD). 아직 커밋하지 않은 변경이 있으면 오늘.
+    얕은 클론·git 없음처럼 기록을 믿을 수 없으면 None — 부르는 쪽이 이전 sitemap 값을 지킨다."""
     if relpath in _GIT_DATES:
         return _GIT_DATES[relpath]
     date = None
     try:
-        log = subprocess.run(["git", "log", "-1", "--format=%cs", "--", relpath],
-                             cwd=ROOT, capture_output=True, text=True, timeout=20)
-        s = (log.stdout or "").strip()
-        if log.returncode == 0 and re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
-            date = s
         dirty = subprocess.run(["git", "status", "--porcelain", "--", relpath],
                                cwd=ROOT, capture_output=True, text=True, timeout=20)
         if dirty.returncode == 0 and (dirty.stdout or "").strip():
             date = LAST_MOD
+        elif not is_shallow():
+            log = subprocess.run(["git", "log", "-1", "--format=%cs", "--", relpath],
+                                 cwd=ROOT, capture_output=True, text=True, timeout=20)
+            s = (log.stdout or "").strip()
+            if log.returncode == 0 and re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
+                date = s
     except (OSError, subprocess.SubprocessError):
         date = None
     _GIT_DATES[relpath] = date
