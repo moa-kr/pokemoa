@@ -32,7 +32,7 @@ KREAM_CHECKED_KO = "11월 17일"     # 위 날짜의 화면 표기
 LAST_MOD = "2026-12-10"           # 이번에 생성한 정적 페이지의 lastmod
 GA_ID = "G-LWRMBRD0X9"
 CSS_V = "4"
-NEWS_CSS_V = "4"
+NEWS_CSS_V = "3"
 
 # Google AdSense — 게시자 ID ca-pub-2702295880931505 (2026-11-18 발급).
 # 정적 페이지는 화면이 단순해 스크립트를 늦게 붙일 이유가 없으므로 head 에서 바로 불러옵니다.
