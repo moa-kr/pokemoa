@@ -1494,7 +1494,7 @@ def card_page(s, c):
         )
     title = f"{name} ({rar}) — {short} 수록 카드·레어도·정가 | {SITE_NAME}"
 
-    intro_p = f"<p>{lead} {e(note)}</p>" if not deep else f'<p class="lead">{lead}</p>'
+    intro_p = f"<p>{lead} {e(note)}</p>" if not deep else ""
     detail_html = deep_paras if deep else f"<p>{rar_p}</p>\n  <p>{tag_p}</p>"
     deep_source = (
         f'<p class="note">카드 번호·레어도·기술 문구는 포켓몬 카드 게임 공식 카드 DB에서 {DEEP_CHECKED} 확인했습니다. '
