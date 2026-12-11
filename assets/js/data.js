@@ -1416,16 +1416,6 @@ window.POKEMOA_DATA = (function () {
     { code: "2662", name: "토이저러스 동부산점", place: "롯데마트 동부산점", host: "2658", lat: 35.192454, lng: 129.212313, addr: "부산 기장군 기장읍 기장해안로 147" }
   ];
 
-  /* ==================================================================
-   * v4.9 시세·이슈·신규팩·팝수 (「시세·팝수」 탭 데이터)
-   * 시세: 2026-11-18 19:10 KST, KREAM 한글판 단품 상품 페이지의
-   *   비로그인 공개 최근 체결 내역을 직접 확인한 값입니다.
-   *   등락률은 "같은 옵션(Ungraded A)의 최근 두 체결"만 비교해 계산했고,
-   *   KREAM이 페이지에 표시하는 '직전 거래 대비' 값은 등급·언어가 다른 체결과
-   *   비교될 수 있어 pageDelta 에 그대로 옮겨 적었습니다(비고에 근거 표기).
-   *   체결가는 수수료·배송비 반영 전 값이고, 상태·등급에 따라 달라집니다.
-   * ================================================================== */
-
   /* ================================================================
    * 카드 실제 이미지 (v4.98, 2026-12-05)
    *   KREAM 상품 사진(한글판 우선, 없으면 일어판·영문판)과 TCGdex 공식 카드 이미지를
@@ -1539,69 +1529,10 @@ window.POKEMOA_DATA = (function () {
     "sv9a-ur-hooh": 1
   };
 
-  var KREAM_CHECKED = {
-    date: "2026-11-18",
-    time: "19:10",
-    label: "KREAM 한글판 · 비로그인 공개 최근 체결",
-    collection: "https://kream.co.kr/content/17991",
-    search: "https://kream.co.kr/search?keyword=30%EC%A3%BC%EB%85%84%20%EA%B8%B0%EB%85%90%ED%8C%A9%20%ED%95%9C%EA%B8%80%ED%8C%90"
-  };
-
-  var kreamMovers = [
-    {
-      id: "lugia-rs", name: "루기아 RS", en: "Lugia RS", num: "142/103", model: "M6A142-103",
-      rarity: "RS", tag: "classic", set: "30th CELEBRATION", kreamId: 1094183,
-      url: "https://kream.co.kr/products/1094183",
-      lastPrice: 42000, lastWhen: "1시간 전", prevPrice: 32000, prevWhen: "3시간 전",
-      trades: 249, dir: "up", pct: 31.3, diff: 10000, pageDelta: null
-    },
-    {
-      id: "mew-fur", name: "뮤 ex FUR", en: "Mew ex FUR", num: "135/103", model: "M6A135-103",
-      rarity: "FUR", tag: "fur", set: "30th CELEBRATION", kreamId: 1094181,
-      url: "https://kream.co.kr/products/1094181",
-      lastPrice: 25000, lastWhen: "3시간 전", prevPrice: 20000, prevWhen: "6시간 전",
-      trades: 305, dir: "up", pct: 25.0, diff: 5000,
-      pageDelta: { text: "▼ 50,000원 (-66.7%)", kind: "down", note: "BRG 10 영문 75,000원 체결과 비교된 값" }
-    },
-    {
-      id: "pikachu-ex-126", name: "피카츄 ex", en: "Pikachu ex", num: "126/103", model: "M6A126-103",
-      rarity: "SAR", tag: "sar", set: "30th CELEBRATION", kreamId: 1094178,
-      url: "https://kream.co.kr/products/1094178",
-      lastPrice: 22000, lastWhen: "46분 전", prevPrice: 21000, prevWhen: "6시간 전",
-      trades: 229, dir: "up", pct: 4.8, diff: 1000, pageDelta: null
-    },
-    {
-      id: "charizard-rh", name: "리자몽 RH", en: "Charizard RH", num: "137/103", model: "M6A137-103",
-      rarity: "RH", tag: "classic", set: "30th CELEBRATION", kreamId: 1094182,
-      url: "https://kream.co.kr/products/1094182",
-      lastPrice: 49000, lastWhen: "7시간 전", prevPrice: 48000, prevWhen: "7시간 전",
-      trades: 331, dir: "up", pct: 2.1, diff: 1000,
-      pageDelta: { text: "▼ 101,000원 (-67.3%)", kind: "down", note: "BRG 10 영문 150,000원 체결과 비교된 값" }
-    },
-    {
-      id: "pikachu-ex-127", name: "피카츄 ex", en: "Pikachu ex", num: "127/103", model: "M6A127-103",
-      rarity: "SAR", tag: "sar", set: "30th CELEBRATION", kreamId: 1094179,
-      url: "https://kream.co.kr/products/1094179",
-      lastPrice: 21000, lastWhen: "46분 전", prevPrice: 22000, prevWhen: "6시간 전",
-      trades: 204, dir: "down", pct: -4.5, diff: -1000,
-      pageDelta: { text: "▼ 1,000원 (-4.5%)", kind: "down", note: "같은 옵션끼리 비교된 값" }
-    },
-    {
-      id: "magikarp-ar", name: "잉어킹 AR", en: "Magikarp AR", num: "165/103", model: "M6A165-103",
-      rarity: "AR", tag: "ar", set: "30th CELEBRATION", kreamId: 1094186,
-      url: "https://kream.co.kr/products/1094186",
-      lastPrice: 20000, lastWhen: "2시간 전", prevPrice: 20000, prevWhen: "8시간 전",
-      trades: 224, dir: "flat", pct: 0, diff: 0, pageDelta: null
-    },
-    {
-      id: "mewtwo-fur", name: "뮤츠 ex FUR", en: "Mewtwo ex FUR", num: "134/103", model: "M6A134-103",
-      rarity: "FUR", tag: "fur", set: "30th CELEBRATION", kreamId: 1094180,
-      url: "https://kream.co.kr/products/1094180",
-      lastPrice: 75000, lastWhen: "7시간 전", prevPrice: 21000, prevWhen: "등급 없음",
-      trades: 282, dir: "na", pct: null, diff: null,
-      pageDelta: { text: "▲ 54,000원 (+257.1%)", kind: "up", note: "직전 Ungraded A 21,000원과 비교된 값 · 75,000원 체결은 등급 표기 없음" }
-    }
-  ];
+  /* KREAM 시세(KREAM_CHECKED·kreamMovers)는 assets/js/kream-data.js 로 옮겼습니다(2026-12-11).
+     시세는 자주 갱신되는 값인데 이 파일은 세트·가이드·카드 정적 페이지의 내용 출처라,
+     시세만 고쳐도 sitemap.xml 의 lastmod 가 통째로 밀렸기 때문입니다.
+     화면 코드(app.js)는 window.POKEMOA_KREAM 을 먼저 읽고, 없을 때만 이 파일의 옛 값을 씁니다. */
 
   /* 번호·카드명 조회용 인덱스 — KREAM 상품 페이지의 모델번호로 확인한 번호만 넣었습니다. */
   var cardNumbers = [
@@ -1821,8 +1752,6 @@ window.POKEMOA_DATA = (function () {
     facts: facts,
     BOX_IMG: BOX_IMG,
     CARD_IMG: CARD_IMG,
-    KREAM_CHECKED: KREAM_CHECKED,
-    kreamMovers: kreamMovers,
     cardNumbers: cardNumbers,
     cardRanges: cardRanges,
     newReleases: newReleases,

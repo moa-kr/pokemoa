@@ -60,7 +60,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="assets/img/icons/apple-touch-icon-180.png?v=3">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='9'%20fill='%23F5B301'/%3E%3Crect%20x='7.0'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'/%3E%3Crect%20x='17.5'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E%3Crect%20x='7.0'%20y='17.5'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E%3Cpath%20d='M22.02%2017.46L18.30%2021.59L20.83%2021.59L20.37%2025.04L24.20%2020.91L21.67%2020.91Z'%20fill='%23FFFFFF'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/style.css?v=197" fetchpriority="high">
+<link rel="stylesheet" href="assets/css/style.css?v=198" fetchpriority="high">
 
 <!-- 첫 페인트 전 숨김(pre-paint) — 2026-12-05
      어드민에서 꺼 둔 섹션(첫 화면 소개 · GS25 팝업/피규어 등)은 site-config-loader 가
@@ -1317,7 +1317,7 @@
         <button type="button" class="pt-mode" data-ptmode="move" aria-pressed="false">급등·급락</button>
       </div>
       <ol class="pt-list" id="priceTopList"></ol>
-      <p class="src-note" id="priceTopNote">KREAM 한글판 · 비로그인 공개 최근 체결 · 확인 시점 값이라 지금과 다를 수 있습니다(수수료·배송비 별도).</p>
+      <p class="src-note" id="priceTopNote">KREAM 한글판 · 비로그인 공개 최근 체결 · 가격은 옵션별 최근 체결가이고 체결일을 함께 적었습니다(수수료·배송비 별도). 확인 시점 값이라 지금과 다를 수 있습니다.</p>
     </section>
 
     <!-- 실시간 환율 (USD · JPY) — 무료 공개 API 실시간 호출 -->
@@ -2029,12 +2029,14 @@
 </template>
 
 <script src="assets/js/data.js?v=159"></script>
+<!-- KREAM 공개 체결 시세 — 시세는 자주 갱신되는 값이라 data.js 와 따로 둔다(정적 페이지 lastmod 보호, 2026-12-11) -->
+<script src="assets/js/kream-data.js?v=1"></script>
 <!-- 같은 JSON 을 여러 모듈이 함께 쓸 때 요청을 하나로 합치는 공용 로더 (2026-12-08) -->
 <script src="assets/js/json-cache.js?v=1"></script>
 <script src="assets/js/emart.js?v=141"></script>
 <script src="assets/js/lottemart.js?v=8"></script>
 <script src="assets/js/map.js?v=166"></script>
-<script src="assets/js/app.js?v=190"></script>
+<script src="assets/js/app.js?v=191"></script>
 <!-- GS25 팜사이즈 원더 피규어 — 안내 팝업·상품 전환·주변 GS25 재고 조회 (data.js 의 figure) -->
 <script src="assets/js/figure.js?v=145"></script>
 <!-- 공식 콜라보 — assets/data/collabs.json 을 읽어 일정·소식 > 공식 콜라보 칸을 그립니다. -->

@@ -115,7 +115,7 @@ def check_page(path):
 
 def main():
     files = [ROOT / "index.html", ROOT / "about.html", ROOT / "privacy.html",
-             ROOT / "terms.html"]
+             ROOT / "terms.html", ROOT / "404.html"]
     for sub in ("cards", "sets", "guides", "news"):
         files += sorted((ROOT / sub).glob("*.html"))
     seen = {}
@@ -132,7 +132,7 @@ def main():
     # 색인 대상이 아닌 곁다리 페이지(ig 리다이렉트 허브·nb·offline·preview 스냅샷)도
     # 광고 로더 규칙은 같이 지킨다 — noindex 인데 광고 스크립트가 남아 있으면
     # 광고 심사에서 「색인도 안 되는 중복 페이지에 광고」로 보인다(2026-12-11 preview 에서 발견).
-    for name in ("ig.html", "nb.html", "offline.html", "pokemoa-preview.html"):
+    for name in ("404.html", "ig.html", "nb.html", "offline.html", "pokemoa-preview.html"):
         f = ROOT / name
         if not f.exists():
             continue

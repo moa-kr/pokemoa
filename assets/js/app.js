@@ -1254,7 +1254,9 @@
       if (policyN) mcParts.push('<span class="mc">위치안내 ' + policyN + "</span>");
       if (emartN) mcParts.push('<span class="mc">이마트 ' + emartN + (emartClosedN ? " · 휴무 " + emartClosedN : "") + "</span>");
       if (emartUnN) mcParts.push('<span class="mc">비공개 ' + emartUnN + "</span>");
-      if (preQuery) mcParts.push('<span class="mc">재고는 ‘선택 지역 찾기’ 후</span>');
+      /* 문장이 "…후" 에서 끝나 읽는 사람에게 잘린 문장으로 보였습니다(2026-12-11 크로스체크).
+         무엇이 표시되는지까지 적어 한 문장으로 끝냅니다. */
+      if (preQuery) mcParts.push('<span class="mc">재고는 ‘선택 지역 찾기’ 후 표시</span>');
       mapCountEl.innerHTML = mcParts.join("");
     }
     if (sideSummary) {
@@ -3839,11 +3841,39 @@
    * - 팝수: 도감·번호 인덱스에서 찾아 기본 정보와 바로가기를 보여 주고,
    *   실시간 /api/pop?q= 응답이 오면 팝수를 함께 표시합니다.
    * ========================================================================= */
-  var KC = D.KREAM_CHECKED || {};
-  var MOVERS = (D.kreamMovers || []).slice();
+  /* KREAM 시세는 assets/js/kream-data.js (window.POKEMOA_KREAM) 에 있습니다. 예전처럼 data.js 에
+     들어 있는 사본이 있으면 그것도 읽습니다(되돌림·구버전 캐시 대비). */
+  var KRE = (typeof window !== "undefined" && window.POKEMOA_KREAM) || {};
+  var KC = KRE.checked || D.KREAM_CHECKED || {};
+  var MOVERS = (KRE.movers || D.kreamMovers || []).slice();
   var CARD_NUMBERS = D.cardNumbers || [];
   var CARD_RANGES = D.cardRanges || [];
   var POP_TOOLS = D.popTools || {};
+
+  /* ------------------------------------------------- 시세 기준일 도우미 (2026-12-11)
+   * 상대 시간("7시간 전")은 스냅숏이 멈춘 뒤에도 최신처럼 읽혀서 쓰지 않는다.
+   * 데이터에는 실제 체결 날짜(YYYY-MM-DD)를 적고, 화면에는 확인 시점과
+   * "확인한 지 N일 지남"만 붙여 지금 값인지 아닌지 한눈에 보이게 한다. */
+  function kreamDaysSinceCheck() {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(KC.date || ""));
+    if (!m) return null;
+    var t = kstNow();
+    var a = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    var b = Date.UTC(t.y, t.m - 1, t.d);
+    var days = Math.round((b - a) / 86400000);
+    return isFinite(days) ? days : null;
+  }
+  /* "2026-12-11 11:55 확인" */
+  function kreamCheckedAtText() {
+    if (!KC.date) return "확인 시점";
+    return KC.date + (KC.time ? " " + KC.time : "") + " 확인";
+  }
+  /* " · 확인한 지 5일 지난 값" — 오늘이면 빈 문자열 */
+  function kreamAgeText() {
+    var days = kreamDaysSinceCheck();
+    if (days == null || days <= 0) return "";
+    return " · 확인한 지 " + days + "일 지난 값";
+  }
 
   var moverGrid = $("#moverGrid");
   var kreamTableBody = $("#kreamTableBody");
@@ -3912,7 +3942,7 @@
       '<span class="trend-stat is-down"><b>' + down + '</b>장 하락</span>' +
       '<span class="trend-stat"><b>' + flat + '</b>장 보합</span>' +
       (na ? '<span class="trend-stat"><b>' + na + '</b>장 비교 불가</span>' : "") +
-      '<span class="trend-stat is-src">' + escapeHtml((KC.label || "KREAM") + " · " + (KC.date || "") + " " + (KC.time || "") + " 확인") + "</span>";
+      '<span class="trend-stat is-src">' + escapeHtml((KC.label || "KREAM") + " · " + kreamCheckedAtText() + kreamAgeText()) + "</span>";
   }
 
   function renderMovers(list) {
@@ -3936,7 +3966,10 @@
           '</div>' +
           '<div class="mover-price"><b>' + won(m.lastPrice) + '</b>' +
             '<span class="mover-delta is-up">▲ ' + pctAbs(m.pct) + '</span></div>' +
-          '<p class="mover-meta">최근 체결 <b>' + escapeHtml(m.lastWhen || "") + '</b> · 직전 ' + won(m.prevPrice) + '(' + escapeHtml(m.prevWhen || "") + ') · 누적 ' + (m.trades || 0) + '건</p>' +
+          '<p class="mover-meta">최근 체결 <b>' + escapeHtml(m.lastWhen || "") + '</b>' +
+            (m.lastOpt ? " · " + escapeHtml(m.lastOpt) : "") +
+            ' · 직전 ' + won(m.prevPrice) + '(' + (m.prevOpt ? escapeHtml(m.prevOpt) + " · " : "") + escapeHtml(m.prevWhen || "") + ')' +
+            ' · 누적 ' + (m.trades || 0) + '건</p>' +
           '<p class="mover-note">' + escapeHtml(m.set || "") + ' · ' + escapeHtml(m.model || "") + '</p>' +
           '<button type="button" class="mover-pop" data-pop-num="' + escapeHtml(m.num || "") + '">' + escapeHtml(m.num || "") + ' 팝수 조회 →</button>' +
         '</div>' +
@@ -3983,8 +4016,8 @@
           '<small class="kream-m-only">직전 ' + won(m.prevPrice) + ' (' + escapeHtml(m.prevWhen || "") + ') · 누적 ' + (m.trades || 0) + '건</small>' +
           (m.pageDelta ? '<small class="kream-m-only">KREAM 표시 ' + escapeHtml(m.pageDelta.text) + ' · ' + escapeHtml(m.pageDelta.note || "") + '</small>' : "") +
         '</td>' +
-        '<td class="num">' + won(m.lastPrice) + '<small>' + escapeHtml(m.lastWhen || "") + '</small></td>' +
-        '<td class="num">' + won(m.prevPrice) + '<small>' + escapeHtml(m.prevWhen || "") + '</small></td>' +
+        '<td class="num">' + won(m.lastPrice) + '<small>' + (m.lastOpt ? escapeHtml(m.lastOpt) + " · " : "") + escapeHtml(m.lastWhen || "") + '</small></td>' +
+        '<td class="num">' + won(m.prevPrice) + '<small>' + (m.prevOpt ? escapeHtml(m.prevOpt) + " · " : "") + escapeHtml(m.prevWhen || "") + '</small></td>' +
         '<td class="num">' + pctCell + '</td>' +
         '<td class="num">' + (m.trades || 0) + '건</td>' +
         '<td>' + pageCell + '</td>' +
@@ -3997,7 +4030,8 @@
 
   function renderKreamNote(list) {
     if (kreamBoardSub) {
-      kreamBoardSub.textContent = (KC.date || "") + " " + (KC.time || "") + " 확인 · 한글판 · 비로그인 공개 내역 · 수수료·배송비 별도 · " + list.length + "장";
+      kreamBoardSub.textContent = kreamCheckedAtText() + kreamAgeText() +
+        " · 한글판 · 비로그인 공개 내역 · 가격은 옵션별 최근 체결가(수수료·배송비 별도) · " + list.length + "장";
     }
     if (kreamLiveLink && KC.collection) kreamLiveLink.href = KC.collection;
   }
@@ -5226,7 +5260,7 @@
 
   /* -------------------------------------------------------- 주목 카드 TOP 5 */
   function priceTopSourceLabel() {
-    return (KC.label || "KREAM") + " · " + (KC.date || "") + (KC.time ? " " + KC.time : "") + " 확인";
+    return (KC.label || "KREAM") + " · " + kreamCheckedAtText() + kreamAgeText();
   }
   function priceTopRows() {
     var list = (MOVERS || []).filter(function (m) { return m && typeof m.lastPrice === "number" && m.lastPrice > 0; });
@@ -5264,7 +5298,7 @@
           '</span>' +
           '<span class="pt-body"><strong>' + escapeHtml(m.name) + '</strong>' +
             '<span class="pt-meta">' + escapeHtml(m.num || "") +
-              (m.rarity ? " · " + escapeHtml(m.rarity) : "") +
+              (m.lastOpt ? " · " + escapeHtml(m.lastOpt) : "") +
               " · " + escapeHtml(m.lastWhen || "") + " · " + (m.trades || 0) + "건</span></span>" +
           '<span class="pt-price"><b>' + won(m.lastPrice) + '</b><span class="' + deltaCls + '">' + delta + '</span></span>';
         if (m.url) {
@@ -5279,7 +5313,7 @@
     if (note) {
       note.textContent = priceTopSourceLabel() +
         (rows.length ? " · 위 " + rows.length + "장" : "") +
-        " · 수수료·배송비 별도 · 확인 시점 값이라 지금과 다를 수 있습니다.";
+        " · 가격은 KREAM이 공개하는 옵션별 최근 체결가(수수료·배송비 별도)이고, 체결일은 KREAM 표시를 확인 시점 기준 날짜로 적었습니다. 지금 시세와 다를 수 있습니다.";
     }
     var sub = document.getElementById("priceTopSub");
     if (sub) {

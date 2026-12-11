@@ -30,7 +30,10 @@ BASE = "https://pokemoa.co.kr"
 SITE_NAME = "포켓몬카드모아"
 KREAM_CHECKED = "2026-11-17"      # KREAM 리셀 시세 확인일 — data.js SITE.kreamCheckedAt 과 같아야 한다
 KREAM_CHECKED_KO = "11월 17일"     # 위 날짜의 화면 표기
-LAST_MOD = "2026-12-10"           # 이번에 생성한 정적 페이지의 lastmod
+# KREAM 공개 체결 시세 파일 — 홈·시세 가이드만 이 파일을 읽는다(2026-12-11 분리).
+# load_data() 가 모듈 로드 중에 불리므로 상수는 여기에서 정의한다.
+KREAM_DATA_JS = "assets/js/kream-data.js"
+LAST_MOD = "2026-12-11"           # 이번에 생성한 정적 페이지의 lastmod
 GA_ID = "G-LWRMBRD0X9"
 CSS_V = "7"
 NEWS_CSS_V = "4"
@@ -388,6 +391,9 @@ def breadcrumb_ld(path, crumb_items):
 # ------------------------------------------------------------------ 데이터
 def load_data():
     src = (ROOT / "assets/js/data.js").read_text(encoding="utf-8")
+    # KREAM 시세는 2026-12-11 에 assets/js/kream-data.js 로 분리했습니다(시세만 고쳐도
+    # 세트·가이드·카드 페이지의 lastmod 가 통째로 밀리지 않게). 없으면 예전처럼 data.js 에서 찾습니다.
+    kream_src = (ROOT / KREAM_DATA_JS).read_text(encoding="utf-8") if (ROOT / KREAM_DATA_JS).exists() else src
     cache = {}
     d = {
         "sets": extract(src, "SETS", cache),
@@ -397,8 +403,8 @@ def load_data():
         "facts": extract(src, "facts", cache),
         "shortcuts": extract(src, "shortcuts", cache),
         "pop": extract(src, "popTools", cache),
-        "movers": extract(src, "kreamMovers", cache),
-        "kream_checked": extract(src, "KREAM_CHECKED", cache),
+        "movers": extract(kream_src, "movers", cache) if kream_src is not src else extract(src, "kreamMovers", cache),
+        "kream_checked": extract(kream_src, "checked", cache) if kream_src is not src else extract(src, "KREAM_CHECKED", cache),
         "new_releases": extract(src, "newReleases", cache),
         "toysrus": extract(src, "toysrusBranches", cache),
         "site": extract(src, "SITE", cache),
@@ -983,11 +989,15 @@ def guide_market():
         else:
             sign = "+" if (diff or 0) > 0 else ""
             change = f"{sign}{pct_v}%"
+        # KREAM 은 카드라도 옵션(등급·언어)마다 값이 따로 붙는다 — 가격 옆에 옵션과 체결일을 같이 적는다.
+        # 상대 시간("7시간 전")은 쓰지 않는다(2026-12-11).
+        prev_meta = " · ".join(x for x in (m.get("prevOpt") or "", m.get("prevWhen") or "") if x)
+        last_meta = " · ".join(x for x in (m.get("lastOpt") or "", m.get("lastWhen") or "") if x)
         return (
             f'<tr><td class="num">{e(m.get("num") or "—")}</td>'
             f'<td><strong>{e(m["name"])}</strong><br><small style="color:var(--muted)">{e(m.get("set",""))} · {e(m.get("rarity",""))}</small></td>'
-            f'<td class="num right">{won(m["prevPrice"])}</td>'
-            f'<td class="num right">{won(m["lastPrice"])}</td>'
+            f'<td class="num right">{won(m["prevPrice"])}<br><small style="color:var(--muted)">{e(prev_meta)}</small></td>'
+            f'<td class="num right">{won(m["lastPrice"])}<br><small style="color:var(--muted)">{e(last_meta)}</small></td>'
             f'<td class="num right">{change}</td>'
             f'<td class="num right">{m.get("trades", 0)}건</td></tr>'
         )
@@ -1019,10 +1029,10 @@ def guide_market():
 
 <h2>KREAM에서 최근에 많이 움직인 카드</h2>
 <div class="table-scroll"><table>
-<caption>{e(kc["label"])} · 확인 {e(kc["date"])} {e(kc["time"])} · 직전 체결 대비</caption>
+<caption>{e(kc["label"])} · 확인 {e(kc["date"])} {e(kc["time"])} · 같은 옵션의 최근 두 체결 비교</caption>
 <thead><tr><th class="num">번호</th><th>카드</th><th class="num right">직전</th><th class="num right">최근</th><th class="num right">변동</th><th class="num right">거래</th></tr></thead>
 <tbody>{rows}</tbody></table></div>
-<p class="note">KREAM 화면의 ‘시세’는 최근 체결값이고, 실제 구매가는 배송비·수수료가 더해집니다. 같은 카드라도 한글판·일본판·영문판이 따로 거래되니 판본을 확인하세요. 직전 체결의 등급 표기가 다른 카드(예: 등급 없음 ↔ Ungraded A)는 변동률을 비워 두었습니다 — 서로 다른 등급을 같은 선으로 비교하지 않기 위해서입니다.</p>
+<p class="note">KREAM 화면의 ‘시세’는 최근 체결값이고, 실제 구매가는 배송비·수수료가 더해집니다. 같은 카드라도 한글판·일본판·영문판이 따로 거래되니 판본을 확인하세요. 가격 옆에 적힌 것이 그 체결의 옵션(등급·언어)과 체결일입니다 — 예전처럼 “7시간 전” 같은 상대 시간은 스냅숏이 멈춘 뒤에도 최신처럼 읽혀서 쓰지 않고, 확인 시점 기준 날짜로 적습니다. 같은 옵션의 직전 체결이 공개 목록에 없는 카드는 변동률을 비워 두었습니다(서로 다른 등급을 같은 선으로 비교하지 않기 위해서입니다).</p>
 
 <h2>카드 번호로 팝수 조회하기</h2>
 <p>{e(pop["note"])}</p>
@@ -1955,7 +1965,7 @@ def news_index_page():
 #   · 홈            ← data.js · news.json · collabs.json · pokemongo.json · cardnews.json + index.html
 #   · 소식 글       ← news.json 의 글마다 date/updated
 #   · about         ← ABOUT_UPDATED (소개·검수 절차 글은 생성기 안에 직접 쓰므로 고칠 때 올린다)
-#   · privacy/terms ← LEGAL_UPDATED
+#   · privacy/terms ← LEGAL_UPDATED · TERMS_UPDATED
 # JSON 데이터 파일이 스스로 밝히는 기준일(updatedAt·checked)도 함께 쓴다 — CI 의 얕은 클론
 # 에서도 홈·소식 목록의 날짜가 따라간다.
 # git 이 없거나 얕은 클론(depth 1)이라 날짜를 못 구하면 이전 sitemap.xml 의 값을 그대로 지킨다.
@@ -1969,9 +1979,13 @@ NEWS_DATA = "assets/data/news.json"
 HOME_DATA_FILES = [
     DATA_JS, NEWS_DATA, "assets/data/collabs.json",
     "assets/data/pokemongo.json", "assets/data/cardnews.json",
+    KREAM_DATA_JS,
 ]
 ABOUT_UPDATED = "2026-12-11"   # about.html — 내비 링크 수정·종료된 바로가기 정리(2026-12-11)
-LEGAL_UPDATED = "2026-11-18"   # privacy.html · terms.html 본문
+LEGAL_UPDATED = "2026-11-18"   # privacy.html 본문
+# terms.html 은 2026-12-11 에 3항 문구만 고쳤습니다(제보·샘플 → 편의점 앱 조회값).
+# 두 문서의 수정일이 다르므로 privacy 의 lastmod 까지 함께 밀리지 않게 따로 둔다.
+TERMS_UPDATED = "2026-12-11"
 
 _GIT_DATES = {}
 _SHALLOW = None
@@ -2019,6 +2033,9 @@ def content_sources(path):
         return HOME_DATA_FILES + ["index.html"]
     if path.startswith("cards/"):
         return [CARD_DEEP_DATA, DATA_JS]
+    # 시세 표(KREAM 최근 체결)가 들어가는 가이드만 시세 파일의 날짜를 따라간다.
+    if path == "guides/market-pop.html":
+        return [DATA_JS, KREAM_DATA_JS]
     if path.startswith(("sets/", "guides/")):
         return [DATA_JS]
     if path.startswith("news/"):
@@ -2054,8 +2071,10 @@ def lastmod_for(path):
     """페이지 하나의 lastmod(YYYY-MM-DD). 정할 수 없으면 None."""
     if path == "about.html":
         return ABOUT_UPDATED
-    if path in ("privacy.html", "terms.html"):
+    if path == "privacy.html":
         return LEGAL_UPDATED
+    if path == "terms.html":
+        return TERMS_UPDATED
     if path.startswith("news/") and path != "news/index.html":
         entry = NEWS_BY_SLUG.get(path[len("news/"):-len(".html")]) or {}
         own = entry.get("updated") or entry.get("date")
@@ -2088,7 +2107,7 @@ def sitemap(paths):
     fixed = [
         ("", lm_for("index.html"), "daily", "1.0"),
         ("privacy.html", LEGAL_UPDATED, "yearly", "0.3"),
-        ("terms.html", LEGAL_UPDATED, "yearly", "0.3"),
+        ("terms.html", TERMS_UPDATED, "yearly", "0.3"),
     ]
     entries = []
     for loc, lm, cf, pr in fixed:
