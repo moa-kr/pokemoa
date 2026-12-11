@@ -8,6 +8,8 @@
   · 태그 짝이 맞음(html.parser 스택 검사)
   · 카드 페이지: 심층 카드만 index, follow + sitemap 등재, 나머지는 noindex, follow + 제외
   · 광고 로더: 색인 페이지는 <head> 에 1회, noindex 페이지는 0회
+  · 색인 대상이 아닌 곁다리 페이지(ig·nb·offline·preview 스냅샷)는 noindex + 광고 로더 0회
+  · sitemap.xml: 대응하는 색인 페이지가 없는 URL 이 없는지
   · sitemap.xml: lastmod 가 전부 같은 날짜가 아닌지(레이아웃 빌드가 덮어쓴 신호)
   · index.html: 애드센스 스크립트 1회, 빈 상태·로딩 문구(「표시 중 0곳」「불러오는 중」「확인하는 중」) 없음
 
@@ -127,7 +129,23 @@ def main():
             seen.setdefault(canon, []).append(rel)
         robots_by[rel] = robots
 
-    for canon, pages in seen.items():
+    # 색인 대상이 아닌 곁다리 페이지(ig 리다이렉트 허브·nb·offline·preview 스냅샷)도
+    # 광고 로더 규칙은 같이 지킨다 — noindex 인데 광고 스크립트가 남아 있으면
+    # 광고 심사에서 「색인도 안 되는 중복 페이지에 광고」로 보인다(2026-12-11 preview 에서 발견).
+    for name in ("ig.html", "nb.html", "offline.html", "pokemoa-preview.html"):
+        f = ROOT / name
+        if not f.exists():
+            continue
+        html = f.read_text(encoding="utf-8")
+        r = re.search(r'<meta name="robots" content="([^"]*)"', html)
+        rtxt = r.group(1) if r else ""
+        if "noindex" not in rtxt:
+            errors.append(f"{name}: noindex 가 아님 — 색인 대상이면 목록·sitemap 에 넣어야 함")
+        if "ca-pub-" in html or "adsbygoogle" in html:
+            errors.append(f"{name}: noindex 페이지에 광고 로더/ID 가 남아 있음")
+
+    seen_pages = list(seen.items())
+    for canon, pages in seen_pages:
         if len(pages) > 1:
             errors.append(f"canonical 중복: {canon} ← {pages}")
 
@@ -146,6 +164,16 @@ def main():
     # sitemap 과 색인 상태
     sm = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
     locs = set(re.findall(r"<loc>(.*?)</loc>", sm))
+    known = set()
+    for rel in robots_by:
+        if rel == "index.html":
+            known.add(BASE + "/")
+        elif rel.endswith("/index.html"):
+            known.add(BASE + "/" + rel[: -len("index.html")])
+        else:
+            known.add(BASE + "/" + rel)
+    for loc in sorted(locs - known):
+        errors.append(f"sitemap: 대응하는 색인 페이지가 없는 URL — {loc}")
     for rel, robots in robots_by.items():
         url = BASE + "/" + ("" if rel == "index.html" else rel)
         if rel.endswith("/index.html"):

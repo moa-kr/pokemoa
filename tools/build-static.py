@@ -47,8 +47,8 @@ OPERATOR = {
         "포켓몬카드모아를 운영하며, 포켓몬 카드를 직접 모으고 새 세트가 나올 때마다 "
         "정가와 KREAM 한글판 리셀 시세를 확인해 왔습니다."
     ),
-    "updated": "2026-12-10",
-    "updated_ko": "2026년 12월 10일 (목)",
+    "updated": "2026-12-11",
+    "updated_ko": "2026년 12월 11일 (금)",
 }
 
 # Google AdSense — 게시자 ID ca-pub-2702295880931505 (2026-11-18 발급).
@@ -124,6 +124,10 @@ def rel(path):
 def head(title, desc, path, og_title=None, og_desc=None, extra_head="", og_type="article",
          og_image=None, og_image_alt=None, robots="index, follow"):
     r = rel(path)
+    # 루트 바로 아래 페이지(about.html)는 rel() 이 "" 라서 그대로 쓰면 href="#map" 이 된다 —
+    # 그 페이지 안에 해당 id 가 없어 눌러도 아무 일도 일어나지 않는다(2026-12-11 발견).
+    # 내비게이션·브랜드 링크는 항상 "" 이 아닌 경로(./ 또는 ../)로 만든다.
+    nav_r = r or "./"
     url = page_url(path)
     og_img = og_image or OG_IMAGE
     if og_image:
@@ -175,14 +179,14 @@ def head(title, desc, path, og_title=None, og_desc=None, extra_head="", og_type=
 <body>
 <header class="site-head">
   <div class="wrap">
-    <a class="brand" href="{r}">
+    <a class="brand" href="{nav_r}">
       {brand_mark(path)}
       <span><strong>{SITE_NAME}</strong><span>POKEMON CARD MOA</span></span>
     </a>
     <nav class="site-nav" aria-label="주 메뉴">
-      <a href="{r}#map">동네에서 찾기</a>
-      <a href="{r}#home">정가 구매처</a>
-      <a href="{r}#schedule">일정·소식</a>
+      <a href="{nav_r}#map">동네에서 찾기</a>
+      <a href="{nav_r}#home">정가 구매처</a>
+      <a href="{nav_r}#schedule">일정·소식</a>
       <a href="{r}sets/">확장팩 도감</a>
       <a href="{r}cards/">카드 도감</a>
       <a href="{r}guides/">가이드</a>
@@ -423,6 +427,12 @@ DEEP_CHECKED = DEEP.get("checked") or "2026-12-10"
 NAMESAKES = {}
 for _s, _c in ALL_CARDS:
     NAMESAKES.setdefault(_c["name"], []).append((_s, _c))
+
+# 2026-12-11 확인: pokeconv.shop 은 배포가 멈춰 있습니다(Vercel 「Deployment Paused」·HTTP 402).
+# 「매장 재고·위치를 확인하는 곳」 바로가기에서 빼되, data.js 의 shortcuts 는 다른 화면도 읽고
+# 그 파일을 고치면 cards/sets/guides 의 sitemap lastmod 가 통째로 밀리므로 여기서만 걸러 냅니다.
+# 다른 바로가기와 마찬가지로 그 URL 이 다시 열리면 이 집합에서 빼면 됩니다.
+RETIRED_SHORTCUTS = {"pokeconv"}
 
 GUIDES = [
     {
@@ -881,7 +891,7 @@ def guide_cvs():
             ),
         ]
     )
-    sc = DATA["shortcuts"]
+    sc = [s for s in DATA["shortcuts"] if s.get("id") not in RETIRED_SHORTCUTS]
     sc_cards = "".join(
         f'<a class="card-link" href="{e(s["url"])}" target="_blank" rel="noopener"><span class="t">{e(s["label"])}</span>'
         f'<span class="s">{e(s["desc"])}</span></a>'
@@ -1194,6 +1204,7 @@ def about_page():
         f'<tr><td>{e(x["label"])}</td><td>{e(x["desc"])}</td>'
         f'<td><a href="{e(x["url"])}" target="_blank" rel="noopener">열기</a></td></tr>'
         for x in DATA.get("shortcuts") or []
+        if x.get("id") not in RETIRED_SHORTCUTS
     )
     desc = (
         f"{SITE_NAME}는 포켓몬 카드의 정가·구성·수록 카드·주변 매장 재고를 공개 자료로 정리하는 비공식 정보 사이트입니다. "
@@ -1959,7 +1970,7 @@ HOME_DATA_FILES = [
     DATA_JS, NEWS_DATA, "assets/data/collabs.json",
     "assets/data/pokemongo.json", "assets/data/cardnews.json",
 ]
-ABOUT_UPDATED = "2026-12-10"   # about.html — 운영자 소개·검수 절차 E-E-A-T 보강
+ABOUT_UPDATED = "2026-12-11"   # about.html — 내비 링크 수정·종료된 바로가기 정리(2026-12-11)
 LEGAL_UPDATED = "2026-11-18"   # privacy.html · terms.html 본문
 
 _GIT_DATES = {}
