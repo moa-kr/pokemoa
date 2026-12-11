@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- =====================================================================
+     포켓몬카드모아 — 인스타그램 유입 짧은 주소 /ig/index.html — ig.html 과 같은 리다이렉트(2026-12-11)
+     인스타그램 프로필 링크에는 긴 UTM 주소 대신 이 주소(https://pokemoa.co.kr/ig)만 둡니다.
+     이 파일은 /ig/index.html 로 직접 들어오는 경우까지 같은 곳으로 보내려고 둔 같은 내용의 사본입니다
+     (깃허브 페이지는 /ig 를 루트 ig.html 로 먼저 서빙합니다).
+     · 2026-12-10 까지는 「오늘 소식 · 재고 지도 · 도감/시세」를 고르는 안내(브릿지) 페이지였으나,
+       한 번 더 누르게 하는 칸이 이탈만 늘려 2026-12-11 에 홈으로 곧바로 보내는 0초 리다이렉트로 되돌렸습니다.
+     · 주소에 붙어 온 쿼리(예: ?utm_campaign=...)는 그대로 살리고, utm_source·utm_medium 이
+       비어 있을 때만 utm_source=instagram&utm_medium=social 을 채워 홈으로 넘깁니다.
+       그래서 어느 게시물에서 들어왔는지 GA 에서 그대로 갈라집니다.
+     · 자바스크립트가 막힌 환경을 위해 <meta http-equiv="refresh"> 를 폴백으로 함께 둡니다
+       (이 폴백은 쿼리를 실을 수 없어 기본 UTM 주소로만 갑니다).
+     · 검색에 실릴 필요가 없어 noindex, nofollow 이고 sitemap.xml 에도 넣지 않습니다.
+       광고 스크립트·외부 CSS·GA 도 넣지 않습니다 — 넘어가기 전에 받을 것이 없어야 즉시 넘어갑니다.
+     ===================================================================== -->
+<title>포켓몬카드모아</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f7f3ea">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='9'%20fill='%23F5B301'/%3E%3Crect%20x='7.0'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'/%3E%3Crect%20x='17.5'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E%3Crect%20x='7.0'%20y='17.5'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E%3Cpath%20d='M22.02%2017.46L18.30%2021.59L20.83%2021.59L20.37%2025.04L24.20%2020.91L21.67%2020.91Z'%20fill='%23FFFFFF'/%3E%3C/svg%3E">
+<script>
+(function () {
+  var DEFAULT = [['utm_source', 'instagram'], ['utm_medium', 'social']];
+  var raw = location.search.replace(/^\?/, '');
+  var parts = raw ? raw.split('&') : [];
+  var kept = [], filled = {};
+  for (var i = 0; i < parts.length; i++) {
+    var p = parts[i];
+    if (!p) continue;
+    var eq = p.indexOf('=');
+    var key = eq < 0 ? p : p.slice(0, eq);
+    var val = eq < 0 ? '' : p.slice(eq + 1);
+    var plain = key;
+    try { plain = decodeURIComponent(key.replace(/\+/g, ' ')); } catch (e) {}
+    plain = plain.replace(/^\s+|\s+$/g, '').toLowerCase();
+    var isDefaultKey = false;
+    for (var j = 0; j < DEFAULT.length; j++) {
+      if (plain !== DEFAULT[j][0]) continue;
+      isDefaultKey = true;
+      if (val !== '') { kept.push(p); filled[DEFAULT[j][0]] = true; }
+    }
+    if (!isDefaultKey) kept.push(p);
+  }
+  for (var k = 0; k < DEFAULT.length; k++) {
+    if (!filled[DEFAULT[k][0]]) kept.push(DEFAULT[k][0] + '=' + DEFAULT[k][1]);
+  }
+  location.replace('https://pokemoa.co.kr/?' + kept.join('&'));
+})();
+</script>
+<meta http-equiv="refresh" content="0; url=https://pokemoa.co.kr/?utm_source=instagram&amp;utm_medium=social">
+</head>
+<body>
+<noscript><p>포켓몬카드모아로 이동합니다. <a href="https://pokemoa.co.kr/?utm_source=instagram&amp;utm_medium=social">여기를 눌러 주세요</a>.</p></noscript>
+</body>
+</html>
