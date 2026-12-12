@@ -54,6 +54,27 @@ OPERATOR = {
     "updated_ko": "2026년 12월 11일 (금)",
 }
 
+# 사업자·운영자 표기 (2026-12-13 — 구글 애드센스 재심사 대비, 주인님 승인 #12484).
+# 복지모아(bokjimoa.com) 푸터와 같은 표기에서 사업장 주소만 뺀 형태다 — 포케모아는 상품을
+# 직접 판매하지 않는 정보 사이트라 주소까지 공개할 이유가 없고, 심사자가 확인할 수 있는
+# 상호·대표·사업자등록번호·문의 메일만 전 페이지 푸터에 같은 문구로 적는다.
+BUSINESS = {
+    "name": "모아",            # 상호(개인사업자)
+    "ceo": "여조원",           # 대표
+    "reg_no": "241-32-01765",  # 사업자등록번호
+    "email": "acewoni3717@gmail.com",
+}
+
+
+def business_line(sep=" · "):
+    """전 페이지 공통 푸터에 넣는 사업자·운영자 한 줄(주소 제외)."""
+    b = BUSINESS
+    return (
+        f"운영 <b>{b['name']}</b>{sep}대표 <b>{b['ceo']}</b>{sep}사업자등록번호 <span class=\"biz-no\">{b['reg_no']}</span>"
+        f"{sep}문의 <a href=\"mailto:{b['email']}\">{b['email']}</a>"
+    )
+
+
 # Google AdSense — 게시자 ID ca-pub-2702295880931505 (2026-11-18 발급).
 # 정적 페이지는 화면이 단순해 스크립트를 늦게 붙일 이유가 없으므로 head 에서 바로 불러옵니다.
 # (첫 화면이 무거운 index.html 만 load/2.5초 뒤에 붙이는 별도 방식을 씁니다.)
@@ -238,6 +259,7 @@ def foot(path):
     <p class="fine">
       {SITE_NAME}는 포켓몬·포켓몬코리아와 무관한 비공식 정보 사이트입니다. 가격·일정은 공개 자료를 정리한 값이고, 리셀 시세는 확인 시점을 기준으로 적었습니다.
       매장 위치는 카카오맵, 편의점 재고는 각 사 앱 조회값입니다. 구매 판단과 결과는 이용자에게 있습니다.<br>
+      <span class="biz-line">{business_line()}</span><br>
       <a href="{r}">홈</a> · <a href="{r}about.html">사이트 소개</a> · <a href="{r}privacy.html">개인정보처리방침</a> · <a href="{r}terms.html">이용약관</a> · <a href="{r}sitemap.xml">사이트맵</a>
     </p>
   </div>
@@ -1222,7 +1244,7 @@ def about_page():
     )
     body = f"""<h1>사이트 소개</h1>
 <p class="lead">{SITE_NAME}는 포켓몬 카드를 살 때 필요한 숫자를 한자리에 모으는 비공식 정보 사이트입니다. 카드를 팔지 않고, 공개된 자료를 정리해 비교할 수 있게 합니다.</p>
-<p class="byline">운영 {OPERATOR['name']} ({OPERATOR['handle']}) · 최종 수정: {OPERATOR['updated_ko']}</p>
+<p class="byline">운영 {BUSINESS['name']} · 대표 {BUSINESS['ceo']} · 사업자등록번호 {BUSINESS['reg_no']} · 최종 수정: {OPERATOR['updated_ko']}</p>
 <div class="panel">
   <h3 style="margin-top:4px">무엇을 하는 사이트인가</h3>
   <p>확장팩별 정가(1팩·1박스)와 수록 카드, KREAM 한글판 리셀 시세, 편의점 4사(GS25·CU·세븐일레븐·이마트24)의 조회 가능한 재고를 한 화면에 모아 보여 줍니다. 정가와 리셀가가 얼마나 벌어졌는지, 지금 사는 게 나은지 기다리는 게 나은지 스스로 판단할 기준을 만드는 것이 목적입니다.</p>
@@ -1230,7 +1252,7 @@ def about_page():
   <p>{SITE_NAME}는 포켓몬·포켓몬코리아와 무관합니다. '포켓몬', '포켓몬 카드 게임' 등 명칭과 카드 이미지의 권리는 각 권리자에게 있습니다.</p>
 </div>
 <h2 id="operator">운영자 소개</h2>
-<p>포켓몬카드모아는 <strong>{OPERATOR['name']}</strong>(<strong>{OPERATOR['handle']}</strong>)가 혼자 운영하는 사이트입니다. 포켓몬 카드를 직접 모으면서 새 세트가 나올 때마다 1팩·1박스 정가와 KREAM 한글판 리셀 시세를 확인해 왔고, 그때 확인한 값과 판단 기준을 이 사이트에 정리합니다. 카드샵·편의점·포켓몬스토어의 판매 조건이 서로 달라 생기는 혼동을 줄이는 것이 목적입니다.</p>
+<p>포켓몬카드모아는 <strong>{BUSINESS['ceo']}</strong>(상호 <strong>{BUSINESS['name']}</strong>, 활동명 <strong>{OPERATOR['name']}</strong> · {OPERATOR['handle']})가 혼자 운영하는 사이트입니다. 포켓몬 카드를 직접 모으면서 새 세트가 나올 때마다 1팩·1박스 정가와 KREAM 한글판 리셀 시세를 확인해 왔고, 그때 확인한 값과 판단 기준을 이 사이트에 정리합니다. 카드샵·편의점·포켓몬스토어의 판매 조건이 서로 달라 생기는 혼동을 줄이는 것이 목적입니다.</p>
 <p>사이트 밖에서는 같은 내용을 다음 채널에 먼저 올립니다. 사이트에 없는 최근 사진·현장 사진은 이 채널들에 있습니다.</p>
 <dl class="defs">
   <dt>인스타그램 {OPERATOR['handle']}</dt>
@@ -1241,6 +1263,7 @@ def about_page():
   <dd><a href="mailto:{OPERATOR['email']}">{OPERATOR['email']}</a> — 정정 요청·제보는 이 주소로 받습니다.</dd>
 </dl>
 <p>카드를 대신 사 주거나 되팔지 않고, 재고를 예약해 두지도 않습니다. 사이트에 적힌 숫자는 확인 시점의 공개 자료이고, 구매 판단은 이용자에게 있습니다.</p>
+<p class="note"><strong>사업자 정보</strong> — {business_line()} · 사업장 주소는 두지 않습니다(사이트는 상품을 직접 판매·배송하지 않는 정보 안내 사이트입니다).</p>
 <h2>자료의 출처</h2>
 <p>가격·일정·구성은 아래 공개 자료를 기준으로 정리합니다. 숫자는 확인 시점을 함께 적고, 확인되지 않은 값은 비워 두거나 '미확인'으로 표시합니다.</p>
 <div class="table-scroll"><table><caption>30th CELEBRATION 기준 정가·일정·시세 항목의 출처 — 세트가 바뀌면 data.js의 facts를 고쳐 다시 생성합니다</caption>
@@ -1777,6 +1800,7 @@ def news_foot(path):
 <footer class="news-foot">
   <div class="wrap">
     <p class="fine">{SITE_NAME}는 포켓몬·포켓몬코리아와 무관한 비공식 정보 사이트입니다. 가격·일정은 공개 자료를 정리한 값이고, 카드 이미지의 권리는 각 권리자에게 있습니다. 구매 판단과 결과는 이용자에게 있습니다.</p>
+    <p class="fine biz-line">{business_line()}</p>
     <p class="foot-links"><a href="{r}">홈</a><a href="{r}news/">소식</a><a href="{r}about.html">사이트 소개</a><a href="{r}privacy.html">개인정보처리방침</a><a href="{r}terms.html">이용약관</a><a href="{r}sitemap.xml">사이트맵</a></p>
     <p class="fine">© 2026 {SITE_NAME}</p>
   </div>

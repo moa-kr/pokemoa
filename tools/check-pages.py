@@ -96,12 +96,18 @@ def check_page(path):
             errors.append(f"{rel}: JSON-LD #{i + 1} 파싱 실패 — {e}")
 
     # 광고 로더 — 색인 페이지는 <head> 에 1회, noindex, follow 페이지에는 없어야 한다.
+    # 2026-12-13 예외: 정책 문서(privacy·terms)는 색인은 유지하되 얇은 안내 페이지라
+    # 광고 로더를 두지 않는다(애드센스 재심사 대비, 주인님 승인 #12484).
     robots_txt = robots[0] if robots else ""
     ads = len(re.findall(r'<script[^>]+src="[^"]*adsbygoogle\.js\?client=ca-pub-', html))
     head_txt = html.split("</head>", 1)[0]
+    policy_no_ads = rel in ("privacy.html", "terms.html")
     if "noindex" in robots_txt:
         if "ca-pub-" in html or "adsbygoogle" in html:
             errors.append(f"{rel}: noindex 페이지에 광고 로더/ID 가 남아 있음")
+    elif policy_no_ads:
+        if ads or "adsbygoogle" in html:
+            errors.append(f"{rel}: 정책 문서에는 광고 로더를 두지 않음({ads}회 남음)")
     elif ads != 1:
         errors.append(f"{rel}: 애드센스 로더 {ads}회 (색인 페이지는 1회여야 함)")
     elif "adsbygoogle.js" not in head_txt:

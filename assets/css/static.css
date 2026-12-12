@@ -287,3 +287,6 @@ details.qa p { margin: 8px 0 0; color: #3d4a61; }
 
 /* 카드 도감 「심층」 표기 — 심층 분석 페이지가 있는 카드에만 붙입니다(2026-12-10). */
 .chip.deep { background: #101f3c; color: #fff; border-color: #101f3c; }
+
+/* 사업자등록번호가 좁은 화면에서 줄 중간에 끊기지 않게 (2026-12-13) */
+.biz-no { white-space: nowrap; }

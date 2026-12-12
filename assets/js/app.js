@@ -100,34 +100,154 @@
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
 
-  /* ------------------------------------------------- 쿠팡 파트너스 위젯 지연 로딩 (v4.62, 2026-11-27)
+  /* ------------------------------------------------- 쿠팡 파트너스 위젯 지연 로딩 (v4.62 → v4.95)
      iframe 3개(coupa.ng)가 각 4~5초 걸려 첫 로딩(load 이벤트)을 8~9초대로 늘리던 문제.
      `loading="lazy"` 만으로는 화면에서 멀어도 먼저 받아 버려서, src 를 data-aff-src 로
      미뤄 두고 IntersectionObserver 로 화면 200px 앞에 왔을 때만 붙인다.
-     탭을 바꿔 패널이 보이면 브라우저가 교차 상태를 다시 계산하므로 따로 호출할 필요가 없다. */
+     탭을 바꿔 패널이 보이면 브라우저가 교차 상태를 다시 계산하므로 따로 호출할 필요가 없다.
+
+     v4.95 (2026-12-13) — 「빈 흰 박스 3개」 대응. 해외·데이터센터 IP 에서 coupa.ng 가
+     iframe 안에 「Access Denied」(Akamai) 페이지를 그려 주는데, iframe 의 load 이벤트는
+     그 오류 페이지에도 발생해 성공·실패를 가릴 수 없다. 그래서 판정을 쿠팡 위젯이 부모 창으로
+     보내는 postMessage(adLoaded·adDisplayed)로 바꿨다 — 위젯 스크립트가 실제로 돈 프레임만
+     신호를 보낸다. 슬롯에는 「쿠팡에서 보기」 타일이 기본으로 깔려 있고, 신호가 온 슬롯만
+     배너로 덮인다. 한 카드의 세 슬롯이 모두 신호를 주지 않으면(.is-failed) 슬롯을 접고
+     텍스트 링크 카드로 바꾼다. 국내에서는 예전처럼 배너 3개가 그대로 보인다.
+     ※ 해외 접속은 한 번 더 앞에서 거른다 — 같은 사이트 앞단(Cloudflare)의 /cdn-cgi/trace
+       가 알려 주는 loc 국가 코드가 KR 이 아니면 iframe 을 아예 붙이지 않는다. */
   (function affiliateLazyLoad() {
     var frames = $$("iframe[data-aff-src]");
     if (!frames.length) return;
+    var AFF_SIGNAL_WAIT = 6000;   /* load 뒤 이만큼 기다려도 위젯 신호가 없으면 실패로 본다 */
+    var AFF_TIMEOUT = 14000;      /* src 를 붙인 뒤의 전체 상한 */
+    var cards = [];
+    var liveFrames = [];          /* src 를 붙인 프레임 — postMessage 의 source 와 맞춰 본다 */
+
+    function cardOf(f) {
+      var n = f.parentNode;
+      while (n && n.nodeType === 1) {
+        if (n.classList && n.classList.contains("affiliate")) return n;
+        n = n.parentNode;
+      }
+      return null;
+    }
+    function register(card) {
+      if (!card) return null;
+      if (cards.indexOf(card) < 0) {
+        cards.push(card);
+        card.__aff = { total: card.querySelectorAll("[data-affiliate-slot]").length, done: 0 };
+      }
+      return card.__aff;
+    }
+    function fallback(card, why) {
+      if (!card || card.getAttribute("data-aff-settled")) return;
+      card.setAttribute("data-aff-settled", why || "fallback");
+      card.classList.add("is-failed");
+      trackEvent("affiliate_widget_fallback", { why: why || "", slots: card.querySelectorAll("[data-affiliate-slot]").length });
+    }
+    function settle(card) {
+      if (!card || card.getAttribute("data-aff-settled")) return;
+      if (card.querySelectorAll(".affiliate-slot.is-loaded").length) return;
+      fallback(card, "timeout");
+    }
+    function tick(card) {
+      var st = register(card);
+      if (!st) return;
+      st.done += 1;
+      if (st.done >= st.total) settle(card);
+    }
+    /* 쿠팡 위젯 → 부모 창 신호. e.source 가 어느 iframe 인지로 슬롯을 가린다. */
+    function onFrameMessage(e) {
+      if (!e || !e.source) return;
+      for (var i = 0; i < liveFrames.length; i++) {
+        var f = liveFrames[i];
+        var same = false;
+        try { same = f.contentWindow === e.source; } catch (err) { same = false; }
+        if (same && f.__reveal) { f.__reveal(); return; }
+      }
+    }
+    if (window.addEventListener) window.addEventListener("message", onFrameMessage, false);
+
     function hydrate(f) {
       var src = f.getAttribute("data-aff-src");
       if (!src || f.getAttribute("src")) return;
       f.removeAttribute("data-aff-src");
-      f.setAttribute("src", src);
       var slot = f.parentNode;
-      if (slot && slot.classList) slot.classList.add("is-loaded");
-    }
-    if (!("IntersectionObserver" in window)) {
-      frames.forEach(hydrate);
-      return;
-    }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (!en.isIntersecting && !en.intersectionRatio) return;
-        hydrate(en.target);
-        io.unobserve(en.target);
+      var card = cardOf(f);
+      var resolved = false;
+      register(card);
+      liveFrames.push(f);
+      function resolve(good) {
+        if (resolved) return;
+        resolved = true;
+        if (good && slot && slot.classList) slot.classList.add("is-loaded");
+        tick(card);
+      }
+      f.__reveal = function () { resolve(true); };
+      f.addEventListener("load", function () {
+        setTimeout(function () { resolve(false); }, AFF_SIGNAL_WAIT);
       });
-    }, { rootMargin: "200px 0px", threshold: 0.01 });
-    frames.forEach(function (f) { io.observe(f); });
+      f.addEventListener("error", function () { resolve(false); });
+      setTimeout(function () { resolve(false); }, AFF_TIMEOUT);
+      f.setAttribute("src", src);
+    }
+    /* 세 슬롯을 동시에 받으면 쿠팡 쪽 봇 차단에 걸리기 쉬워 0.6초 간격으로 하나씩 붙인다. */
+    var queue = [], pumpTimer = null;
+    function pump() {
+      if (pumpTimer) return;
+      pumpTimer = setTimeout(function () {
+        pumpTimer = null;
+        var next = queue.shift();
+        if (!next) return;
+        hydrate(next);
+        pump();
+      }, 600);
+    }
+    function enqueue(f) { queue.push(f); pump(); }
+    function startHydrating() {
+      if (!("IntersectionObserver" in window)) {
+        frames.forEach(enqueue);
+        return;
+      }
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (!en.isIntersecting && !en.intersectionRatio) return;
+          enqueue(en.target);
+          io.unobserve(en.target);
+        });
+      }, { rootMargin: "200px 0px", threshold: 0.01 });
+      frames.forEach(function (f) { io.observe(f); });
+    }
+    /* 국가 확인 → 국내만 위젯, 그 밖은 링크 카드 */
+    var decided = false;
+    function decide(domestic) {
+      if (decided) return;
+      decided = true;
+      if (domestic) {
+        startHydrating();
+      } else {
+        frames.forEach(function (f) { f.removeAttribute("data-aff-src"); });
+        $$(".affiliate").forEach(function (c) { fallback(c, "region"); });
+      }
+    }
+    function askRegion() {
+      var guard = setTimeout(function () { decide(true); }, 1500);
+      try {
+        fetch("/cdn-cgi/trace", { cache: "no-store", credentials: "omit" })
+          .then(function (r) { return r.ok ? r.text() : ""; })
+          .then(function (t) {
+            clearTimeout(guard);
+            var m = /(?:^|\n)loc=([A-Z]{2})/.exec(t || "");
+            decide(!!m && m[1] === "KR");
+          })
+          .catch(function () { clearTimeout(guard); decide(true); });
+      } catch (e) {
+        clearTimeout(guard);
+        decide(true);
+      }
+    }
+    $$(".affiliate").forEach(register);
+    askRegion();
   })();
 
   /* ------------------------------- 지도 머리글 「숨기기 ▲ / 자세히 보기 ▼」(v4.62 → v4.65 → v4.77)
@@ -2649,7 +2769,7 @@
     if (!preQuery && all.check - seven.check > 0) allBits.push("미조회 " + Math.max(0, all.check - seven.check));
     if (seven.total) allBits.push("위치 " + seven.total);
     var allSub = !all.total
-      ? "주변 매장을 찾는 중"
+      ? "아직 조회 전 · ‘선택 지역 찾기’"
       : preQuery
         ? "위치 확인 · ‘선택 지역 찾기’로 조회"
         : allBits.join(" · ");

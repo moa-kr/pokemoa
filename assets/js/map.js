@@ -1596,11 +1596,20 @@ window.PokeMoaMap = (function () {
   /* --------------------------------------------------- 데이터 조회 */
   function snapshotList() {
     var snap = (D.osmSnapshot && D.osmSnapshot.items) || [];
+    var c = st.center;
     if (st.origin === "region") {
-      return snap.filter(function (s) { return s.regionId === st.regionId; });
+      var exact = snap.filter(function (s) { return s.regionId === st.regionId; });
+      if (exact.length) return exact;
+      /* v4.95 (2026-12-13) — 스냅샷을 모은 55개 거점에 없는 지역은 지역 코드로 거르면 한 곳도
+         남지 않는다. 기본 지역(서울 광화문)이 바로 그 경우라, 첫 화면이 「전체 0곳 · 주변 매장을
+         찾는 중」으로 비어 보였다. 지역 코드가 비면 좌표 기준으로 가까운 스냅샷을 쓴다(스냅샷
+         반경 → 25km 순). 저장된 값만 고르는 기준을 바꿀 뿐, 없는 매장을 만들지 않는다. */
+      var snapR = (D.osmSnapshot && D.osmSnapshot.radius) || 3000;
+      var near = snap.filter(function (s) { return meters(c, s) <= snapR; });
+      if (near.length) return near;
+      return snap.filter(function (s) { return meters(c, s) <= 25000; });
     }
     /* 내 위치·장소 검색 기준일 때는 25km 안에 있는 스냅샷만 후보로 둔다 */
-    var c = st.center;
     return snap.filter(function (s) { return meters(c, s) <= 25000; });
   }
 

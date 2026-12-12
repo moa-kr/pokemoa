@@ -792,6 +792,72 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .affiliate .affiliate-slot { flex: 0 0 80px; width: 80px; height: 160px; }
   .affiliate .affiliate-slot iframe { transform: scale(0.6666667); }
 }
+/* v4.95 (2026-12-13) — 해외 IP 등에서 쿠팡 파트너스 iframe 이 비어 하얀 상자만 남던 문제.
+   슬롯 안에 「쿠팡에서 보기」 안내 타일을 기본으로 깔고, iframe 은 로드에 성공했을 때만
+   그 위에 드러난다(.is-loaded). 로드되지 않으면 타일이 그대로 보이고, 한 카드의 세 슬롯이
+   모두 실패하면(.is-failed) 슬롯을 접고 텍스트 링크 한 줄로 바꾼다. 국내 정상 로드 때는
+   예전과 똑같이 배너만 보인다. */
+.affiliate .affiliate-slot {
+  position: relative;
+}
+.affiliate .affiliate-slot iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.affiliate .affiliate-slot.is-loaded iframe {
+  opacity: 1;
+  pointer-events: auto;
+}
+.affiliate .affiliate-tile {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 12px 8px;
+  text-align: center;
+  text-decoration: none;
+  color: #5a4a12;
+  background: linear-gradient(160deg, #fffdf3, #fff 62%);
+  border: 1px solid #ffe58a;
+  border-radius: 12px;
+  box-sizing: border-box;
+}
+.affiliate .affiliate-slot.is-loaded .affiliate-tile { display: none; }
+.affiliate .affiliate-tile b { font-size: 12px; line-height: 1.35; letter-spacing: -0.01em; }
+.affiliate .affiliate-tile-kicker {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #8a6a00;
+  background: #fff;
+  border: 1px solid #ffdf7a;
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+.affiliate .affiliate-tile-arrow { font-size: 15px; line-height: 1; color: #b8860b; }
+.affiliate .affiliate-tile-note { font-size: 9.5px; line-height: 1.4; color: #9a8a5a; }
+
+/* 세 슬롯이 모두 로드되지 않은 카드 — 슬롯을 접고 텍스트 링크로 */
+.affiliate .affiliate-fallback { display: none; }
+.affiliate.is-failed .affiliate-widget { display: none; }
+.affiliate.is-failed .affiliate-fallback {
+  display: block;
+  padding: 12px 14px;
+  border: 1px dashed #ffdf7a;
+  border-radius: 12px;
+  background: #fffdf5;
+}
+.affiliate .affiliate-fallback-note { margin: 0 0 6px; font-size: 12px; color: #6b5a1e; line-height: 1.6; }
+.affiliate .affiliate-fallback-links { margin: 0; font-size: 12.5px; line-height: 1.8; }
+.affiliate .affiliate-fallback-links a { color: #8a6a00; font-weight: 700; text-decoration: underline; }
+
 .affiliate .affiliate-disclosure {
   display: block;
   padding-top: 10px;
@@ -6389,3 +6455,6 @@ a.pt-row:hover { border-color: #d5dfee; box-shadow: var(--shadow); }
 
 /* 카드 도감 「심층」 표기 — 정적 카드 페이지가 있는 카드만 붙습니다. */
 .chip.deep { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+/* 사업자등록번호가 좁은 화면에서 줄 중간에 끊기지 않게 (2026-12-13) */
+.biz-no { white-space: nowrap; }
