@@ -7043,3 +7043,61 @@ img.chip-img { background: var(--chip); }
 .affiliate-label,
 .s-brand,
 .pm-card-brand { border-radius: 8px; }
+
+/* =========================================================================
+   톤다운 (2026-12-13 사용자 요청 #75566 — 「다른것들도 톤을 좀 내리자 너무 시선이 끌려가네」)
+   화면마다 시선을 잡아끌던 생짜 검정(#171717) 채움을 낮춘다.
+   · 선택된 탭·칩 — 연회색 바탕 + 1.5px 차분한 회색 테두리 + 굵은 검정 글자
+     (포켓몬 카드·팜사이즈 대분류 탭, 카드 일정·소식 소분류 탭, 시세 TOP 5, 등급 회사,
+      브랜드·세트·희귀도·빠른이동·콜라보·포켓몬GO 칩, 환율 통화 선택)
+   · 주요 액션 버튼·하단 활성 탭 — 순검정 대신 차콜 그레이(눈이 덜 아프게)
+   ========================================================================= */
+:root {
+  --tone-sel-bg: #efefea;
+  --tone-sel-line: #52524e;
+  --tone-action: #2f3136;
+  --tone-action-2: #3a3d43;
+}
+.brand-chip.is-active,
+.product-chip.is-active,
+.rarity-chip.is-active,
+.set-chip.is-active,
+.quick-nav-chip.is-active,
+.pp-tab.is-active,
+.sub-tab.is-active,
+.sub-tabs-inner .sub-tab.is-active,
+.pop-company-btn.is-active,
+.collab-chip.is-on,
+.pgo-chip.is-on,
+.pgo-viewbtn.is-on,
+.pt-mode.is-on,
+.fx-cur-btn.is-active {
+  background: var(--tone-sel-bg);
+  border: 1.5px solid var(--tone-sel-line);
+  color: var(--ink);
+  box-shadow: none;
+}
+.product-chip.is-active,
+.rarity-chip.is-active,
+.set-chip.is-active,
+.pp-tab.is-active,
+.sub-tab.is-active,
+.sub-tabs-inner .sub-tab.is-active,
+.pop-company-btn.is-active,
+.collab-chip.is-on,
+.pgo-chip.is-on,
+.pgo-viewbtn.is-on,
+.pt-mode.is-on,
+.brand-chip.is-active,
+.quick-nav-chip.is-active { color: var(--ink); }
+.set-chip.is-active small,
+.pp-tab.is-active small,
+.product-chip.is-active small,
+.sub-tab.is-active small { color: var(--muted); }
+.fx-cur-btn.is-active b { color: var(--ink); }
+.fx-cur-btn.is-active small { color: var(--muted); }
+
+/* 주요 액션 버튼(선택 지역 찾기·재고 제보 등)과 하단 내비게이션 활성 탭 — 차콜 그레이 */
+.btn-dark { background: var(--tone-action); border-color: var(--tone-action); }
+.btn-dark:hover { background: var(--tone-action-2); border-color: var(--tone-action-2); }
+.nav-btn.is-active { background: var(--tone-action); color: #fff; }
