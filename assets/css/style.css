@@ -7021,3 +7021,18 @@ img.chip-img { background: var(--chip); }
 .pop-company-btn { border-radius: 10px; }
 .pop-company-btn.is-active { color: #fff; }
 .pt-empty, .pop-empty, .set-search-empty, .mover-empty { border-color: var(--line); }
+
+/* ── 10. 배지 모서리도 칩과 같은 8px 로 (뮤즈 2차 #340 — 오늘·D-1·NEW·미조회 통일) ── */
+.pp-new,
+.fs-new,
+.wb-dday,
+.wb-kind,
+.channel-badge,
+.pgo-today,
+.pgo-badge,
+.chip.chip-sample,
+.status-badge,
+.channel-kind,
+.affiliate-label,
+.s-brand,
+.pm-card-brand { border-radius: 8px; }
