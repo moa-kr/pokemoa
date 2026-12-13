@@ -1444,7 +1444,8 @@
           ? ((s.lotte || (s.toys && s.toys.lotte)) ? "도와센터 조회" : (s.brand === "vending" ? "공식 설치 지점" : s.brand === "cardshop" ? "공인 카드샵" : "매장 확인"))
           : (policyOnlyBrand(s.brand) ? "위치 안내"
             : (s.relay && s.relayPartial && s.status !== "in" ? "일부 미조회"
-              : (s.relay && s.relayPartial ? "재고 있음 · 일부 미조회"
+              /* 재고 있음 + 일부 미조회는 같은 말이 붙는 chip-check 가 옆에 있어 배지에는 쓰지 않는다 */
+              : (s.relay && s.relayPartial ? "재고 있음"
                 : (!s.relay && s.status === "none" ? "미조회" : statusText[s.status])))));
       /* 오래된 값이면 상태 배지에 『지연』을 붙인다 — 목록만 보고 지나치지 않게 */
       if (sf && sf.state !== "fresh" && sf.badge) sLabel += " · " + sf.badge;
