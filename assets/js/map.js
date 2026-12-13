@@ -1166,12 +1166,25 @@ window.PokeMoaMap = (function () {
     }).join("");
   }
 
+  /* 팝업 제목도 브랜드가 두 번 찍히지 않게 표시 단계에서만 접두를 지운다
+     (2026-12-13 뮤즈 1차 시안 5번 — 원본 s.name 은 그대로). */
+  function displayNameOf(s) {
+    var D0 = window.POKEMOA_DATA;
+    var fn = D0 && D0.storeName;
+    return fn ? fn(s.name, s.brand) : (s.name || "");
+  }
+  /* 이름이 브랜드뿐이면(예: 'GS25') 제목은 비우고 왼쪽 브랜드 칩만 남긴다. */
+  function titleStrong(s) {
+    var t = displayNameOf(s);
+    return t ? "<strong>" + escapeHtml(t) + "</strong>" : "";
+  }
+
   function renderEmartCard(s) {
     if (!el.card) return;
     var meta = D.brandMeta.emart || { label: "이마트", short: "이마트", color: "#9a6f0a", ink: "#ffffff" };
     var dist = s.distance < 1000 ? Math.round(s.distance) + "m" : (s.distance / 1000).toFixed(1) + "km";
     var subBits = [];
-    if (s.name.indexOf(meta.label) !== 0) subBits.push(meta.label);
+    /* 브랜드는 왼쪽 칩이 이미 보여 주므로 제목 옆 줄에 또 넣지 않는다(2026-12-13). */
     if (s.street) subBits.push(s.street);
     subBits.push(dist);
     var navLink = "https://map.naver.com/p/search/" + encodeURIComponent(s.name);
@@ -1193,7 +1206,7 @@ window.PokeMoaMap = (function () {
     el.card.innerHTML =
       '<div class="pm-card-head">' +
       '<span class="pm-card-brand" style="background:' + meta.color + ';color:' + (meta.ink || "#2b2200") + '">' + meta.short + '</span>' +
-      '<div class="pm-card-title"><strong>' + escapeHtml(s.name) + '</strong>' +
+      '<div class="pm-card-title">' + titleStrong(s) +
       '<span>' + escapeHtml(subBits.join(" · ")) + '</span></div>' +
       '<button type="button" class="pm-card-close" aria-label="닫기">×</button>' +
       '</div>' +
@@ -1290,7 +1303,7 @@ window.PokeMoaMap = (function () {
     el.card.innerHTML =
       '<div class="pm-card-head">' +
       '<span class="pm-card-brand" style="background:' + meta.color + ';color:' + (meta.ink || "#ffffff") + '">' + escapeHtml(s.toys && !L ? "토이저러스" : chain) + '</span>' +
-      '<div class="pm-card-title"><strong>' + escapeHtml(s.name) + '</strong>' +
+      '<div class="pm-card-title">' + titleStrong(s) +
       '<span>' + escapeHtml(subBits.join(" · ")) + '</span></div>' +
       '<button type="button" class="pm-card-close" aria-label="닫기">×</button>' +
       '</div>' +
@@ -1321,7 +1334,7 @@ window.PokeMoaMap = (function () {
     var cardBrand = (s.brand === "mart" && s.martChain) ? s.martChain : meta.short;
     var cardLabel = (s.brand === "mart" && s.martChain) ? s.martChain : meta.label;
     var subBits = [];
-    if (s.name.indexOf(cardLabel) !== 0) subBits.push(cardLabel);
+    /* 브랜드는 왼쪽 칩이 이미 보여 주므로 제목 옆 줄에 또 넣지 않는다(2026-12-13). */
     if (s.street) subBits.push(s.street);
     subBits.push(dist);
     var subLine = subBits.join(" · ");
@@ -1331,7 +1344,7 @@ window.PokeMoaMap = (function () {
     el.card.innerHTML =
       '<div class="pm-card-head">' +
       '<span class="pm-card-brand" style="background:' + meta.color + ';color:' + (meta.ink || "#ffffff") + '">' + cardBrand + "</span>" +
-      '<div class="pm-card-title"><strong>' + s.name + "</strong>" +
+      '<div class="pm-card-title">' + titleStrong(s) +
       "<span>" + subLine + "</span></div>" +
       '<button type="button" class="pm-card-close" aria-label="닫기">×</button>' +
       "</div>" +

@@ -1434,10 +1434,14 @@
         (s.emart ? " is-emart" : "") +
         (policyOnlyBrand(s.brand) ? " is-policy" : "");
       btn.setAttribute("data-store", s.id);
+      /* 브랜드 칩이 이미 GS25 를 보여 주므로 이름에 또 찍힌 접두는 표시 단계에서만 지운다
+         (2026-12-13 뮤즈 1차 시안 5번). 원본 s.name 은 그대로 둔다. */
+      var shownName = (D.storeName ? D.storeName(s.name, s.brand) : s.name);
+      btn.setAttribute("title", s.name); /* 전체 이름은 마우스를 올리면 보인다 */
       btn.innerHTML =
         '<span class="s-top">' +
         '<span class="s-brand" style="background:' + b.color + ';color:' + (b.ink || "#ffffff") + '">' + ((s.brand === "mart" && s.martChain) ? s.martChain : b.short) + "</span>" +
-        '<span class="s-name">' + s.name + "</span>" +
+        (shownName ? '<span class="s-name">' + shownName + "</span>" : "") +
         '<span class="s-dist">' + dist + "</span>" +
         "</span>" +
         '<span class="s-meta">' +

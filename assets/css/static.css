@@ -4,19 +4,20 @@
    흔들리지 않게 합니다. 색은 브랜드(네이비 #101f3c + 옐로 #ffcb05)만 씁니다.
    ========================================================================= */
 :root {
-  --navy: #101f3c;
-  --navy-2: #1b3159;
+  /* 2026-12-13 뮤즈 1차 시안 1·2번 — 앱(style.css)과 같은 검정/흰색/회색 + 노랑 한 색 */
+  --navy: #171717;
+  --navy-2: #2b2b2b;
   --yellow: #ffcb05;
-  --yellow-soft: #fff4c7;
-  --paper: #f5f7fb;
+  --yellow-soft: #faf6e6;
+  --paper: #fafaf8;
   --card: #ffffff;
-  --line: #e3e8f1;
-  --line-2: #cfd8e6;
-  --text: #1a2233;
-  --muted: #5b6b85;
-  --amber: #a8730a;
-  --radius: 14px;
-  --shadow: 0 1px 2px rgba(16, 31, 60, 0.06), 0 8px 24px rgba(16, 31, 60, 0.06);
+  --line: #e6e6e0;
+  --line-2: #efefe9;
+  --text: #171717;
+  --muted: #6b6b66;
+  --amber: #8a6a00;
+  --radius: 10px;
+  --shadow: none;
 }
 
 * { box-sizing: border-box; }
@@ -161,7 +162,14 @@ td.right, th.right { text-align: right; }
   font-weight: 600;
   white-space: nowrap;
 }
-.chip.hot { background: var(--yellow-soft); border-color: #f0d98a; color: var(--amber); }
+/* 뮤즈 1차 시안(2026-12-13) — 칩은 회색 바탕 + 검정 글자, 둥글기는 8px로 줄임 */
+.chip {
+  border-radius: 8px;
+  background: #f1f1ec;
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+.chip.hot { background: var(--yellow); border-color: var(--yellow); color: var(--text); }
 
 .note {
   background: #f8fafd;
@@ -290,3 +298,22 @@ details.qa p { margin: 8px 0 0; color: #3d4a61; }
 
 /* 사업자등록번호가 좁은 화면에서 줄 중간에 끊기지 않게 (2026-12-13) */
 .biz-no { white-space: nowrap; }
+
+/* =========================================================================
+   뮤즈 1차 시안 반영 (2026-12-13) — 색·둥글기 정리 (도감·가이드 페이지)
+   검정/흰색/회색 + 포인트 노랑 하나. 그림자 대신 1px 선. 푸터 링크 구조는 그대로.
+   ========================================================================= */
+.cta { border-radius: 8px; background: var(--navy); }
+.cta:hover { background: var(--navy-2); }
+.cta.ghost { background: #fff; color: var(--navy); border: 1px solid var(--line-2); }
+.card-link,
+details.qa,
+.panel,
+.table-scroll,
+.facts { border-radius: 10px; box-shadow: none; }
+.card-link:hover { border-color: var(--navy); }
+h1 .code { border-radius: 6px; background: var(--navy); color: var(--yellow); }
+h2 { border-bottom: 2px solid var(--navy); }
+.note { background: #fff; border-left: 3px solid var(--yellow); color: var(--ink-2, #262622); }
+thead th { background: #f1f1ec; color: var(--text); }
+.card-shot img { border-radius: 8px; box-shadow: none; }

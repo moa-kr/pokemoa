@@ -961,6 +961,37 @@ window.POKEMOA_DATA = (function () {
     cardshop: { label: "공인 카드샵", short: "카드샵", color: "#12854a", ink: "#ffffff", soft: "#e4f5ec" }
   };
 
+  /* 화면에 매장 이름을 쓸 때 브랜드가 두 번 찍히지 않게 다듬는다 (2026-12-13 뮤즈 1차 시안 5번).
+     원본 데이터(s.name)는 그대로 두고 표시 문자열만 줄인다.
+       'GS25 GS25'        → ''        (브랜드 칩이 이미 GS25 를 보여 준다)
+       'GS25 GS25 강남점'  → '강남점'
+       '이마트24 포항점'    → '포항점'
+     브랜드로 시작하지 않으면 그대로 돌려준다('역삼역점' 등). */
+  function dedupeStoreName(name, brandKey) {
+    var raw = String(name == null ? "" : name).replace(/\s+/g, " ").trim();
+    if (!raw) return "";
+    var meta = brandMeta[brandKey] || {};
+    var labels = [meta.short, meta.label].filter(function (x) { return x && x.length > 1; });
+    if (!labels.length) return raw;
+    var guard = 0;
+    while (guard++ < 4) {
+      var hit = false;
+      for (var i = 0; i < labels.length; i++) {
+        var lb = labels[i];
+        if (raw === lb) { raw = ""; hit = true; break; }
+        if (raw.length > lb.length &&
+            raw.slice(0, lb.length).toLowerCase() === lb.toLowerCase() &&
+            /^[\s·\-]/.test(raw.slice(lb.length))) {
+          raw = raw.slice(lb.length).replace(/^[\s·\-]+/, "").trim();
+          hit = true;
+          break;
+        }
+      }
+      if (!hit) break;
+    }
+    return raw;
+  }
+
   var brands = [
     { id: "all", label: "전체" },
     { id: "gs25", label: "GS25" },
@@ -1757,6 +1788,7 @@ window.POKEMOA_DATA = (function () {
     newReleases: newReleases,
     figure: figure,
     popTools: popTools,
-    relayPreset: relayPreset
+    relayPreset: relayPreset,
+    storeName: dedupeStoreName
   };
 })();
