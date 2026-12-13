@@ -1284,6 +1284,15 @@
     return '<span class="chip chip-toys" title="' + escapeHtml(tip) + '">토이저러스' + escapeHtml(tail) + "</span>";
   }
 
+  /* 매장 줄 아래 주소 — 동네(법정동)와 도로명을 함께 적어, 지점명이 없는 매장도
+     같은 브랜드끼리 구분되게 한다(2026-12-13 뮤즈 2차 보완). */
+  function storeAddrHtml(s) {
+    var bits = [];
+    if (s.dong) bits.push(escapeHtml(s.dong));
+    if (s.street && s.street !== s.dong) bits.push(escapeHtml(s.street));
+    return bits.length ? "<small>" + bits.join(" · ") + "</small>" : "";
+  }
+
   function productTagsHtml(s) {
     var list = stockedProducts(s);
     if (!list.length) return "";
@@ -1438,6 +1447,9 @@
          (2026-12-13 뮤즈 1차 시안 5번). 원본 s.name 은 그대로 둔다. */
       var shownName = (D.storeName ? D.storeName(s.name, s.brand) : s.name);
       btn.setAttribute("title", s.name); /* 전체 이름은 마우스를 올리면 보인다 */
+      /* 지점명이 없는 매장(예: OpenStreetMap 값이 'GS25' 뿐)은 같은 브랜드·같은 거리끼리
+         구분되지 않는다. 그래서 줄 아래에 동네(법정동)와 도로명을 함께 적는다
+         (2026-12-13 뮤즈 2차 — 매장 지점명 과잉 제거 보완, 팀채팅 #340). */
       btn.innerHTML =
         '<span class="s-top">' +
         '<span class="s-brand" style="background:' + b.color + ';color:' + (b.ink || "#ffffff") + '">' + ((s.brand === "mart" && s.martChain) ? s.martChain : b.short) + "</span>" +
@@ -1462,7 +1474,7 @@
                 (s.relayPartial ? '<span class="chip chip-check">일부 미조회</span>' : "")
               : '<span class="chip chip-check">수량 미확인</span>')))) +
         toyChipHtml(s) +
-        (s.street ? "<small>" + escapeHtml(s.street) + "</small>" : "") +
+        storeAddrHtml(s) +
         "</span>" +
         productTagsHtml(s);
       btn.addEventListener("click", function () {

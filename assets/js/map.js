@@ -266,6 +266,9 @@ window.PokeMoaMap = (function () {
       lat: o.lat,
       lng: o.lng,
       street: o.street || "",
+      /* 동네(법정동) — 스냅샷 좌표에 미리 넣어 둔 값. 지점명이 없는 매장을
+         같은 브랜드끼리 구분하는 데 쓴다(2026-12-13 뮤즈 2차). */
+      dong: o.dong || "",
       distance: 0,
       status: unknownStatus(), /* 실시간 재고를 받기 전에는 수량 미확인 */
       observed: "",
@@ -853,6 +856,23 @@ window.PokeMoaMap = (function () {
     return out;
   }
 
+  /* 묶음 설명 — 같은 이름이 여러 번 찍히면 '(GS25, GS25, CU 외)'처럼 브랜드명이 중복돼
+     자동 생성한 문구처럼 보인다. 이름이 없으면 브랜드 이름으로 채우고 중복은 한 번만 적는다
+     (2026-12-13 뮤즈 2차 — 같은 거리 GS25 구분 보강). */
+  function clusterTitle(g) {
+    var labels = [], seen = {};
+    (g.items || []).forEach(function (s) {
+      var bm = (D.brandMeta || {})[s.brand] || {};
+      var t = displayNameOf(s) || bm.short || bm.label || s.name || "";
+      if (t && !seen[t]) { seen[t] = 1; labels.push(t); }
+    });
+    if (!labels.length) labels = (g.names || []).slice();
+    var head = labels.slice(0, 3);
+    var text = head.join(" · ");
+    if (g.n > head.length) text += (text ? " 외" : "");
+    return text || (g.n + "곳");
+  }
+
   /* 구역 묶음 배지 — 누르면 그 자리로 확대한다(step 단계).
      mini=true는 5km 보기의 작은 원(숫자만) */
   function drawClusterBadge(g, step, mini) {
@@ -863,7 +883,7 @@ window.PokeMoaMap = (function () {
       ? '<span class="pm-cluster is-mini' + (g.in ? " has-stock" : "") + '">' + g.n + "</span>"
       : '<span class="pm-cluster' + (g.in ? " has-stock" : "") + '">' +
         g.n + "곳" + (g.in ? "<small>재고 " + g.in + "</small>" : "") + "</span>";
-    node.title = g.names.join(", ") + (g.n > 3 ? " 외" : "");
+    node.title = clusterTitle(g);
     node.setAttribute("role", "button");
     node.setAttribute("tabindex", "0");
     node.setAttribute("aria-label", g.n + "곳 (" + node.title + ")");
@@ -1185,6 +1205,7 @@ window.PokeMoaMap = (function () {
     var dist = s.distance < 1000 ? Math.round(s.distance) + "m" : (s.distance / 1000).toFixed(1) + "km";
     var subBits = [];
     /* 브랜드는 왼쪽 칩이 이미 보여 주므로 제목 옆 줄에 또 넣지 않는다(2026-12-13). */
+    if (s.dong) subBits.push(s.dong);
     if (s.street) subBits.push(s.street);
     subBits.push(dist);
     var navLink = "https://map.naver.com/p/search/" + encodeURIComponent(s.name);
@@ -1278,6 +1299,7 @@ window.PokeMoaMap = (function () {
     var chain = (L && L.chain) || s.martChain || "롯데마트";
     var dist = s.distance < 1000 ? Math.round(s.distance) + "m" : (s.distance / 1000).toFixed(1) + "km";
     var subBits = [];
+    if (s.dong) subBits.push(s.dong);
     if (s.street) subBits.push(s.street);
     subBits.push(dist);
     if (s.placeName && !s.toys) subBits.push(s.placeName + " 안");
@@ -1335,6 +1357,7 @@ window.PokeMoaMap = (function () {
     var cardLabel = (s.brand === "mart" && s.martChain) ? s.martChain : meta.label;
     var subBits = [];
     /* 브랜드는 왼쪽 칩이 이미 보여 주므로 제목 옆 줄에 또 넣지 않는다(2026-12-13). */
+    if (s.dong) subBits.push(s.dong);
     if (s.street) subBits.push(s.street);
     subBits.push(dist);
     var subLine = subBits.join(" · ");
@@ -2030,7 +2053,7 @@ window.PokeMoaMap = (function () {
      152KB 스냅샷은 첫 로딩에서 빼 두고(data-osm.js), 실시간 조회가 실패·지연돼
      스냅샷이 실제로 필요해지는 순간에 한 번만 받아 옵니다. 받는 동안에는
      「찾는 중」 로딩 상태를 그대로 두고, 도착하면 같은 조회(seq)로 다시 그립니다. */
-  var SNAPSHOT_SRC = "assets/js/data-osm.js?v=1";   /* 스냅샷을 새로 수집하면 이 v 를 올립니다 */
+  var SNAPSHOT_SRC = "assets/js/data-osm.js?v=2";   /* 스냅샷을 새로 수집하면 이 v 를 올립니다 */
   var snapshotLoading = false;
   var snapshotWaiters = [];
   function loadOsmSnapshot(cb) {

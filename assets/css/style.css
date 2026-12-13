@@ -6783,3 +6783,241 @@ img.chip-img { background: var(--chip); }
 .pt-delta.is-up { background: var(--chip); color: #b3261e; }
 .pt-delta.is-down { background: var(--chip); color: #1f4fbe; }
 .pt-delta.is-flat { background: var(--chip); color: var(--muted); }
+
+/* =========================================================================
+   뮤즈 2차 보완 반영 (2026-12-13, 팀채팅 #340~#342 · #346~#347)
+   지도 밖에 남은 파스텔 표면과 알약 모양을 정리하고, 선택 상태를 검정 바탕으로 통일합니다.
+   유지하는 색: 지도 핀·지도 범례·편의점 현황/선택 박스의 브랜드 도트(브랜드를 구분하는
+   정보라 부장님·뮤즈 합의로 남깁니다)와 재고 있음 초록 점.
+   건드리지 않는 것: 푸터 링크(12/18 애드센스 재심사 대비) · /news/ 아카이브(news.css)
+   · adsbygoogle.js 와 광고 슬롯 크기. 되돌리려면 백업 태그 backup-before-muse-ui-20261213.
+   ========================================================================= */
+
+/* ── 1. 칩·배지 모양 — 완전한 알약(999px)을 8px로 ── */
+.trend-stat,
+.arrival-tag,
+.arrival-when,
+.ss-code,
+.pt-mode,
+.pt-delta,
+.mt-badge,
+.fx-refresh,
+.wish-filter,
+.pin-location,
+.ms-retry,
+.quiz-streak,
+.fp-flag,
+.fg-flag,
+.pgo-more,
+.pgcal-ev-more,
+.pgo-viewbtn,
+.pgo-monthtoday,
+.pgcal-day-today,
+.pgcal-goto,
+.cal-past-toggle,
+.past-block > summary,
+.bp-toggle,
+.map-research,
+.lead-more,
+.box-links a,
+.box-dex-btn,
+.data-brief .db-line b,
+.off-chip,
+.store-state,
+.map-brief-toggle {
+  border-radius: 8px;
+}
+.wish-badge,
+.sgf-count,
+.bp-sum-note { border-radius: 6px; }
+
+/* ── 2. 큰 컨테이너 모서리 — 14~16px 를 10px 로 통일 ── */
+.map-toolbar,
+.map-statusbar,
+.pm-sdk-note,
+.inquiry-cta,
+.status-guide-fold,
+.affiliate-fallback,
+.play-chip,
+.store-shortcut,
+.arrival-card,
+.issue-item,
+.release-card,
+.pt-row,
+.mt-group,
+.mt-link,
+.fx-card,
+.fx-cur-btn,
+.set-search,
+.set-search-input,
+.compare-table,
+.calc,
+.dex-card,
+.faq-item,
+.pop-cross,
+.pop-board,
+.pop-input,
+.pop-link,
+.pop-empty,
+.mover-card,
+.mover-empty,
+.pop-card,
+.set-search-card,
+.set-search-empty,
+.brand-progress + .brand-summary,
+.bs-card,
+.channel-tip,
+.map-side {
+  border-radius: 10px;
+}
+
+/* ── 3. 선택 상태 — 흰 바탕+테두리 대신 검정 바탕 + 흰 글자 ── */
+.radius-btn.is-active {
+  background: var(--ink);
+  color: #fff;
+  border: 1px solid var(--ink);
+  box-shadow: none;
+}
+.bs-card.is-active {
+  background: var(--ink);
+  border-color: var(--ink);
+  box-shadow: none;
+}
+.bs-card.is-active .bs-name,
+.bs-card.is-active .bs-count { color: #fff; }
+.bs-card.is-active .bs-count small,
+.bs-card.is-active .bs-sub { color: rgba(255, 255, 255, 0.72); }
+.fx-cur-btn.is-active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+/* ── 4. 지도 밖 파스텔 잔존 정리 ── */
+/* 4-1. 오프라인 판매처 칩 — 파스텔 무지개 대신 회색 칩, 도트도 회색(구분은 글자로) */
+.off-chip {
+  background: var(--chip);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.off-chip b { color: var(--muted); }
+.off-chip .off-dot { background: #b9b9b2; }
+.off-chip:hover { border-color: var(--ink); }
+.off-chip.is-open { border-color: var(--ink); color: var(--ink); }
+.off-chip.is-open b { color: var(--ink); }
+.off-chip.is-active { background: var(--ink); border-color: var(--ink); color: #fff; }
+.off-chip.is-active b { color: rgba(255, 255, 255, 0.8); }
+.off-chip.is-active .off-dot { background: #fff; }
+.offline-note {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--ink);
+}
+.offline-note b { color: var(--ink); }
+
+/* 4-2. 일정·소식 카드 분류 칩(프로모·콜라보·해외) — 회색 칩 하나로 */
+.issue-tag,
+.issue-item.is-event .issue-tag,
+.issue-item.is-urgent .issue-tag,
+.issue-item.is-release .issue-tag,
+.issue-item.is-market .issue-tag,
+.issue-item.is-collab .issue-tag {
+  background: var(--chip);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+/* 4-3. 매장 카드 안 상품 칩 — 크림 바탕·갈색 글자 대신 회색 칩 */
+.p-tag,
+.p-tag.is-in,
+.p-tag.is-low,
+.p-tag.is-check,
+.p-tag.is-undisclosed,
+.p-tag.is-soldout {
+  background: var(--chip);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.p-tag.is-none { background: #fff; border: 1px dashed var(--line); color: var(--muted); }
+
+/* 4-4. 시세 등락 칩 — 분홍·파랑 바탕을 빼고 글자색만 남긴다 */
+.trend-stat,
+.trend-stat.is-up,
+.trend-stat.is-down,
+.trend-stat.is-flat {
+  background: var(--chip);
+  border-color: var(--line);
+  border-radius: 8px;
+  color: var(--ink-2);
+}
+.trend-stat.is-up { color: #b3261e; }
+.trend-stat.is-down { color: #1f4fbe; }
+.trend-stat.is-src { background: transparent; border-style: dashed; color: var(--muted); }
+
+/* 4-5. 베이지(연노랑) 표면 — 배경이 베이지로 보이던 곳을 회색·흰색으로 */
+.data-brief .db-line b,
+.ss-code,
+.arrival-when,
+.arrival-ico,
+.box-price > div.is-key,
+.faq-item summary .q-mark {
+  background: var(--chip);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.box-memo { border-left-color: var(--ink); }
+.mt-group.is-official { background: #fff; }
+.affiliate.is-failed .affiliate-fallback {
+  background: #fff;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+.affiliate .affiliate-fallback-note,
+.affiliate .affiliate-fallback-links a { color: var(--ink); }
+.pop-range {
+  background: var(--chip);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+/* ── 5. 로고 — 주황→노랑 그라데이션·그림자 대신 단색 노랑 ── */
+.brand-mark { box-shadow: none; }
+.brand-mark svg rect[fill^="url("] { fill: var(--yellow); }
+
+/* ── 6. 남은 옅은 파랑·네이비 표면 (지도 안내·등급 태그) ── */
+.map-notice.is-info {
+  background: var(--chip);
+  border-color: var(--line);
+  border-left-color: var(--ink);
+  color: var(--ink);
+}
+.dex-art .rarity-tag,
+.quiz-art .rarity-tag { background: rgba(23, 23, 23, 0.86); }
+.box-memo { background: #fff; }
+
+/* ── 7. 남은 둥글기 — 위 2번 목록이 닿지 않는 규칙(더 구체적인 선택자) 보완 ── */
+.map-filters,
+.status-guide li,
+.mt-group.is-official,
+#mapShell .pm-sdk-note,
+#mapShell .pm-sdk-note-wrap,
+.search-box input,
+.status-guide-fold .sgf-count { border-radius: 10px; }
+.status-guide-fold .sgf-count { border-radius: 6px; }
+.status-guide div { border-radius: 10px; }
+
+/* ── 8. 퀴즈 카드 — 연노랑 그라데이션 바탕·노란 테두리 대신 흰 바탕 + 회색 선 ── */
+.quiz-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.quiz-streak {
+  border-radius: 8px;
+  background: var(--chip);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+/* ── 9. 팝수 조회 등급 버튼 — 선택은 검정 바탕 + 흰 글자(노란 글자 대신) ── */
+.pop-company-btn { border-radius: 10px; }
+.pop-company-btn.is-active { color: #fff; }
+.pt-empty, .pop-empty, .set-search-empty, .mover-empty { border-color: var(--line); }
