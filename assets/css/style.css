@@ -6744,3 +6744,42 @@ a.pt-row:hover { border-color: #d5dfee; box-shadow: var(--shadow); }
 .pm-card-close { background: var(--chip); border-radius: 8px; }
 .emart-stock .es-row { background: #fff; border: 1px solid var(--line); border-radius: 8px; }
 .es-row.is-in .es-qty { color: var(--ink); }
+
+/* ── 남은 옅은 파랑 표면·초록 스위치 정리 (2026-12-13 2차 다듬기) */
+.stock-toggle input:checked + .stock-toggle-track { background: var(--ink); }
+.stock-toggle-track { background: #dcdcd6; }
+.store-more {
+  border: 1px dashed var(--line);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 8px;
+}
+.store-more:hover { border-color: var(--ink); background: var(--paper); }
+.p-tag.is-none { background: #fff; border: 1px dashed var(--line); color: var(--muted); }
+.bp-toggle { background: var(--chip); color: var(--ink); border-radius: 8px; }
+.bp-toggle:hover { background: #e9e9e3; color: var(--ink); }
+.brand-progress.is-collapsed .bp-toggle { background: var(--chip); color: var(--ink); }
+
+/* ── 옅은 파랑 바탕 마무리 (2026-12-13 2차 다듬기) — 표면은 흰색·회색만 */
+.bs-card.bs-all { background: #fff; }
+.bs-card:hover { border-color: var(--ink); }
+.map-statusbar { background: #fff; }
+.map-shell { background: var(--chip); }
+.set-chip .chip-img,
+.set-chip.is-active .chip-img,
+img.chip-img { background: var(--chip); }
+.art-img,
+.dex-art,
+.pt-art { background: var(--chip); }
+.dex-more,
+.dex-more.issue-past-toggle { background: #fff; border: 1px dashed var(--line); border-radius: 8px; color: var(--ink); }
+.dex-more:hover { border-color: var(--ink); background: var(--paper); }
+.issue-tag { background: var(--chip); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; }
+.issue-item.is-urgent .issue-tag,
+.issue-item.is-release .issue-tag,
+.issue-item.is-market .issue-tag { background: var(--chip); color: var(--ink); border: 1px solid var(--line); }
+.issue-item.is-release .issue-tag { background: var(--yellow); border-color: var(--yellow); }
+.affiliate-fallback { background: #fff; }
+.pt-delta.is-up { background: var(--chip); color: #b3261e; }
+.pt-delta.is-down { background: var(--chip); color: #1f4fbe; }
+.pt-delta.is-flat { background: var(--chip); color: var(--muted); }
