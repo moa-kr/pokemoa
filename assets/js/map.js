@@ -625,16 +625,15 @@ window.PokeMoaMap = (function () {
     return n;
   }
 
-  /* 말풍선 재고 꼬리표 — 낱팩이 있으면 팩 수만 적고, 없으면 박스 수, 둘 다 없으면
-     '수량 비공개'. 같은 매장에 수량 비공개 상품이 섞여 있어도 팩이 있으면 '비공개 N종'은
-     붙이지 않는다(상세 카드·목록에서 종수는 그대로 보인다 — 말풍선은 한눈에 읽히게). */
-  function relayStackTail(s) {
+  /* 말풍선 재고 수량 — 낱팩이 있으면 팩 수만 적고, 없으면 박스 수를 적는다(둘을 함께 적으면
+     말풍선이 다시 길어져 겹친다). 같은 매장에 수량 비공개 상품이 섞여 있어도 팩이 있으면
+     '비공개 N종'은 붙이지 않는다(상세 카드·목록에서 종수는 그대로 보인다 — 말풍선은 한눈에 읽히게).
+     수량이 하나도 없으면 빈 문자열. */
+  function relayQtyText(s) {
     var q = s.relayQty || 0;
     var boxQ = s.relayBoxQty || 0;
-    var hiddenN = s.relayHidden || 0;
-    if (q) return " · " + q + "팩";
-    if (boxQ) return " · " + boxQ + "박스";
-    if (hiddenN) return " · 수량 비공개";
+    if (q) return q + "팩";
+    if (boxQ) return boxQ + "박스";
     return "";
   }
 
@@ -698,12 +697,13 @@ window.PokeMoaMap = (function () {
         '<i class="pm-dot is-in"></i>' +
         "<b>" + b.short + "</b><span>비공개</span>" + pillAgeHtml(s) + "</span>";
     } else if (s.status === "in" && s.relay) {
-      /* 실제 조회 확인 — 브랜드 색 + 초록 점. 낱팩이 있으면 'N팩'만, 없으면 박스 수, 그것도 없으면
-         수량 비공개(9999)를 9,999팩으로 세지 않고 '수량 비공개'로 적는다(relayStackTail). */
-      var tail = relayStackTail(s);
+      /* 실제 조회 확인 — 브랜드 색 + 초록 점. 낱팩이 있으면 'N팩'만, 없으면 박스 수.
+         2026-12-13 — 수량이 적히면 「재고 있음」을 뺀다(초록 점이 이미 재고 있음을 알린다).
+         말풍선 길이가 줄어 서로 겹치던 것도 함께 해소. 수량이 없을 때만 「재고 있음」을 남긴다. */
+      var qtyText = relayQtyText(s);
       html = '<span class="pm-pill status-in is-relay' + (s.relayPartial ? " is-partial" : "") + '" style="' + brandVar + '">' +
         '<i class="pm-dot is-in"></i>' +
-        "<b>" + b.short + "</b><span>재고 있음" + tail + "</span>" + pillAgeHtml(s) + "</span>";
+        "<b>" + b.short + "</b><span>" + (qtyText || "재고 있음") + "</span>" + pillAgeHtml(s) + "</span>";
     } else if (s.status === "in") {
       var n = stockProductCount(s);
       html = '<span class="pm-pill status-in" style="' + brandVar + '">' +

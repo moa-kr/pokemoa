@@ -1307,7 +1307,8 @@
      **팩 · 박스 두 단위로만** 적는다(사용자 결정 — 세트 단위는 쓰지 않고, 상자형 상품
      [30팩 통박스·스타터 세트·구축 덱]은 모두 박스다).
      팩만 「실시간 N팩」 · 박스만 「실시간 M박스」 · 둘 다 「실시간 N팩 · M박스」 ·
-     비공개만 「재고 있음」 · 그 외 「실시간 0팩」. 지도 말풍선(relayStackTail)과 같은 순서다. */
+     비공개만은 옆의 「● 재고 있음」 배지가 이미 말하므로 시각만 · 그 외 「실시간 0팩」.
+     지도 말풍선(relayQtyText)과 같은 순서다. */
   function relayChipHtml(s) {
     var q = s.relayQty || 0;
     var boxQ = s.relayBoxQty || 0;
@@ -1318,13 +1319,20 @@
        경과가 15분을 넘으면 「실시간」을 떼고 늘린 색으로 바꿔 오래된 값임을 드러낸다. */
     var f = (window.PokeMoaFreshness && window.PokeMoaFreshness.of) ? window.PokeMoaFreshness.of(s) : null;
     var aged = !!(f && f.state !== "fresh");
+    /* 수량 비공개만 — 배지(「● 재고 있음」)와 같은 말을 또 하지 않고 시각만 적는다 */
+    var onlyTime = !bits.length && !!s.relayHidden;
+    if (onlyTime && !(f && f.rel)) return "";
     var body = bits.length
       ? bits.join(" · ")
-      : (s.relayHidden ? "재고 있음" : "0팩");
+      : (onlyTime ? "" : "0팩");
     var label = (aged ? "" : "실시간 ") + body;
+    /* 수량이 적힌 재고 칩에는 초록 점을 찍는다 — 옆에 붙던 「재고 있음」 배지를 없애고
+       한 칩으로 합쳤기 때문(2026-12-13). 경과 표식의 『·』는 CSS(.chip-age)가 그리고,
+       여기서 또 붙이면 점이 두 번 찍히므로 글자로 넣지 않는다. */
+    var dot = (s.status === "in" && bits.length) ? '<i class="chip-dot" aria-hidden="true"></i>' : "";
     return '<span class="chip chip-relay' + (aged ? " is-aged" : "") + '"' +
       (f && f.abs ? ' title="마지막 확인 ' + escapeHtml(f.abs) + (f.rel ? " · " + escapeHtml(f.rel) : "") + '"' : "") + ">" +
-      label + (f && f.rel ? ' · <i class="chip-age">' + escapeHtml(f.rel) + "</i>" : "") + "</span>";
+      dot + label + (f && f.rel ? '<i class="chip-age">' + escapeHtml(f.rel) + "</i>" : "") + "</span>";
   }
 
   /* 정렬: v4.91 부터 매장 목록은 언제나 가까운 거리순이다
@@ -1436,6 +1444,15 @@
                 : (!s.relay && s.status === "none" ? "미조회" : statusText[s.status])))));
       /* 오래된 값이면 상태 배지에 『지연』을 붙인다 — 목록만 보고 지나치지 않게 */
       if (sf && sf.state !== "fresh" && sf.badge) sLabel += " · " + sf.badge;
+      /* 2026-12-13 — 수량이 확인된 실시간 재고는 「● 재고 있음」 배지와 「실시간 3박스 · 방금」 칩이
+         같은 말을 두 번 하며 나란히 붙었다. 초록 점·수량·시각을 칩 하나로 합치고, 배지는 수량을
+         적을 수 없을 때(비공개·미조회·매장 확인 등)만 남긴다.
+         (사용자 요청 — 「재고가 있으니까 나오는 건데 재고 있음이라고 써 두는 게 맞나」) */
+      var qtyKnown = s.emart
+        ? s.emartState === "in"
+        : ((s.relayQty || 0) > 0 || (s.relayBoxQty || 0) > 0);
+      var badgeHtml = qtyKnown ? ""
+        : '<span class="status-badge ' + (policyOnlyBrand(s.brand) ? "policy" : s.status) + '">' + sLabel + "</span>";
       var item = document.createElement("li");
       var btn = document.createElement("button");
       btn.type = "button";
@@ -1457,11 +1474,12 @@
         '<span class="s-dist">' + dist + "</span>" +
         "</span>" +
         '<span class="s-meta">' +
-        '<span class="status-badge ' + (policyOnlyBrand(s.brand) ? "policy" : s.status) + '">' + sLabel + "</span>" +
+        badgeHtml +
         (s.emart
           ? '<span class="chip chip-relay' + (sf && sf.state !== "fresh" ? " is-aged" : "") + '">' +
+              (s.emartState === "in" ? '<i class="chip-dot" aria-hidden="true"></i>' : "") +
               (s.emartState === "in" ? (sf && sf.state !== "fresh" ? "" : "실시간 ") + s.emartQty + "개" : s.emartState === "undisclosed" ? "매장 문의" : "0개") +
-              (sf && sf.rel ? ' · <i class="chip-age">' + escapeHtml(sf.rel) + "</i>" : "") + '</span>' +
+              (sf && sf.rel ? '<i class="chip-age">' + escapeHtml(sf.rel) + "</i>" : "") + '</span>' +
             (s.emartClosed ? '<span class="chip chip-closed">오늘 휴무</span>'
               : (s.emartOutside ? '<span class="chip chip-hours">영업시간 외</span>' : ""))
           : (s.offline

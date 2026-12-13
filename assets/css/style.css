@@ -6500,6 +6500,9 @@ a.pt-row:hover { border-color: #d5dfee; box-shadow: var(--shadow); }
 }
 .chip .chip-age { color: var(--muted); font-weight: 800; }
 .chip .chip-age::before { content: "· "; }
+/* 재고 칩 안의 초록 점 — 「재고 있음」 배지와 수량 칩을 하나로 합칠 때 쓴다(2026-12-13).
+   지도 범례·상태 배지와 같은 초록(--green). */
+.chip .chip-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex: none; }
 
 /* 상품 태그(매장 카드 안) — 재고 표시는 글자로 구분, 바탕은 중립 */
 .p-tag,
@@ -6871,22 +6874,26 @@ img.chip-img { background: var(--chip); }
   border-radius: 10px;
 }
 
-/* ── 3. 선택 상태 — 흰 바탕+테두리 대신 검정 바탕 + 흰 글자 ── */
+/* ── 3. 선택 상태 — 2026-12-13 사용자 요청(#75539)으로 검정 채움을 걷어내고 테두리로 강조.
+   큰 현황 박스(전체 N곳) = 흰 바탕 + 2px 검정 테두리 + 검정 글자,
+   보조 선택(1km·3km 반경·오프라인 판매처 칩) = 연한 회색 바탕 + 1.5px 검정 테두리 + 굵은 검정 글자.
+   「선택 지역 찾기」·하단 활성 탭·대분류 탭 같은 주요 액션의 검정 채움은 그대로 두어 무게가 겹치지 않게 한다. */
 .radius-btn.is-active {
-  background: var(--ink);
-  color: #fff;
-  border: 1px solid var(--ink);
+  background: var(--chip);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
   box-shadow: none;
+  font-weight: 800;
 }
 .bs-card.is-active {
-  background: var(--ink);
-  border-color: var(--ink);
+  background: #fff;
+  border: 2px solid var(--ink);
   box-shadow: none;
 }
 .bs-card.is-active .bs-name,
-.bs-card.is-active .bs-count { color: #fff; }
+.bs-card.is-active .bs-count { color: var(--ink); }
 .bs-card.is-active .bs-count small,
-.bs-card.is-active .bs-sub { color: rgba(255, 255, 255, 0.72); }
+.bs-card.is-active .bs-sub { color: var(--muted); }
 .fx-cur-btn.is-active { background: var(--ink); color: #fff; border-color: var(--ink); }
 
 /* ── 4. 지도 밖 파스텔 잔존 정리 ── */
@@ -6901,9 +6908,9 @@ img.chip-img { background: var(--chip); }
 .off-chip:hover { border-color: var(--ink); }
 .off-chip.is-open { border-color: var(--ink); color: var(--ink); }
 .off-chip.is-open b { color: var(--ink); }
-.off-chip.is-active { background: var(--ink); border-color: var(--ink); color: #fff; }
-.off-chip.is-active b { color: rgba(255, 255, 255, 0.8); }
-.off-chip.is-active .off-dot { background: #fff; }
+.off-chip.is-active { background: var(--chip); border: 1.5px solid var(--ink); color: var(--ink); }
+.off-chip.is-active b { color: var(--muted); }
+.off-chip.is-active .off-dot { background: #b9b9b2; }
 .offline-note {
   background: #fff;
   border: 1px solid var(--line);
