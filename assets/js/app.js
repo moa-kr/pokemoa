@@ -1319,12 +1319,16 @@
        경과가 15분을 넘으면 「실시간」을 떼고 늘린 색으로 바꿔 오래된 값임을 드러낸다. */
     var f = (window.PokeMoaFreshness && window.PokeMoaFreshness.of) ? window.PokeMoaFreshness.of(s) : null;
     var aged = !!(f && f.state !== "fresh");
-    /* 수량 비공개만 — 배지(「● 재고 있음」)와 같은 말을 또 하지 않고 시각만 적는다 */
+    /* 수량 비공개만 — 배지(「● 재고 있음」)와 같은 말을 또 하지 않고 시각만 적는다.
+       시각은 「· 」 없이 그대로 적어야 해서 chip-age 가 아닌 글자로 넣는다. */
     var onlyTime = !bits.length && !!s.relayHidden;
-    if (onlyTime && !(f && f.rel)) return "";
-    var body = bits.length
-      ? bits.join(" · ")
-      : (onlyTime ? "" : "0팩");
+    if (onlyTime) {
+      if (!(f && f.rel)) return "";
+      return '<span class="chip chip-relay' + (aged ? " is-aged" : "") + '"' +
+        (f.abs ? ' title="마지막 확인 ' + escapeHtml(f.abs) + " · " + escapeHtml(f.rel) + '"' : "") +
+        ">" + escapeHtml(f.rel) + "</span>";
+    }
+    var body = bits.length ? bits.join(" · ") : "0팩";
     var label = (aged ? "" : "실시간 ") + body;
     /* 수량이 적힌 재고 칩에는 초록 점을 찍는다 — 옆에 붙던 「재고 있음」 배지를 없애고
        한 칩으로 합쳤기 때문(2026-12-13). 경과 표식의 『·』는 CSS(.chip-age)가 그리고,
