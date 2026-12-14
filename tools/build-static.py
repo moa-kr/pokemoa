@@ -33,10 +33,10 @@ KREAM_CHECKED_KO = "11월 17일"     # 위 날짜의 화면 표기
 # KREAM 공개 체결 시세 파일 — 홈·시세 가이드만 이 파일을 읽는다(2026-12-11 분리).
 # load_data() 가 모듈 로드 중에 불리므로 상수는 여기에서 정의한다.
 KREAM_DATA_JS = "assets/js/kream-data.js"
-LAST_MOD = "2026-12-11"           # 이번에 생성한 정적 페이지의 lastmod
+LAST_MOD = "2026-12-14"           # 이번에 생성한 정적 페이지의 lastmod
 GA_ID = "G-LWRMBRD0X9"
-CSS_V = "7"
-NEWS_CSS_V = "4"
+CSS_V = "8"
+NEWS_CSS_V = "5"
 
 # 운영자(E-E-A-T) — about.html 의 운영자 소개와 JSON-LD author 가 같은 값을 쓴다.
 # 실명·연락처는 공개하지 않고, 사이트에서 이미 공개한 활동 채널(@acewoni_)로만 밝힌다.
@@ -86,6 +86,26 @@ ADSENSE_SNIPPET = (
     '<link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin>\n'
     f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={ADSENSE_CLIENT}" crossorigin="anonymous"></script>\n'
 )
+
+# 하단 애드센스 수동 광고 슬롯 (2026-12-14, 주인님 승인) — 콘텐츠 하단·푸터 바로 위.
+# 승인 심사 중에는 화면에 아무것도 그리지 않습니다(config 기본값 OFF).
+#   assets/js/ads-config.js  enabled:false · bottomSlot:""  →  assets/js/ads-slot.js 가 이 div 를 DOM 에서 지움
+#   자바스크립트가 돌지 못하는 환경에서도 CSS(.ad-slot-bottom:empty)가 숨겨 빈 박스·여백이 남지 않습니다.
+# 승인 뒤에는 ads-config.js 의 두 값(enabled:true, bottomSlot)만 채우면 이 자리에 광고가 그려집니다.
+# noindex 페이지(얇은 카드 페이지 등)에는 광고 로더와 함께 이 슬롯도 넣지 않습니다 — check-pages.py 규칙 그대로.
+AD_SLOT_BOTTOM = (
+    '<!-- 하단 애드센스 자리 — assets/js/ads-config.js 의 enabled:true + bottomSlot 이 채워질 때만 그려집니다.\n'
+    '     승인 전에는 ads-slot.js 가 이 div 를 지우고, 스크립트가 없어도 CSS(:empty)가 숨깁니다. -->\n'
+    '<div class="ad-slot ad-slot-bottom" data-moa-ad="bottom"></div>\n'
+)
+
+
+def ad_scripts(r):
+    """하단 광고 슬롯 스크립트 — 설정(ads-config.js)을 먼저, 슬롯(ads-slot.js)은 defer 로."""
+    return (
+        f'<script src="{r}assets/js/ads-config.js?v=1"></script>\n'
+        f'<script src="{r}assets/js/ads-slot.js?v=1" defer></script>\n'
+    )
 
 # 구조화 데이터에 쓰는 실제 자산 URL(라이브에서 200으로 열리는 파일만)
 SITE_HOME = BASE + "/"
@@ -234,8 +254,10 @@ def crumbs(items):
     return '<nav class="crumbs" aria-label="현재 위치">' + '<span class="sep">›</span>'.join(parts) + "</nav>\n"
 
 
-def foot(path):
+def foot(path, ads=True):
     r = rel(path)
+    slot = AD_SLOT_BOTTOM if ads else ""
+    ad_js = ad_scripts(r) if ads else ""
     set_links = "".join(
         f'<li><a href="{r}sets/{s["id"]}.html">{e(s["short"])}</a></li>' for s in SETS
     )
@@ -248,7 +270,7 @@ def foot(path):
     )
     return f"""  </div>
 </main>
-<footer class="site-foot">
+{slot}<footer class="site-foot">
   <div class="wrap">
     <h5>확장팩 도감</h5>
     <ul>{set_links}<li><a href="{r}sets/">전체 보기</a></li><li><a href="{r}cards/">카드 도감 {len(ALL_CARDS)}종</a></li></ul>
@@ -264,7 +286,7 @@ def foot(path):
     </p>
   </div>
 </footer>
-</body>
+{ad_js}</body>
 </html>
 """
 
@@ -291,7 +313,7 @@ def page(path, title, desc, crumb_items, body, jsonld=None, og_type="article", o
         )
         + crumbs(crumb_items)
         + body
-        + foot(path)
+        + foot(path, ads=not robots.lstrip().startswith("noindex"))
     )
 
 
@@ -1794,9 +1816,11 @@ def news_head(path, title, desc, hero_url=None, jsonld=None, og_type="article"):
 """
 
 
-def news_foot(path):
+def news_foot(path, ads=True):
     r = rel(path)
-    return f"""</main>
+    slot = AD_SLOT_BOTTOM if ads else ""
+    ad_js = ad_scripts(r) if ads else ""
+    return f"""{slot}</main>
 <footer class="news-foot">
   <div class="wrap">
     <p class="fine">{SITE_NAME}는 포켓몬·포켓몬코리아와 무관한 비공식 정보 사이트입니다. 가격·일정은 공개 자료를 정리한 값이고, 카드 이미지의 권리는 각 권리자에게 있습니다. 구매 판단과 결과는 이용자에게 있습니다.</p>
@@ -1805,7 +1829,7 @@ def news_foot(path):
     <p class="fine">© 2026 {SITE_NAME}</p>
   </div>
 </footer>
-</body>
+{ad_js}</body>
 </html>
 """
 

@@ -7101,3 +7101,22 @@ img.chip-img { background: var(--chip); }
 .btn-dark { background: var(--tone-action); border-color: var(--tone-action); }
 .btn-dark:hover { background: var(--tone-action-2); border-color: var(--tone-action-2); }
 .nav-btn.is-active { background: var(--tone-action); color: #fff; }
+
+/* ---------------------------------------------------------------- 하단 애드센스 슬롯 (2026-12-14) */
+/* 홈(단일 페이지)의 본문·푸터 사이 자리입니다. 승인 전에는 ads-slot.js 가 div 를 지우고,
+   스크립트가 없어도 :empty 규칙이 숨깁니다 — 심사 화면에 빈 광고 박스·여백이 생기지 않습니다.
+   ads-config.js 의 enabled:true + bottomSlot 이 채워지면 폭·여백·최소 높이가 붙습니다.
+   폰 폭에서는 하단 탭바(.main-nav, position:fixed)가 푸터를 덮을 뿐 이 자리와 겹치지 않습니다. */
+.ad-slot-bottom { display: none; }
+.ad-slot-bottom:not(:empty) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--maxw);
+  margin: 4px auto 0;
+  padding: 0 18px;
+  height: 100px;
+}
+@media (min-width: 720px) {
+  .ad-slot-bottom:not(:empty) { height: 90px; }
+}

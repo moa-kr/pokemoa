@@ -377,3 +377,15 @@ body.news .wrap { width: 100%; max-width: 760px; margin: 0 auto; padding: 0 22px
   .pager { grid-template-columns: 1fr; }
   .pager .next { text-align: left; }
 }
+
+/* ---------------------------------------------------------------- 하단 애드센스 슬롯 (2026-12-14) */
+/* 소식 글·아카이브의 본문 하단, 푸터 위 자리입니다. 승인 전에는 ads-slot.js 가 div 를 지우고,
+   스크립트가 없어도 :empty 규칙이 숨깁니다(빈 박스·여백 0). 설정이 채워지면 폭·최소 높이가 붙습니다. */
+.ad-slot-bottom { display: none; }
+body.news .ad-slot-bottom:not(:empty) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 34px 0 30px;
+  height: 100px;
+}

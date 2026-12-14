@@ -317,3 +317,21 @@ h2 { border-bottom: 2px solid var(--navy); }
 .note { background: #fff; border-left: 3px solid var(--yellow); color: var(--ink-2, #262622); }
 thead th { background: #f1f1ec; color: var(--text); }
 .card-shot img { border-radius: 8px; box-shadow: none; }
+
+/* ---------------------------------------------------------------- 하단 애드센스 슬롯 (2026-12-14) */
+/* 콘텐츠 하단·푸터 바로 위 자리입니다. 승인 전(enabled:false·슬롯 없음)에는 ads-slot.js 가 div 를
+   DOM 에서 지우고, 스크립트가 돌지 못하는 환경에서도 아래 :empty 규칙이 숨겨 빈 박스·여백이 남지 않습니다.
+   assets/js/ads-config.js 의 enabled:true + bottomSlot 이 채워지면 그때부터 폭·여백·최소 높이가 붙습니다. */
+.ad-slot-bottom { display: none; }
+.ad-slot-bottom:not(:empty) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 980px;
+  margin: 26px auto 0;
+  padding: 0 20px;
+  height: 100px;
+}
+@media (min-width: 720px) {
+  .ad-slot-bottom:not(:empty) { height: 90px; }
+}

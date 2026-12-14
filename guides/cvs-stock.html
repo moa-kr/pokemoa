@@ -115,6 +115,9 @@
 <p class="note">재고·요일은 조회 시점과 매장 사정에 따라 달라집니다. 방문 전 각 사 앱과 매장 전화로 확인하세요.</p>
   </div>
 </main>
+<!-- 하단 애드센스 자리 — assets/js/ads-config.js 의 enabled:true + bottomSlot 이 채워질 때만 그려집니다.
+     승인 전에는 ads-slot.js 가 이 div 를 지우고, 스크립트가 없어도 CSS(:empty)가 숨깁니다. -->
+<div class="ad-slot ad-slot-bottom" data-moa-ad="bottom"></div>
 <footer class="site-foot">
   <div class="wrap">
     <h5>확장팩 도감</h5>
@@ -131,5 +134,7 @@
     </p>
   </div>
 </footer>
+<script src="../assets/js/ads-config.js?v=1"></script>
+<script src="../assets/js/ads-slot.js?v=1" defer></script>
 </body>
 </html>

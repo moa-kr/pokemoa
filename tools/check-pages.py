@@ -113,13 +113,43 @@ def check_page(path):
     elif "adsbygoogle.js" not in head_txt:
         errors.append(f"{rel}: 애드센스 로더가 <head> 에 없음")
 
+    # 하단 수동 광고 슬롯 (2026-12-14) — 색인 페이지는 자리 1개 + 설정/슬롯 스크립트,
+    # noindex 페이지(얇은 카드)와 정책 문서에는 자리도 스크립트도 없다.
+    slot = len(re.findall(r'<div class="ad-slot ad-slot-bottom" data-moa-ad="bottom"></div>', html))
+    slot_js = "assets/js/ads-config.js" in html and "assets/js/ads-slot.js" in html
+    if "noindex" in robots_txt or policy_no_ads:
+        if slot or slot_js:
+            errors.append(f"{rel}: 광고를 두지 않는 페이지에 하단 슬롯/스크립트가 있음({slot}개)")
+    else:
+        if slot != 1:
+            errors.append(f"{rel}: 하단 광고 자리 {slot}개 (색인 페이지는 1개여야 함)")
+        if not slot_js:
+            errors.append(f"{rel}: 하단 광고 설정·슬롯 스크립트가 없음")
+
     dup = {i for i in stack.ids if stack.ids.count(i) > 1}
     if dup:
         warns.append(f"{rel}: id 중복 {sorted(dup)[:5]}")
     return rel, (canon[0] if canon else None), (robots[0] if robots else None)
 
 
+def check_ads_config():
+    """하단 광고 설정 파일이 규칙대로 있는지 — 게시자 ID 와 enabled·bottomSlot 키가 있는지."""
+    p = ROOT / "assets/js/ads-config.js"
+    if not p.exists():
+        errors.append("assets/js/ads-config.js: 파일 없음")
+        return
+    txt = p.read_text(encoding="utf-8")
+    if not re.search(r'client: *"ca-pub-\d{10,}"', txt):
+        errors.append('assets/js/ads-config.js: client(ca-pub-…) 값이 없음')
+    for key in ('enabled', 'bottomSlot'):
+        if not re.search(rf"\b{key}:", txt):
+            errors.append(f"assets/js/ads-config.js: {key} 키가 없음")
+    if not (ROOT / "assets/js/ads-slot.js").exists():
+        errors.append("assets/js/ads-slot.js: 파일 없음")
+
+
 def main():
+    check_ads_config()
     files = [ROOT / "index.html", ROOT / "about.html", ROOT / "privacy.html",
              ROOT / "terms.html", ROOT / "404.html"]
     for sub in ("cards", "sets", "guides", "news"):

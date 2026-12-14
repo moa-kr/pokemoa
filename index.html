@@ -60,7 +60,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="assets/img/icons/apple-touch-icon-180.png?v=3">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='9'%20fill='%23F5B301'/%3E%3Crect%20x='7.0'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'/%3E%3Crect%20x='17.5'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E%3Crect%20x='7.0'%20y='17.5'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E%3Cpath%20d='M22.02%2017.46L18.30%2021.59L20.83%2021.59L20.37%2025.04L24.20%2020.91L21.67%2020.91Z'%20fill='%23FFFFFF'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/style.css?v=205" fetchpriority="high">
+<link rel="stylesheet" href="assets/css/style.css?v=206" fetchpriority="high">
 
 <!-- 첫 페인트 전 숨김(pre-paint) — 2026-12-05
      어드민에서 꺼 둔 섹션(첫 화면 소개 · GS25 팝업/피규어 등)은 site-config-loader 가
@@ -1788,6 +1788,11 @@
 
 </main>
 
+<!-- 하단 애드센스 자리 (2026-12-14) — assets/js/ads-config.js 의 enabled:true + bottomSlot 이
+     채워질 때만 광고가 그려집니다. 승인 심사 중에는 ads-slot.js 가 이 div 를 지우고, 스크립트가
+     없어도 CSS(.ad-slot-bottom:empty)가 숨겨 빈 광고 박스·여백이 생기지 않습니다. -->
+<div class="ad-slot ad-slot-bottom" data-moa-ad="bottom"></div>
+
 <!-- ============================================================ 푸터 -->
 <footer class="site-footer">
   <div class="wrap">
@@ -2095,5 +2100,8 @@
         data-banner-host=".site-header"></script>
 <!-- 앱 설치(PWA) — manifest 는 <head>, 서비스 워커 등록은 여기서 합니다. -->
 <script src="assets/js/pwa.js?v=2" defer></script>
+<!-- 하단 애드센스 슬롯 — 설정(ads-config.js)만 채우면 노출됩니다(승인 전 enabled:false → 아무것도 안 그림). -->
+<script src="assets/js/ads-config.js?v=1"></script>
+<script src="assets/js/ads-slot.js?v=1" defer></script>
 </body>
 </html>
