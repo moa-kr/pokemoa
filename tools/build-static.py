@@ -35,7 +35,7 @@ KREAM_CHECKED_KO = "11월 17일"     # 위 날짜의 화면 표기
 KREAM_DATA_JS = "assets/js/kream-data.js"
 LAST_MOD = "2026-12-14"           # 이번에 생성한 정적 페이지의 lastmod
 GA_ID = "G-LWRMBRD0X9"
-CSS_V = "8"
+CSS_V = "10"
 NEWS_CSS_V = "5"
 
 # 운영자(E-E-A-T) — about.html 의 운영자 소개와 JSON-LD author 가 같은 값을 쓴다.
