@@ -1,6 +1,8 @@
 # 포켓몬카드모아 (pokemoa.co.kr)
 # 공식 검색엔진·광고 봇만 허용하고, 일반 크롤러·수집 봇은 전면 차단한다. (2026-12-08)
 # 2026-12-10: 모바일 광고 랜딩 봇 AdsBot-Google-Mobile 을 Google 그룹에 추가.
+# 2026-12-15: AI 봇을 둘로 나눴다 — 학습용(GPTBot·ClaudeBot·Google-Extended …)은 계속 차단,
+#   검색 답변용(OAI-SearchBot·PerplexityBot·ChatGPT-User)만 허용해 ChatGPT·Perplexity 답변에서 인용된다.
 # 새 봇을 허용하려면 아래 허용 그룹 중 하나에 User-agent 줄을 추가한다.
 
 User-agent: Googlebot
@@ -22,6 +24,13 @@ User-agent: Twitterbot
 User-agent: facebookexternalhit
 User-agent: Daumoa
 User-agent: Google-InspectionTool
+Allow: /
+
+# AI **검색 답변용** 봇 — 답변에 포켓몬카드 시세·정보 페이지를 근거로 인용해도 된다(2026-12-15).
+#   학습 데이터로 쓰지 않는다는 전제다. 학습용 봇(GPTBot·ClaudeBot·Google-Extended 등)은 허용하지 않는다.
+User-agent: OAI-SearchBot
+User-agent: PerplexityBot
+User-agent: ChatGPT-User
 Allow: /
 
 # 그 외 모든 크롤러(수집·AI 학습 봇 포함)는 전면 차단
