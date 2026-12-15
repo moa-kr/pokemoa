@@ -8,7 +8,7 @@
     "mode": "dark"
   },
   "features": {
-    "radius5km": false,
+    "radius5km": true,
     "radius20km": false
   },
   "copy": {
@@ -433,7 +433,7 @@
   ],
   "meta": {
     "updatedBy": "moa-admin (@Acewoni)",
-    "updatedAt": "2026-12-05T13:31:22.265Z",
+    "updatedAt": "2026-12-15T08:21:21.810Z",
     "note": "모아 어드민이 관리하는 공통 설정 파일입니다. 형식: https://moa-kr.github.io/moa-admin/SCHEMA.md",
     "maintenanceNotice": {
       "enabled": false,
