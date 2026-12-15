@@ -3,6 +3,8 @@
 # 2026-12-10: 모바일 광고 랜딩 봇 AdsBot-Google-Mobile 을 Google 그룹에 추가.
 # 2026-12-15: AI 봇을 둘로 나눴다 — 학습용(GPTBot·ClaudeBot·Google-Extended …)은 계속 차단,
 #   검색 답변용(OAI-SearchBot·PerplexityBot·ChatGPT-User)만 허용해 ChatGPT·Perplexity 답변에서 인용된다.
+# 2026-12-15: 애드센스 사이트 확인 크롤러 Google-Display-Ads-Bot 을 Google 그룹에 추가(광고 심사).
+#   이 크롤러는 이름을 그룹으로 적어야만 규칙을 읽는다(`User-agent: *` 는 적용되지 않는다).
 # 새 봇을 허용하려면 아래 허용 그룹 중 하나에 User-agent 줄을 추가한다.
 
 User-agent: Googlebot
@@ -10,6 +12,7 @@ User-agent: Googlebot-Image
 User-agent: Mediapartners-Google
 User-agent: AdsBot-Google
 User-agent: AdsBot-Google-Mobile
+User-agent: Google-Display-Ads-Bot
 Allow: /
 
 User-agent: bingbot
