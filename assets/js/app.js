@@ -2847,10 +2847,49 @@
   }
 
   /* 오프라인 판매처(마트·아트박스·자판기·카드샵) 칩 — 누르면 그 종류만, 한 번 더 누르면 전체 */
+  var offlineBarEl = $("#offlineBar");
+  var offlineToggleEl = $("#offlineToggle");
+  var offlineBodyEl = $("#offlineBody");
+  var offlineBadgeEl = $("#offlineBadge");
+  var offlineToggleTextEl = $("#offlineToggleText");
   var offlineChips = $("#offlineChips");
   var offlineNoteEl = $("#offlineNote");
   var offlineCounts = null;
   var offlineNoteKind = null;   /* 0곳 칩을 눌러 안내를 펼친 오프라인 판매처 종류 */
+  /* v4.110 — 오프라인 판매처 줄 접기/펼치기 상태
+     offlineOpen: 지금 화면에서 펼쳐져 있는지 · offlineManualOpen: 사용자가 직접 고른 값(null = 자동)
+     offlineLastTotal: 직전 렌더의 오프라인 매장 수 — 0곳 ↔ 1곳 이상이 바뀔 때만 자동 규칙을 다시 적용한다 */
+  var offlineOpen = false;
+  var offlineManualOpen = null;
+  var offlineLastTotal = null;
+
+  function offlineTotalOf(counts) {
+    return (D.offlineBrands || []).reduce(function (n, b) {
+      var c = (counts || {})[b.id];
+      return n + ((c && c.total) || 0);
+    }, 0);
+  }
+
+  /* 한 줄 요약 헤더의 발견 건수 뱃지 — 조회 전이면 「조회 전」, 조회 뒤 0곳이면 「반경 안 없음」 */
+  function renderOfflineBadge(counts, total) {
+    if (!offlineBadgeEl) return;
+    var pre = counts ? isPreQueryCounts(counts) : false;
+    offlineBadgeEl.textContent = total > 0 ? total + "곳" : (pre ? "조회 전" : "반경 안 없음");
+    offlineBadgeEl.classList.toggle("is-found", total > 0);
+  }
+
+  function setOfflineOpen(open, counts) {
+    offlineOpen = !!open;
+    if (offlineBarEl) offlineBarEl.classList.toggle("is-open", offlineOpen);
+    if (offlineToggleEl) offlineToggleEl.setAttribute("aria-expanded", offlineOpen ? "true" : "false");
+    if (offlineBodyEl) offlineBodyEl.hidden = !offlineOpen;
+    if (offlineToggleTextEl) offlineToggleTextEl.textContent = offlineOpen ? "접기" : "펼치기";
+    renderOfflineBadge(counts || offlineCounts, offlineTotalOf(counts || offlineCounts));
+    if (!offlineOpen && offlineNoteKind) {
+      offlineNoteKind = null;
+      renderOfflineNote(offlineCounts || {});
+    }
+  }
 
   /* 반경 안에 한 곳도 없는 오프라인 판매처(공식 자판기·공인 카드샵)는 “0곳”만 보여 주면
      고장으로 보인다 — 데이터에는 있는데 반경 밖일 뿐이므로 가장 가까운 곳을 거리와 함께 알려 준다.
@@ -2954,6 +2993,21 @@
         (empty ? '<i class="off-caret" aria-hidden="true"></i>' : "") + "</button>";
     }).join("");
     renderOfflineNote(counts);
+    /* v4.110 — 접힘/펼침 자동 규칙: 결과가 0곳 ↔ 1곳 이상으로 바뀔 때만 사용자가 고른 값(수동)을 지우고
+       자동으로 돌아간다(1곳 이상 → 펼침, 0곳 → 접힘). 같은 결과에서 다시 그려질 때는 사용자의 선택을 지킨다
+       (0곳인 조회를 사용자가 직접 펼쳐 「가장 가까운 곳」 안내를 보는 중에 칩을 눌러도 접히지 않게). */
+    var total = offlineTotalOf(counts);
+    if (offlineLastTotal === null || (offlineLastTotal > 0) !== (total > 0)) offlineManualOpen = null;
+    offlineLastTotal = total;
+    setOfflineOpen(offlineManualOpen !== null ? offlineManualOpen : total > 0, counts);
+  }
+
+  /* 헤더(한 줄 요약)를 누르면 언제든 직접 펼치고 접는다 — 이 선택은 다음 렌더에도 남는다. */
+  if (offlineToggleEl) {
+    offlineToggleEl.addEventListener("click", function () {
+      offlineManualOpen = !offlineOpen;
+      setOfflineOpen(offlineManualOpen, offlineCounts || {});
+    });
   }
 
   if (offlineChips) {

@@ -60,7 +60,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="assets/img/icons/apple-touch-icon-180.png?v=3">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='9'%20fill='%23F5B301'/%3E%3Crect%20x='7.0'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'/%3E%3Crect%20x='17.5'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E%3Crect%20x='7.0'%20y='17.5'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E%3Cpath%20d='M22.02%2017.46L18.30%2021.59L20.83%2021.59L20.37%2025.04L24.20%2020.91L21.67%2020.91Z'%20fill='%23FFFFFF'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/style.css?v=206" fetchpriority="high">
+<link rel="stylesheet" href="assets/css/style.css?v=207" fetchpriority="high">
 
 <!-- 첫 페인트 전 숨김(pre-paint) — 2026-12-05
      어드민에서 꺼 둔 섹션(첫 화면 소개 · GS25 팝업 등)은 site-config-loader 가
@@ -689,10 +689,21 @@
 
     <div class="brand-summary" id="brandSummary" role="group" aria-label="편의점 4사별 현황"></div>
 
+    <!-- v4.110 — 오프라인 판매처 줄은 기본이 접힘입니다. 위 한 줄 요약(라벨·발견 건수·펼치기)만 보이고,
+         조회 결과에 오프라인 매장(마트·아트박스·자판기·카드샵)이 1곳 이상이면 app.js(renderOfflineChips)가
+         자동으로 펼칩니다. 사용자가 직접 접고 펴면 그 선택은 같은 결과에서 다시 그려질 때 유지되고,
+         0곳 ↔ 1곳 이상으로 결과가 바뀔 때만 자동 규칙(1곳 이상 펼침·0곳 접힘)으로 돌아갑니다. -->
     <div class="offline-bar" id="offlineBar" role="group" aria-label="오프라인 판매처 표시">
-      <span class="row-label" data-copy="mapOfflineLabel">오프라인</span>
-      <div class="offline-chips" id="offlineChips"></div>
-      <p class="offline-note" id="offlineNote" role="status" aria-live="polite" hidden></p>
+      <button type="button" class="offline-head" id="offlineToggle" aria-expanded="false" aria-controls="offlineBody">
+        <span class="row-label" data-copy="mapOfflineLabel">오프라인 판매처</span>
+        <span class="offline-badge" id="offlineBadge">조회 전</span>
+        <span class="offline-toggle-text" id="offlineToggleText">펼치기</span>
+        <i class="offline-caret" aria-hidden="true"></i>
+      </button>
+      <div class="offline-body" id="offlineBody" hidden>
+        <div class="offline-chips" id="offlineChips"></div>
+        <p class="offline-note" id="offlineNote" role="status" aria-live="polite" hidden></p>
+      </div>
     </div>
 
     <!-- v4.91 — 지도 바로 위 상단 표시 필터. 체크박스 하나(「재고 있는 매장만 보기」)만 둔다.
@@ -2013,7 +2024,7 @@
 <script src="assets/js/emart.js?v=141"></script>
 <script src="assets/js/lottemart.js?v=8"></script>
 <script src="assets/js/map.js?v=171"></script>
-<script src="assets/js/app.js?v=197"></script>
+<script src="assets/js/app.js?v=198"></script>
 <!-- 공식 콜라보 — assets/data/collabs.json 을 읽어 일정·소식 > 공식 콜라보 칸을 그립니다. -->
 <script src="assets/js/collabs.js?v=143" defer></script>
 <!-- 카드 게임 소식 — assets/data/cardnews.json 을 읽어 일정·소식 > 카드 게임 소식 칸을 그립니다.
