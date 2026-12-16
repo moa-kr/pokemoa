@@ -360,11 +360,20 @@ def operator_ld():
 #   · 세트·세트 도감       ← 정가·구성·시세 표기를 마지막으로 확인한 날(2026-12-11)
 #   · 가이드              ← KREAM 시세 확인일(2026-12-11), FAQ는 문구를 고친 날(2026-12-16)
 # 사이트맵 lastmod(내용 출처의 커밋일)와는 다른 값일 수 있습니다 — 둘은 뜻이 다릅니다.
-THIN_CARD_UPDATED = "2026-12-16T09:00:00+09:00"
+#
+# 2026-12-16 #810 리나 검수 2번 — dateModified 가 그 내용을 담은 커밋 시각보다 앞서면 안 됩니다.
+# 09:00 은 이 사이트가 쓰는 「그날 작업 시각」 표기인데, 앞 커밋(f57037a, 04:35 KST)보다 뒤라
+# 미래 표기로 보였습니다. 지금은 아래처럼 나눕니다.
+#   · 얇은 카드·소식 목록 ← 이번 커밋에서 문구를 다시 쓰는 시각(TODAY_FIX, 12-16 09:00 KST).
+#     이 수정을 담은 커밋은 09:00 뒤에 올라가므로 미래가 아닙니다.
+#   · FAQ               ← 문구를 실제로 고친 f57037a 커밋 시각(12-16 04:35 KST).
+TODAY_FIX = "2026-12-16T09:00:00+09:00"
+THIN_CARD_UPDATED = TODAY_FIX
+NEWS_INDEX_UPDATED = TODAY_FIX      # 12-16 소식 1편이 목록에 붙은 날
 SET_UPDATED = "2026-12-11T09:00:00+09:00"
 GUIDE_UPDATED = "2026-12-11T09:00:00+09:00"
 FAQ_CHANGED = "2026-12-16"          # guides/faq.html 문구를 고친 날(사이트맵 lastmod 에도 같이 쓴다)
-FAQ_UPDATED = FAQ_CHANGED + "T09:00:00+09:00"
+FAQ_UPDATED = "2026-12-16T04:35:00+09:00"   # f57037a 커밋 시각 — 문구를 고친 실제 시각
 
 
 def default_modified(path):
@@ -373,6 +382,8 @@ def default_modified(path):
         return DEEP_CHECKED + "T09:00:00+09:00"
     if path.startswith("sets/"):
         return SET_UPDATED
+    if path == "news/index.html":         # 소식 목록 — 새 소식이 붙은 날
+        return NEWS_INDEX_UPDATED
     if path == "guides/faq.html":
         return FAQ_UPDATED
     if path.startswith("guides/"):
@@ -1662,9 +1673,17 @@ def card_page(s, c):
         desc = _clip(deep["paras"][0] if deep.get("paras") else note, 150)
     else:
         deep_paras = ""
+        # 메타 설명·og·JSON-LD 설명도 본문처럼 그 카드에서만 나오는 값으로 씁니다(#810 4번).
+        # 예전에는 90장이 「레어도와 세트 정가, 세트 안에서의 위치를 정리했습니다.」를 그대로
+        # 복사했는데, 이제는 도감 순번·카드 번호가 들어가 카드마다 다른 문장이 됩니다.
+        num_txt = f"카드 번호 {num} · " if num else ""
+        note_txt = (_clip(note, 70) + " ") if note else ""
+        rar_txt = f"({rar})" if rar else ""
+        price_txt = (f"세트 정가 {won(s['packPrice'])}." if sid == "starter"
+                     else f"발매 {s['release']} · 1팩 {won(s['packPrice'])}.")
         desc = (
-            f"{short}에 수록된 {name}({rar}) 카드. {_clip(note, 70)} "
-            f"발매 {s['release']} · 1팩 {won(s['packPrice'])}. 레어도와 세트 정가, 세트 안에서의 위치를 정리했습니다."
+            f"{short} 대표 {rep_total}종 가운데 {order}번째로 실은 {name}{rar_txt} 카드. "
+            f"{note_txt}{num_txt}{price_txt}"
         )
     title = f"{name} ({rar}) — {short} 수록 카드·레어도·정가 | {SITE_NAME}"
 
