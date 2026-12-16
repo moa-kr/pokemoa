@@ -63,7 +63,7 @@
 <link rel="stylesheet" href="assets/css/style.css?v=206" fetchpriority="high">
 
 <!-- 첫 페인트 전 숨김(pre-paint) — 2026-12-05
-     어드민에서 꺼 둔 섹션(첫 화면 소개 · GS25 팝업/피규어 등)은 site-config-loader 가
+     어드민에서 꺼 둔 섹션(첫 화면 소개 · GS25 팝업 등)은 site-config-loader 가
      defer 로 설정을 받은 뒤에야 감춥니다. 그 사이 한 프레임이 그려져 ‘새로고침하면
      숨겨 둔 글이 잠깐 보였다 사라지는’ 문제가 있었습니다.
      지난 방문 때 로더가 저장해 둔 숨김 선택자(moa:prepaint:v1:pokemoa)를 여기서 즉시
@@ -73,7 +73,7 @@
 <script>
   (function () {
     try {
-      var DEFAULT = ['[data-section="hero"]', '[data-section="figure"]', '[data-quick-target="figurePromo"]'];
+      var DEFAULT = ['[data-section="hero"]'];
       var KEY = "moa:prepaint:v1:pokemoa";
       var MAX_AGE = 2592000000; /* 30일 — 그보다 오래된 저장값은 쓰지 않는다 */
       var list = DEFAULT;
@@ -277,7 +277,6 @@
     <div class="wrap quick-nav-inner">
       <span class="quick-nav-label">바로가기</span>
       <div class="quick-nav-list" role="group" aria-label="정가 구매처 항목">
-        <button type="button" class="quick-nav-chip" data-quick-target="figurePromo"><span class="qn-ico" aria-hidden="true">🎁</span>GS25 피규어</button>
         <button type="button" class="quick-nav-chip" data-quick-target="channels"><span class="qn-ico" aria-hidden="true">🛒</span>30th 정가 채널</button>
         <button type="button" class="quick-nav-chip" data-quick-target="boxStores"><span class="qn-ico" aria-hidden="true">📦</span>다른 박스 정가</button>
         <button type="button" class="quick-nav-chip" data-quick-target="offlineStores"><span class="qn-ico" aria-hidden="true">🏬</span>오프라인·자판기</button>
@@ -285,29 +284,11 @@
     </div>
   </nav>
 
-  <!-- ---------------------------------------------- GS25 팜사이즈 원더 피규어 -->
-  <div class="wrap" data-section="figure">
-    <section class="section figure-promo" id="figurePromo" aria-labelledby="figurePromoTitle">
-      <div class="fp-card">
-        <div class="fp-media">
-          <img src="assets/img/figure/palmsize-wonders-gs25.jpg" alt="GS25 포켓몬스터 팜사이즈 원더 피규어 공식 판매 이미지 — 몬스터볼 케이스와 1탄 6종 피규어"
-               width="600" height="736" loading="lazy" decoding="async">
-          <span class="fp-flag">GS25 NEW</span>
-        </div>
-        <div class="fp-body">
-          <span class="eyebrow">편의점 신상 · 2026.11.20 출시</span>
-          <h2 id="figurePromoTitle">포켓몬스터 <em>팜사이즈 원더</em> 피규어</h2>
-          <p class="fp-lead">손바닥에 쏙 들어오는 팜사이즈 랜덤 피규어입니다. 1탄 6종 · 2탄 8종 · 3탄 6종, <b>총 20종</b>이고 개당 <b>5,800원</b>입니다. 전국 GS25에서 팔며, 종료일 없이 점포 재고가 소진될 때까지 판매합니다.</p>
-          <ul class="fp-series" id="figurePromoSeries"></ul>
-          <div class="fp-actions">
-            <button type="button" class="btn btn-dark" data-figure-stock>내 주변 GS25 재고 찾기</button>
-            <button type="button" class="btn btn-ghost" data-figure-info>출시 안내 다시 보기</button>
-          </div>
-          <p class="fp-src">사진 = GS25 공식 SNS(2026-11-20) · <a href="https://www.ggilbo.com/news/articleView.html?idxno=1194475" target="_blank" rel="noopener">보도</a> · <a href="https://product.woodongs.com/item/gs25/6970834313420" target="_blank" rel="noopener">우리동네GS 상품</a></p>
-        </div>
-      </div>
-    </section>
-  </div>
+  <!-- 2026-12-16 — GS25 팜사이즈 원더 피규어 기능 오프 (부장님 지시).
+       홈 「GS25 피규어」 소개 섹션(#figurePromo)·바로가기 칩·「찾을 상품」 탭·지도 피규어 안내
+       띠(#figureStrip)·진행률(#figureProgress)·figure.js 로드까지 모두 걷어냈다. 카드 모드만 남는다.
+       되살릴 때는 assets/js/figure.js·data.js 의 figure 데이터·style.css 규칙이 그대로 있으니
+       이 파일의 해당 마크업과 스크립트 한 줄만 다시 넣으면 된다. -->
 
   <!-- ------------------------------------------------------ 정가 구매처 -->
   <div class="wrap">
@@ -581,7 +562,6 @@
         <span class="demo-icon" aria-hidden="true">i</span>
         <div class="notice-long"><b>매장 위치·이름은 카카오맵 실제 장소 정보</b>이고, 재고는 GS25·CU·이마트24 앱에서 조회한 값과 <b>이마트 앱 점포 재고</b>만 표시합니다. 세븐일레븐은 매장 위치만 안내합니다. 방문 전 앱이나 매장 전화로 한 번 더 확인하세요.</div>
         <div class="notice-short"><b>위치는 카카오맵 실제 정보</b>, 재고는 앱 조회값만 표시합니다(세븐일레븐은 위치만). 방문 전 앱에서 확인하세요.</div>
-        <div class="notice-figure"><b>지금은 GS25 단독 상품</b>이라 지도에는 <b>GS25 매장만</b> 표시합니다. 재고는 우리동네GS 조회값만 보여 주니 방문 전 앱에서 한 번 더 확인하세요.</div>
       </div>
     </div>
 
@@ -604,21 +584,6 @@
       })();
     </script>
 
-    <!-- ------------------------------------------------ 찾을 상품 고르기 (카드 / GS25 피규어) -->
-    <div class="product-picker" id="productPicker" role="group" aria-label="찾을 상품 고르기">
-      <span class="pp-label">찾을 상품</span>
-      <div class="pp-tabs">
-        <button type="button" class="pp-tab is-active" data-product="card" aria-pressed="true">
-          <span class="pp-name">포켓몬 카드</span>
-          <small>30th 외 박스·낱팩</small>
-        </button>
-        <button type="button" class="pp-tab pp-tab-figure" data-product="figure" aria-pressed="false">
-          <span class="pp-new">NEW</span>
-          <span class="pp-name">팜사이즈 원더 피규어</span>
-          <small>GS25 · 20종 랜덤</small>
-        </button>
-      </div>
-    </div>
     <!-- ------------------------ 검색 영역 — 지역·반경·정렬 (v4.66: 진행률·지도보다 위) -->
     <div class="map-toolbar">
       <div class="toolbar-row">
@@ -708,35 +673,6 @@
       <!-- v4.91 — 「정렬: 재고 우선 / 가까운 거리순」 선택은 의미가 없다고 판단해 걷어냈다.
            매장 목록은 항상 가까운 거리순으로 나온다(재고 있는 매장만 보기와 무관). -->
     </div>
-
-    <!-- ----------------------------------------- GS25 피규어 재고 조회 진행률 -->
-    <div class="figure-progress" id="figureProgress" data-state="idle" role="group" aria-label="GS25 피규어 재고 조회 진행률" hidden>
-      <div class="fgp-head">
-        <span class="fgp-spin" aria-hidden="true"></span>
-        <b class="fgp-title" id="figureProgressTitle">GS25 피규어 재고 조회</b>
-        <span class="fgp-pct" id="figureProgressPct">0%</span>
-      </div>
-      <div class="fgp-bar" id="figureProgressBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="GS25 피규어 재고 조회 진행률"><i id="figureProgressFill"></i></div>
-      <p class="fgp-note" id="figureProgressNote" role="status" aria-live="polite">주변 GS25 매장을 찾는 중…</p>
-    </div>
-
-    <!-- ------------------------------------------------------ GS25 피규어 안내 띠 -->
-    <section class="figure-strip" id="figureStrip" aria-labelledby="figureStripTitle" hidden>
-      <div class="fs-main">
-        <img class="fs-thumb" src="assets/img/figure/palmsize-wonder-1.jpg" alt="GS25 팜사이즈 원더 1탄 상품 이미지" width="96" height="96" loading="lazy" decoding="async">
-        <div class="fs-copy">
-          <p class="fs-eyebrow"><span class="fs-new">NEW</span> GS25 신상 · 2026.11.20 출시</p>
-          <h2 id="figureStripTitle">포켓몬스터 팜사이즈 원더 피규어</h2>
-          <p class="fs-meta">1탄 6종 · 2탄 8종 · 3탄 6종 = 총 20종 랜덤 · <b>개당 5,800원</b></p>
-          <p class="fs-status" id="figureStockNote" role="status" aria-live="polite">주변 GS25 재고를 조회하려면 ‘재고 조회’를 눌러 주세요.</p>
-        </div>
-        <div class="fs-actions">
-          <button type="button" class="btn btn-dark btn-sm" id="figureQuery">재고 조회</button>
-          <a class="btn btn-ghost btn-sm" id="figureOfficial" href="https://product.woodongs.com/item/gs25/6970834313420" target="_blank" rel="noopener">공식 상품 ↗</a>
-        </div>
-      </div>
-      <ul class="fs-series" id="figureSeries"></ul>
-    </section>
 
     <div class="brand-progress" id="brandProgress" data-state="idle" role="group" aria-label="GS25·CU·이마트24 매장·재고 조회 진행률" hidden>
       <div class="bp-head">
@@ -2078,8 +2014,6 @@
 <script src="assets/js/lottemart.js?v=8"></script>
 <script src="assets/js/map.js?v=171"></script>
 <script src="assets/js/app.js?v=197"></script>
-<!-- GS25 팜사이즈 원더 피규어 — 안내 팝업·상품 전환·주변 GS25 재고 조회 (data.js 의 figure) -->
-<script src="assets/js/figure.js?v=145"></script>
 <!-- 공식 콜라보 — assets/data/collabs.json 을 읽어 일정·소식 > 공식 콜라보 칸을 그립니다. -->
 <script src="assets/js/collabs.js?v=143" defer></script>
 <!-- 카드 게임 소식 — assets/data/cardnews.json 을 읽어 일정·소식 > 카드 게임 소식 칸을 그립니다.
