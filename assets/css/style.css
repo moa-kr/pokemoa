@@ -2376,11 +2376,18 @@ body.figure-mode .map-brief-toggle { display: none; }
     border-radius: 999px;
     box-shadow: 0 8px 22px rgba(16, 31, 60, 0.20);
   }
-  .hero { border-radius: 20px; padding: 26px 20px 24px; }
+  /* v4.111 — 폰 폭에서 「정가 구매처」(#panel-home)의 위 여백을 다른 4개 탭(.map-page-head
+     padding-top 10px)과 같은 수준으로 맞춥니다. 히어로(.hero)를 다시 켰을 때는 띠 ↔ 히어로
+     간격을 20px → 10px 로 줄이고(패딩·모서리는 종전 그대로), 히어로가 꺼져 있는 지금처럼
+     바로가기 칩(.quick-nav) 뒤 첫 섹션(#channels)이 먼저 보일 때는 .section 위 패딩
+     32px → 11px 로 줄여 칩 ↔ 눈썹 라벨 간격을 다른 탭과 같게 합니다. 데스크톱은 종전 그대로. */
+  .hero { margin-top: 10px; border-radius: 20px; padding: 26px 20px 24px; }
   .hero h1 { font-size: 27px; }
   .price-row { display: grid; grid-template-columns: 1fr 1fr; }
   .price-row .price-box:last-child { grid-column: span 2; }
   .section { padding: 32px 0; }
+  #panel-home .quick-nav + .wrap > .section:first-child,
+  #panel-home > .wrap > .section:first-child { padding-top: 11px; }
   .section-head h2 { font-size: 22px; }
   .map-shell { height: 330px; }
   .map-popup { padding: 11px; }
