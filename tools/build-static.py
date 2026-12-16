@@ -33,7 +33,7 @@ KREAM_CHECKED_KO = "11월 17일"     # 위 날짜의 화면 표기
 # KREAM 공개 체결 시세 파일 — 홈·시세 가이드만 이 파일을 읽는다(2026-12-11 분리).
 # load_data() 가 모듈 로드 중에 불리므로 상수는 여기에서 정의한다.
 KREAM_DATA_JS = "assets/js/kream-data.js"
-LAST_MOD = "2026-12-14"           # 이번에 생성한 정적 페이지의 lastmod
+LAST_MOD = "2026-12-16"           # 이번에 생성한 정적 페이지의 lastmod
 GA_ID = "G-LWRMBRD0X9"
 CSS_V = "10"
 NEWS_CSS_V = "5"
@@ -351,6 +351,46 @@ def operator_ld():
     }
 
 
+# 구조화 데이터 dateModified — 「그 내용을 실제로 확인·수정한 날」.
+# 2026-12-16 애드센스 보완(#749·#758): 카드·세트·가이드 구조화 데이터가 전부
+# 2026-11-27 에 멈춰 있는데 본문에는 2026-12-10 공식 DB 확인·12-11 KREAM 확인이
+# 들어 있던 불일치를 고쳤습니다. 내용별 확인일을 쓰고, 일괄로 오늘 날짜를 넣지 않습니다.
+#   · 카드 도감·심층 카드 ← 공식 카드 DB 확인일(card-deep.json checked)
+#   · 얇은 카드           ← 문구를 다시 쓴 날(2026-12-16)
+#   · 세트·세트 도감       ← 정가·구성·시세 표기를 마지막으로 확인한 날(2026-12-11)
+#   · 가이드              ← KREAM 시세 확인일(2026-12-11), FAQ는 문구를 고친 날(2026-12-16)
+# 사이트맵 lastmod(내용 출처의 커밋일)와는 다른 값일 수 있습니다 — 둘은 뜻이 다릅니다.
+#
+# 2026-12-16 #810 리나 검수 2번 — dateModified 가 그 내용을 담은 커밋 시각보다 앞서면 안 됩니다.
+# 09:00 은 이 사이트가 쓰는 「그날 작업 시각」 표기인데, 앞 커밋(f57037a, 04:35 KST)보다 뒤라
+# 미래 표기로 보였습니다. 지금은 아래처럼 나눕니다.
+#   · 얇은 카드·소식 목록 ← 이번 커밋에서 문구를 다시 쓰는 시각(TODAY_FIX, 12-16 09:00 KST).
+#     이 수정을 담은 커밋은 09:00 뒤에 올라가므로 미래가 아닙니다.
+#   · FAQ               ← 문구를 실제로 고친 f57037a 커밋 시각(12-16 04:35 KST).
+TODAY_FIX = "2026-12-16T09:00:00+09:00"
+THIN_CARD_UPDATED = TODAY_FIX
+NEWS_INDEX_UPDATED = TODAY_FIX      # 12-16 소식 1편이 목록에 붙은 날
+SET_UPDATED = "2026-12-11T09:00:00+09:00"
+GUIDE_UPDATED = "2026-12-11T09:00:00+09:00"
+FAQ_CHANGED = "2026-12-16"          # guides/faq.html 문구를 고친 날(사이트맵 lastmod 에도 같이 쓴다)
+FAQ_UPDATED = "2026-12-16T04:35:00+09:00"   # f57037a 커밋 시각 — 문구를 고친 실제 시각
+
+
+def default_modified(path):
+    """페이지 종류별 dateModified. 얇은 카드는 card_page 가 따로 넘깁니다."""
+    if path.startswith("cards/"):          # 카드 도감·심층 카드 — 공식 카드 DB 확인일
+        return DEEP_CHECKED + "T09:00:00+09:00"
+    if path.startswith("sets/"):
+        return SET_UPDATED
+    if path == "news/index.html":         # 소식 목록 — 새 소식이 붙은 날
+        return NEWS_INDEX_UPDATED
+    if path == "guides/faq.html":
+        return FAQ_UPDATED
+    if path.startswith("guides/"):
+        return GUIDE_UPDATED
+    return MODIFIED_AT
+
+
 def article_ld(path, headline, description, section=None, author=None, date_modified=None):
     """가이드·도감 페이지의 글 정보.
 
@@ -367,7 +407,7 @@ def article_ld(path, headline, description, section=None, author=None, date_modi
         "url": url,
         "image": [OG_IMAGE],
         "datePublished": PUBLISHED_AT,
-        "dateModified": date_modified or MODIFIED_AT,
+        "dateModified": date_modified or default_modified(path),
         "inLanguage": "ko-KR",
         "author": author or {"@type": "Organization", "name": SITE_NAME, "url": SITE_HOME},
         "publisher": publisher_ld(),
@@ -384,7 +424,7 @@ def article_ld(path, headline, description, section=None, author=None, date_modi
     return d
 
 
-def collection_ld(path, name, description, list_items, about_name=None):
+def collection_ld(path, name, description, list_items, about_name=None, date_modified=None):
     """목록·도감 페이지 정보. list_items는 ListItem dict 목록."""
     url = page_url(path)
     d = {
@@ -408,7 +448,7 @@ def collection_ld(path, name, description, list_items, about_name=None):
             "height": 630,
         },
         "datePublished": PUBLISHED_AT,
-        "dateModified": MODIFIED_AT,
+        "dateModified": date_modified or default_modified(path),
         "publisher": publisher_ld(),
         "mainEntity": {
             "@type": "ItemList",
@@ -1129,9 +1169,40 @@ def guide_market():
     )
 
 
+# 2026-12-16 애드센스 보완 — FAQ 문답 문구 교체분(본문·JSON-LD 에 같이 적용됩니다).
+#  ① 재고 안내: 홈('GS25·CU·이마트24 조회, 세븐일레븐은 매장 위치만')과 같은 표기로.
+#  ② 리셀가: KREAM 확인일을 데이터셋별로 밝힙니다 — 미개봉 박스 즉시구매는 2026-11-17,
+#     카드별 최근 체결은 2026-12-11(시세·팝수 가이드의 표). 두 값을 '12-11' 하나로
+#     적으면 11-17 에 확인한 박스 값을 12-11 확인으로 속이게 됩니다.
+FAQ_ANSWER_FIXES = {
+    "포켓몬카드모아에 보이는 재고는 실제인가요?": (
+        "매장 위치·이름은 카카오맵 실제 장소 데이터입니다. 재고는 GS25·CU·이마트24 앱에서 "
+        "조회한 실제 수량만 표시하고, 세븐일레븐은 정책상 재고를 제공하지 않아 매장 위치만 "
+        "안내합니다. 재고가 0으로 확인되면 「없음」, 수량을 받지 못한 매장은 「미조회」로 "
+        "표시합니다. 샘플·추정 수량은 쓰지 않습니다. 조회 시점 기준이므로 방문 전에는 "
+        "각 편의점 공식 앱과 매장 전화로 확인하세요."
+    ),
+    "리셀가는 어느 정도면 비싼 건가요?": (
+        "정가 기준으로 계산하세요. 박스 70,000원은 팩당 3,500원입니다. KREAM 미개봉 박스 "
+        "즉시구매가는 슈링크 76,000원(팩당 3,800원, +9%), 논슈링크 72,000원(팩당 3,600원, +3%)이고 "
+        "배송비는 별도입니다(2026-11-17 확인). 카드 한 장의 최근 체결가는 2026-12-11 확인 값을 "
+        "시세·팝수 가이드에 따로 정리해 두었습니다. 배송비를 더한 박스 총액은 정가보다 약 7~16% "
+        "높습니다. 가이드 탭의 계산기에 금액을 넣으면 바로 환산됩니다."
+    ),
+}
+
+
 def guide_faq():
     path = "guides/faq.html"
-    faq = DATA["faq"]
+    # 2026-12-16 애드센스 보완(#749·#760): FAQ만 재고를 '이마트24·CU·세븐일레븐 실시간 조회'로
+    # 적어 홈('GS25·CU·이마트24 조회, 세븐일레븐은 매장 위치만')과 어긋났습니다. 홈과 같은 표기로
+    # 바로잡습니다. 이 문답의 정본은 data.js 의 faq 이지만, data.js 는 카드·세트·가이드의 lastmod
+    # 내용 출처라 한 줄만 고쳐도 47개 URL 의 lastmod 가 통째로 밀립니다. 그래서 문구만 여기서 바꿉니다.
+    # (다음에 FAQ를 data.js 밖 assets/data/faq.json 으로 옮길 때 정본을 하나로 합치면 됩니다.)
+    faq = [
+        {**q, "a": FAQ_ANSWER_FIXES.get(q["q"], q["a"])}
+        for q in DATA["faq"]
+    ]
     facts = DATA["facts"]
     items = "".join(
         f"<details class=\"qa\"{' open' if i < 2 else ''}><summary>{e(q['q'])}</summary><p>{e(q['a'])}</p></details>"
@@ -1154,8 +1225,9 @@ def guide_faq():
 <tr><td>세트 수록</td><td>176종(기본 103종)</td></tr>
 <tr><td>확정 봉입</td><td>팩마다 30주년 피카츄 1장 + 기본 에너지 1장</td></tr>
 <tr><td>피카츄 30종</td><td>017~046번 · 30명의 일러스트레이터</td></tr>
-<tr><td>KREAM 미개봉</td><td>슈링크 76,000원 · 논슈링크 72,000원 ({KREAM_CHECKED_KO} 확인)</td></tr>
+<tr><td>KREAM 미개봉</td><td>슈링크 76,000원 · 논슈링크 72,000원 (박스 {KREAM_CHECKED} 확인)</td></tr>
 </tbody></table></div>
+<p class="note">KREAM 확인일은 값마다 다릅니다 — 미개봉 박스 즉시구매가는 {KREAM_CHECKED}, 카드별 최근 체결가는 2026-12-11(시세·팝수 가이드의 표)에 확인한 값입니다.</p>
 
 <h2>이 답의 근거</h2>
 <ul>{src}</ul>
@@ -1175,6 +1247,8 @@ def guide_faq():
             "@context": "https://schema.org",
             "@type": "FAQPage",
             "inLanguage": "ko",
+            # 2026-12-16 애드센스 보완 — 이 페이지의 문답을 마지막으로 고친 날.
+            "dateModified": FAQ_UPDATED,
             "mainEntity": [
                 {
                     "@type": "Question",
@@ -1365,39 +1439,55 @@ def about_page():
 # 그래서 문장을 통째로 복사하지 않고 카드 자신의 속성(이름·레어도·번호·일러스트·
 # 수록 세트·정가·세트 내 위치)에서 조합한다. 레어도 풀네임이 확인되지 않은 표기는
 # 확장자를 지어내지 않고 "표기"로만 설명한다.
+# 레어도 설명(무엇인지)과 수집 조언(어떻게 볼지)을 나눠 둡니다.
+# 2026-12-16 애드센스 보완: 두 사전이 같은 말을 되풀이해 한 카드 페이지 안에서
+# 「세트 완성 때 마지막에 남는다」 같은 문장이 두 번 나오던 문제를 고쳤습니다.
+#   · RARITY_GLOSS — 그 등급이 무엇인지(정의). 한 문장.
+#   · TAG_POINT   — 그 카드를 살 때·모을 때 무엇을 볼지(조언). 정의와 겹치지 않게.
 RARITY_GLOSS = {
-    "RR": ("더블 레어", "박스 하나에서 여러 장이 나오는 편이라, 원하는 카드 1장은 싱글로 구하는 쪽이 빠를 때가 많습니다."),
-    "SR": ("슈퍼 레어", "같은 이름의 카드라도 RR 사양과 가격대가 크게 갈리므로, 살 때는 사양 표기를 먼저 확인해야 합니다."),
-    "SAR": ("스페셜 아트 레어", "세트에서 수집 수요가 가장 큰 등급에 속해, 같은 포켓몬의 일반 사양과 시세 차이가 크게 벌어집니다."),
-    "AR": ("아트 레어", "전투 성능보다 그림 자체를 모으는 목적이 커서, 세트를 완성할 때 마지막까지 남는 경우가 많습니다."),
-    "UR": ("울트라 레어", "이 사이트가 정리한 대표 카드 기준으로도 세트당 1~3종만 실려 있는 상위 사양입니다."),
-    "MUR": ("메가 시리즈 최상위 등급", "「어비스아이」에서 1종만 쓰였고, 이 세트에서 시세가 가장 높은 카드가 이 등급에서 나옵니다."),
-    "BWR": ("「블랙볼트」 계열 최상위 등급", "이 세트에서는 최고가 카드가 BWR로 꼽힙니다."),
-    "FUR": ("30주년 세트에서 처음 쓰인 등급", "2종만 수록되어, 이 세트에서 가장 구하기 어려운 등급 가운데 하나입니다."),
-    "RGB": ("30주년 세트에서만 쓰인 카드", "번호 대신 R/RGB·G/RGB·B/RGB로 표기되는 뮤 3종입니다."),
-    "복각": ("복각 카드", "원본 세트를 구하지 못했을 때 대안이 되지만, 원판과 가격은 다릅니다."),
-    "에너지": ("기본 에너지 카드", "30주년 팩에는 기본 에너지 1장이 확정 봉입됩니다."),
-    "피카츄 30종": ("30명의 일러스트레이터가 그린 피카츄 시리즈", "1박스가 20팩이라 한 박스로 30종을 다 모으기는 어렵습니다."),
-    "덱": ("구축덱 고정 구성 카드", "팩에서 랜덤으로 나오는 카드가 아니라 덱을 사면 함께 오는 카드입니다."),
+    "RR": ("더블 레어", "박스 하나에서 여러 장이 나오는 기본 상위 등급입니다."),
+    "SR": ("슈퍼 레어", "풀아트 일러스트를 넣은 사양으로, 같은 이름의 일반 카드와 그림이 다릅니다."),
+    "SAR": ("스페셜 아트 레어", "일반 사양과 다른 그림을 크게 넣은 수집용 사양입니다."),
+    "AR": ("아트 레어", "카드 한 장에 일러스트를 크게 넣은 사양입니다."),
+    "UR": ("울트라 레어", "골드·에칭 계열로 마감한 상위 사양입니다."),
+    "MUR": ("메가 시리즈 최상위 등급", "「어비스아이」에서 1종만 쓰인 등급입니다."),
+    "BWR": ("「블랙볼트」 계열 최상위 등급", "이 세트에서 가장 높은 등급입니다."),
+    "FUR": ("30주년 세트에서 처음 쓰인 등급", "이 세트에 2종만 수록됐습니다."),
+    "RGB": ("30주년 세트 전용 표기", "뮤 3종에만 붙는 표기입니다."),
+    "복각": ("복각 카드", "원본 세트에 있던 카드를 이 세트에 다시 넣은 사양입니다."),
+    "에너지": ("기본 에너지 카드", "덱을 짜려면 반드시 들어가는 카드입니다."),
+    "피카츄 30종": ("피카츄 30종", "017~046번으로 나뉘어 있습니다."),
+    "덱": ("구축덱 고정 구성 카드", "팩에서 랜덤으로 나오지 않는 카드입니다."),
 }
 
 TAG_POINT = {
-    "fur": "세트를 대표하는 신규 표기라 박스에서 마주치기 어렵고, 같은 포켓몬의 다른 사양과 가격 차이가 크게 벌어지는 카드입니다.",
-    "mur": "세트에서 한 종만 나오는 최상위 카드로, 박스를 여러 개 열어도 만나기 어렵습니다.",
-    "bwr": "세트 최고가로 꼽히는 카드라, 싱글 시세가 박스 정가를 웃도는 경우가 있습니다.",
+    "fur": "박스에서 마주치기 어려운 표기라, 구할 때는 싱글 매물을 먼저 보게 됩니다.",
+    "mur": "박스를 여러 개 열어도 만나기 어려워 싱글 위주로 거래됩니다.",
+    "bwr": "세트 최고가로 꼽히는 카드라, 싱글 시세를 먼저 확인하는 편이 좋습니다.",
     "sar": "같은 포켓몬의 일반 사양과 그림이 달라, 성능과 별개로 수집 수요가 붙습니다.",
-    "ar": "그림을 모으는 쪽에서 찾는 카드라, 세트를 완성할 때 마지막에 남는 경우가 많습니다.",
-    "sr": "풀아트 사양이라 일반 카드와 가격대가 다릅니다. 같은 이름의 카드라도 사양을 먼저 확인하세요.",
-    "ur": "골드·에칭 계열의 상위 사양으로, 세트마다 수록 수가 적습니다.",
-    "rr": "덱을 맞출 때 기준이 되는 하이 레어도입니다. 박스에서 여러 장이 나오므로 싱글로 구하는 편이 빠를 수 있습니다.",
-    "classic": "복각 카드라 원본 세트를 구하지 못해도 이 세트에서 만날 수 있습니다. 원판과 가격은 따로 봐야 합니다.",
-    "pika": "30명의 일러스트레이터가 그린 피카츄 계열로, 30종을 모으는 수집 목표의 한 장입니다.",
-    "energy": "덱 구성에 필요한 기본 에너지입니다. 팩에서 확정 봉입되는 카드라 시세는 낮은 편입니다.",
-    "deck": "구성이 고정된 덱 상품이라, 레어도보다 어떤 카드가 들어 있는지가 구매 기준이 됩니다.",
+    "ar": "그림을 보려고 모으는 카드라, 세트를 완성할 때 마지막까지 남는 경우가 많습니다.",
+    "sr": "같은 이름의 카드라도 RR 사양과 가격대가 갈리므로, 살 때 사양 표기를 먼저 확인하세요.",
+    "ur": "대표 카드 기준으로도 세트당 1~3종만 실려 물량이 적습니다.",
+    "rr": "원하는 1장만 필요하다면 박스를 뜯기보다 싱글로 구하는 쪽이 빠를 때가 많습니다.",
+    "classic": "원본 세트를 구하지 못했을 때 대안이 되지만, 원판과 가격은 따로 봐야 합니다.",
+    "pika": "시리즈 단위로 모으는 카드라, 원하는 작가의 한 장만 골라 사는 방법도 있습니다.",
+    "energy": "덱을 새로 짜거나 카드가 모자랄 때 채우는 용도로 찾습니다.",
+    "deck": "레어도보다 어떤 카드가 들어 있는지가 구매 기준이 됩니다.",
 }
 
 # 카드 문장은 템플릿을 돌려쓰지 않고, 그 카드·그 세트에서 실제로 계산되는 값으로만 만든다.
 # (같은 문장을 120장에 복사하면 페이지마다 다른 설명이라는 심사 기준을 스스로 무너뜨린다.)
+
+
+def josa_wa(word):
+    """받침에 따라 「와/과」를 고릅니다(카드 이름 뒤에 붙일 때). 한글이 아니면 「과」."""
+    word = (word or "").strip()
+    if not word:
+        return "과"
+    code = ord(word[-1])
+    if 0xAC00 <= code <= 0xD7A3:
+        return "과" if (code - 0xAC00) % 28 else "와"
+    return "과"
 
 
 def _clip(text, limit):
@@ -1443,11 +1533,11 @@ def card_page(s, c):
     else:
         lead = f"{short}({code}) {s['release']} 발매 세트에 수록된 카드입니다."
 
-    rar_p = f"<strong>{e(rar)}</strong> 표기는 {rar_label}입니다. {rar_gloss}"
-    if len(same_rar) > 1:
-        rar_p += f" 이 세트에서 정리한 대표 카드 {rep_total}종 가운데 {e(rar)} 등급은 {len(same_rar)}종입니다."
-    elif rar:
-        rar_p += f" 이 세트에서 정리한 대표 카드 {rep_total}종 가운데 {e(rar)} 등급은 이 한 장입니다."
+    # 표기 이름과 풀네임이 같으면「…표기는 …입니다」를 한 번만 써서 같은 말이 두 번 나오지 않게 합니다.
+    if rar_label and rar_label != rar:
+        rar_p = f"<strong>{e(rar)}</strong> 표기는 {rar_label}입니다. {rar_gloss}"
+    else:
+        rar_p = f"<strong>{e(rar)}</strong>은 {rar_gloss}"
 
     if sid == "starter":
         price_line = (
@@ -1484,7 +1574,22 @@ def card_page(s, c):
         )
     else:
         namesake_html = ""
-    tag_p = TAG_POINT.get(c.get("tag"), "세트 안에서 한 장씩 확인할 때 함께 보면 좋은 카드입니다.")
+    # 두 번째 문단은 그 카드·그 세트에서만 계산되는 값으로 만듭니다(도감 순번·같은 등급 이웃).
+    # 90장이 같은 문장을 복사하지 않게, 순번과 이웃 카드 이름이 페이지마다 달라집니다.
+    # 레어도 칸이 등급명이 아닌 카드(덱·복각·에너지·피카츄 30종·RGB)는 「등급」이라는 말을 쓰지 않습니다.
+    rar_kind = "분류" if rar in ("덱", "복각", "에너지", "피카츄 30종", "RGB") else "등급"
+    neighbors = [x["name"] for x in same_rar if x["id"] != cid][:2]
+    if len(same_rar) > 1:
+        point_p = (
+            f"이 카드는 {e(short)} 대표 {rep_total}종 가운데 {order}번째로 실었고, "
+            f"같은 {e(rar)} {rar_kind} {len(same_rar)}종 중에서는 "
+            + "·".join(e(n) for n in neighbors)
+            + josa_wa(neighbors[-1] if neighbors else "")
+            + " 나란히 놓입니다."
+        )
+    else:
+        point_p = f"이 카드는 {e(short)} 대표 {rep_total}종 가운데 {order}번째로 실었습니다."
+    point_p += " " + TAG_POINT.get(c.get("tag"), "세트 안에서 한 장씩 확인할 때 함께 보면 좋은 카드입니다.")
 
     siblings = [x for x in s["cards"] if x["id"] != cid]
     siblings.sort(key=lambda x: ((x.get("rarity") or "") == rar, x.get("num") or ""), reverse=True)
@@ -1568,14 +1673,22 @@ def card_page(s, c):
         desc = _clip(deep["paras"][0] if deep.get("paras") else note, 150)
     else:
         deep_paras = ""
+        # 메타 설명·og·JSON-LD 설명도 본문처럼 그 카드에서만 나오는 값으로 씁니다(#810 4번).
+        # 예전에는 90장이 「레어도와 세트 정가, 세트 안에서의 위치를 정리했습니다.」를 그대로
+        # 복사했는데, 이제는 도감 순번·카드 번호가 들어가 카드마다 다른 문장이 됩니다.
+        num_txt = f"카드 번호 {num} · " if num else ""
+        note_txt = (_clip(note, 70) + " ") if note else ""
+        rar_txt = f"({rar})" if rar else ""
+        price_txt = (f"세트 정가 {won(s['packPrice'])}." if sid == "starter"
+                     else f"발매 {s['release']} · 1팩 {won(s['packPrice'])}.")
         desc = (
-            f"{short}에 수록된 {name}({rar}) 카드. {_clip(note, 70)} "
-            f"발매 {s['release']} · 1팩 {won(s['packPrice'])}. 레어도와 세트 정가, 세트 안에서의 위치를 정리했습니다."
+            f"{short} 대표 {rep_total}종 가운데 {order}번째로 실은 {name}{rar_txt} 카드. "
+            f"{note_txt}{num_txt}{price_txt}"
         )
     title = f"{name} ({rar}) — {short} 수록 카드·레어도·정가 | {SITE_NAME}"
 
     intro_p = f"<p>{lead} {e(note)}</p>" if not deep else ""
-    detail_html = deep_paras if deep else f"<p>{rar_p}</p>\n  <p>{tag_p}</p>"
+    detail_html = deep_paras if deep else f"<p>{rar_p}</p>\n  <p>{point_p}</p>"
     deep_source = (
         f'<p class="note">카드 번호·레어도·기술 문구는 포켓몬 카드 게임 공식 카드 DB에서 {DEEP_CHECKED} 확인했습니다. '
         "카드 이미지를 눌러 나오는 원본도 같은 공식 DB이며, 이미지 저작권은 각 권리자에게 있습니다.</p>\n"
@@ -1611,7 +1724,13 @@ def card_page(s, c):
                 {"@type": "ListItem", "position": 4, "name": name, "item": page_url(path)},
             ],
         },
-        article_ld(path, f"{name} — {short} {rar} 카드 정리", desc, section="카드 도감"),
+        article_ld(
+            path,
+            f"{name} — {short} {rar} 카드 정리",
+            desc,
+            section="카드 도감",
+            date_modified=None if deep else THIN_CARD_UPDATED,
+        ),
     ]
 
     # 카드 한 장의 사실 정보는 Article.about(Thing)으로 붙인다.
@@ -2117,6 +2236,9 @@ def declared_date(relpath):
 
 def lastmod_for(path):
     """페이지 하나의 lastmod(YYYY-MM-DD). 정할 수 없으면 None."""
+    if path == "guides/faq.html":
+        # 2026-12-16 애드센스 보완 — 재고 안내·KREAM 확인일 문구를 이 날 고쳤습니다.
+        return FAQ_CHANGED
     if path == "about.html":
         return ABOUT_UPDATED
     if path == "privacy.html":

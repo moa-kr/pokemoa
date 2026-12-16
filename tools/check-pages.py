@@ -12,6 +12,7 @@
   · sitemap.xml: 대응하는 색인 페이지가 없는 URL 이 없는지
   · sitemap.xml: lastmod 가 전부 같은 날짜가 아닌지(레이아웃 빌드가 덮어쓴 신호)
   · index.html: 애드센스 스크립트 1회, 빈 상태·로딩 문구(「표시 중 0곳」「불러오는 중」「확인하는 중」) 없음
+  · ig.html·nb.html·offline.html: 광고 로더 규칙만 따로 확인(검사 수치에 포함되지 않음)
 
     python3 tools/check-pages.py        # 검사만
 종료 코드 0 = 오류 없음, 1 = 오류 있음.
@@ -168,7 +169,9 @@ def main():
     # 색인 대상이 아닌 곁다리 페이지(ig 리다이렉트 허브·nb·offline·preview 스냅샷)도
     # 광고 로더 규칙은 같이 지킨다 — noindex 인데 광고 스크립트가 남아 있으면
     # 광고 심사에서 「색인도 안 되는 중복 페이지에 광고」로 보인다(2026-12-11 preview 에서 발견).
-    for name in ("404.html", "ig.html", "nb.html", "offline.html", "pokemoa-preview.html"):
+    side_names = [n for n in ("ig.html", "nb.html", "offline.html", "pokemoa-preview.html")
+                  if (ROOT / n).exists()]
+    for name in ("404.html",) + tuple(side_names):
         f = ROOT / name
         if not f.exists():
             continue
@@ -237,6 +240,23 @@ def main():
         errors.append("index.html: 데이터 요약 마커 없음")
 
     print(f"검사한 페이지 {len(files)} · sitemap URL {len(locs)}")
+    # 2026-12-16 #810 리나 검수 4번 — 154·158·161 처럼 숫자가 달라 보이는 건 측정 범위가 달라서입니다.
+    # 검사 수치를 내놓을 때 범위를 같이 찍어 두 문장이 같은 것을 세고 있는지 바로 보이게 합니다.
+    per = {"cards": 0, "news": 0, "sets": 0, "guides": 0}
+    for f in files:
+        top = f.relative_to(ROOT).parts[0] if f.parent != ROOT else "(root)"
+        if top in per:
+            per[top] += 1
+    idx = sum(1 for r in robots_by.values() if r and "noindex" not in r)
+    noi = len(robots_by) - idx
+    print(
+        f"  측정 범위  검사 {len(files)} = 색인 {idx} + noindex {noi}"
+        f" · 생성기 산출 {len(files) - 4} (홈 1·카드 {per['cards']}·소식 {per['news']}"
+        f"·세트 {per['sets']}·가이드 {per['guides']}) + about·privacy·terms·404 4"
+        f" / 색인 {idx} = sitemap {len(locs)}"
+        f" · 여기에 곁다리 {len(side_names)}페이지(ig·nb·offline 등, 규칙만 확인)를 더하면 "
+        f"{len(files) + len(side_names)}"
+    )
     for w in warns:
         print(f"  warn  {w}")
     for e in errors:
