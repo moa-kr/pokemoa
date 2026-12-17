@@ -33,11 +33,13 @@
    v18(2026-12-16, 사이트 v4.111) — 폰 폭 「정가 구매처」(#panel-home) 위 여백을 다른 4개 탭과
    맞춤(.hero margin-top 10px · 첫 노출 섹션 padding-top 11px). 자산은 종전처럼 캐시하지 않고,
    열어 둔 탭이 옛 서비스 워커를 붙들지 않게 이름만 올립니다.
+   v19(2026-12-17) — GS25 재고 0곳·일시 차단(CloudFront 403)일 때 진행률 행에 「로그인 연동 전」
+   대신 「조회 완료 · 0곳 확인」을 적도록 수정(app.js?v=199). 자산은 캐시하지 않고 이름만 올립니다.
    v15(2026-12-09, 사이트 v4.105) — 재고 신선도 표시(마지막 갱신 시각·지연·중계 끊김).
    같은 이유로 오프라인 캐시 이름만 한 단계 올립니다(자산은 종전처럼 캐시하지 않음).
    ========================================================================= */
 
-const CACHE = 'pokemoa-offline-v18';
+const CACHE = 'pokemoa-offline-v19';
 const OFFLINE_URL = new URL('offline.html', self.registration.scope).href;
 
 self.addEventListener('install', (event) => {

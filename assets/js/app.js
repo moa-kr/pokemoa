@@ -1048,10 +1048,13 @@
       if (!n && isFinite(Number(s.count))) n = Number(s.count);
       if (!n) {
         var why = String(s.note || "");
-        if (/GS25|로그인 세션|GS25_ACCESS_TOKEN/.test(why)) {
+        /* 재고 0곳과 일시 차단(CloudFront 403)은 모두 「조회 완료 · 0곳 확인」으로 적는다.
+           「로그인 연동 전」은 실제 GS25 로그인 세션·토큰이 없을 때만이다 — note 에 브랜드명
+           "GS25" 가 들어 있다는 이유만으로 로그인 미연동으로 단정하지 않는다. */
+        var blocked = /차단|403|cloudfront/i.test(why);
+        var needsLogin = !blocked && /로그인\s*세션|GS25_ACCESS_TOKEN|미설정|토큰이\s*없|다시\s*로그인|로그인\s*필요|토큰[^.]{0,20}(만료|거절)/.test(why);
+        if (needsLogin) {
           bpSet(id, 100, "로그인 연동 전 · 매장 위치만", "off");
-        } else if (/차단|403/.test(why)) {
-          bpSet(id, 100, "일시 차단 · 매장 위치만", "off");
         } else {
           bpSet(id, 100, "조회 완료 · 0곳 확인", "done");
         }
