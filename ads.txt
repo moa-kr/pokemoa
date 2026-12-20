@@ -1,1 +1,5 @@
 google.com, pub-2702295880931505, DIRECT, f08c47fec0942fa0
+# 카카오 애드핏(AdFit) 투트랙 대비 — 2026-12-21 (v4.113)
+# 제휴 승인 후 카카오가 발급한 ads.txt 레코드를 아래 주석을 풀고 그 한 줄을 그대로 적습니다.
+# (플래그·광고 단위 코드는 assets/js/ads-config.js 의 adfit 블록에 넣습니다.)
+# kakao.com, <AdFit 발급 레코드>

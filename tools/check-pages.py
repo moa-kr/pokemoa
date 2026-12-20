@@ -134,7 +134,7 @@ def check_page(path):
 
 
 def check_ads_config():
-    """하단 광고 설정 파일이 규칙대로 있는지 — 게시자 ID 와 enabled·bottomSlot 키가 있는지."""
+    """하단 광고 설정 파일이 규칙대로 있는지 — 애드센스 게시자 ID·슬롯 키와 애드핏(투트랙) 블록."""
     p = ROOT / "assets/js/ads-config.js"
     if not p.exists():
         errors.append("assets/js/ads-config.js: 파일 없음")
@@ -145,8 +145,35 @@ def check_ads_config():
     for key in ('enabled', 'bottomSlot'):
         if not re.search(rf"\b{key}:", txt):
             errors.append(f"assets/js/ads-config.js: {key} 키가 없음")
-    if not (ROOT / "assets/js/ads-slot.js").exists():
+    # 카카오 애드핏(AdFit) 투트랙 대비 — 2026-12-21 v4.113. 기본 OFF(adfit.enabled:false) 블록이 있어야 한다.
+    afit = re.search(r"adfit:\s*\{([^}]*)\}", txt, flags=re.S)
+    if not afit:
+        errors.append("assets/js/ads-config.js: adfit(애드핏) 설정 블록이 없음")
+    else:
+        block = afit.group(1)
+        for key in ('enabled', 'unitId', 'width', 'height'):
+            if not re.search(rf"\b{key}:", block):
+                errors.append(f"assets/js/ads-config.js: adfit.{key} 키가 없음")
+        if not re.search(r"\benabled:\s*false\b", block):
+            warns.append("assets/js/ads-config.js: adfit.enabled 가 기본 OFF(false)가 아님 — 승인 전인지 확인")
+    slot_js = ROOT / "assets/js/ads-slot.js"
+    if not slot_js.exists():
         errors.append("assets/js/ads-slot.js: 파일 없음")
+    else:
+        js = slot_js.read_text(encoding="utf-8")
+        for needle, label in (("kakao_ad_area", "애드핏 ins(kakao_ad_area)"),
+                              ("t1.kakaocdn.net/kas/static/ba.min.js", "애드핏 SDK(ba.min.js)"),
+                              ("DAN-[A-Za-z0-9]+", "애드핏 단위 코드 형식(DAN-…)")):
+            if needle not in js:
+                errors.append(f"assets/js/ads-slot.js: {label} 처리 없음")
+    ads_txt = ROOT / "ads.txt"
+    if not ads_txt.exists():
+        errors.append("ads.txt: 파일 없음")
+    else:
+        first = [line.strip() for line in ads_txt.read_text(encoding="utf-8").splitlines()
+                 if line.strip() and not line.strip().startswith("#")]
+        if "google.com, pub-2702295880931505, DIRECT, f08c47fec0942fa0" not in first:
+            errors.append("ads.txt: Google AdSense 레코드가 없음")
 
 
 def main():
