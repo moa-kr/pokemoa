@@ -103,8 +103,8 @@ AD_SLOT_BOTTOM = (
 def ad_scripts(r):
     """하단 광고 슬롯 스크립트 — 설정(ads-config.js)을 먼저, 슬롯(ads-slot.js)은 defer 로."""
     return (
-        f'<script src="{r}assets/js/ads-config.js?v=2"></script>\n'
-        f'<script src="{r}assets/js/ads-slot.js?v=2" defer></script>\n'
+        f'<script src="{r}assets/js/ads-config.js?v=3"></script>\n'
+        f'<script src="{r}assets/js/ads-slot.js?v=3" defer></script>\n'
     )
 
 # 구조화 데이터에 쓰는 실제 자산 URL(라이브에서 200으로 열리는 파일만)
