@@ -37,11 +37,13 @@
    대신 「조회 완료 · 0곳 확인」을 적도록 수정(app.js?v=199). 자산은 캐시하지 않고 이름만 올립니다.
    v20(2026-12-21, 사이트 v4.113) — 카카오 애드핏(AdFit) 투트랙 대비: ads-config.js·ads-slot.js(?v=3)에
    애드핏 설정·로더 자리를 추가(기본 OFF). 자산은 종전처럼 캐시하지 않고 이름만 올립니다.
+   v21(2026-12-23, 사이트 v4.114) — 주변 매장·재고 조회·새로고침 버튼 연타 방지 2.5초 쿨타임
+   (app.js?v=200 · map.js?v=172 · style.css?v=209). 자산은 종전처럼 캐시하지 않고 이름만 올립니다.
    v15(2026-12-09, 사이트 v4.105) — 재고 신선도 표시(마지막 갱신 시각·지연·중계 끊김).
    같은 이유로 오프라인 캐시 이름만 한 단계 올립니다(자산은 종전처럼 캐시하지 않음).
    ========================================================================= */
 
-const CACHE = 'pokemoa-offline-v20';
+const CACHE = 'pokemoa-offline-v21';
 const OFFLINE_URL = new URL('offline.html', self.registration.scope).href;
 
 self.addEventListener('install', (event) => {

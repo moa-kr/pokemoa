@@ -488,12 +488,17 @@ window.PokeMoaMap = (function () {
     return null;
   }
 
-  /* 버튼 클릭 — 버튼부터 숨기고 현재 지도 중심으로 조회 시작을 알린다(app.js: selectMapPoint) */
+  /* 버튼 클릭 — 버튼부터 숨기고 현재 지도 중심으로 조회 시작을 알린다(app.js: selectMapPoint).
+     v4.114 — 누르자마자 2.5초 연타 방지 쿨타임을 걸어 같은 자리 재조회가 겹쳐 나가지 않게 한다. */
+  var RESEARCH_CLICK_COOLDOWN_MS = 2500;
   function onResearchClick(ev) {
     if (ev && ev.preventDefault) ev.preventDefault();
+    var b = (ev && ev.currentTarget) || researchButton();
+    if (b && b.__moaCoolUntil && b.__moaCoolUntil > Date.now()) return;
     var c = researchPoint();
     hideResearch();
     if (!c) return;
+    if (b) b.__moaCoolUntil = Date.now() + RESEARCH_CLICK_COOLDOWN_MS;
     st.dragPending = { lat: c.lat, lng: c.lng, radius: st.radius };
     emit("pokemoa:research-here", {
       lat: c.lat,

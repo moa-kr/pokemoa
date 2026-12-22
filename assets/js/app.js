@@ -1965,8 +1965,43 @@
   }
   relayInit();
 
+  /* --------------------------------------------- 연타 방지 쿨타임 (v4.114)
+     주변 매장·실시간 재고 조회는 카카오 장소 검색과 태블릿 중계(/api/nearby)를 부릅니다.
+     같은 버튼을 2~3초 안에 여러 번 눌러도 같은 조회가 겹쳐 나가지 않도록, 누른 순간부터
+     2.5초 동안 버튼을 disabled 로 두고 그 사이 클릭은 조용히 무시합니다.
+     (안내·카운트다운 문구 없이 버튼만 잠깐 흐려지고, 끝나면 스스로 돌아옵니다.) */
+  var CLICK_COOLDOWN_MS = 2500;
+  function clickCooldownActive(el, now) {
+    if (!el || !el.__moaCoolUntil) return false;
+    return el.__moaCoolUntil > (now == null ? Date.now() : now);
+  }
+  function clickCooldownStart(el, ms, now) {
+    if (!el) return false;
+    var t = now == null ? Date.now() : now;
+    if (clickCooldownActive(el, t)) return false;
+    var wait = ms == null ? CLICK_COOLDOWN_MS : ms;
+    el.__moaCoolUntil = t + wait;
+    if ("disabled" in el) el.disabled = true;
+    if (el.classList) el.classList.add("is-cool");
+    clearTimeout(el.__moaCoolTimer);
+    el.__moaCoolTimer = setTimeout(function () {
+      el.__moaCoolUntil = 0;
+      el.__moaCoolTimer = null;
+      if ("disabled" in el) el.disabled = false;
+      if (el.classList) el.classList.remove("is-cool");
+    }, wait);
+    return true;
+  }
+  /* 처음 누름이면 쿨타임을 시작하고 true, 쿨타임 안이면 false(중복 클릭으로 무시). */
+  function clickCooldownPass(el) {
+    if (clickCooldownActive(el)) return false;
+    clickCooldownStart(el);
+    return true;
+  }
+
   if (mapRetry) {
     mapRetry.addEventListener("click", function () {
+      if (!clickCooldownPass(mapRetry)) return;
       if (mapReady) window.PokeMoaMap.retry();
       relayReconnect();
     });
@@ -1974,6 +2009,7 @@
 
   if (geoBtn) {
     geoBtn.addEventListener("click", function () {
+      if (!clickCooldownPass(geoBtn)) return;
       if (mapReady) window.PokeMoaMap.locate();
     });
   }
@@ -2000,6 +2036,7 @@
 
   if (regionBtn) {
     regionBtn.addEventListener("click", function () {
+      if (clickCooldownActive(regionBtn)) return;   /* 연타 방지 — 2.5초 안의 다시 누름은 무시 */
       bp.quiet = false;
       var target = pendingPlace ? { stagedPlace: pendingPlace }
         : pendingPoint ? { stagedPoint: pendingPoint }
@@ -2013,6 +2050,7 @@
         toast("시·도와 시·군·구를 고르거나 동네 이름을 입력해 주세요.");
         return;
       }
+      clickCooldownStart(regionBtn);
       regionBtn.classList.add("is-busy");
       clearTimeout(regionBtnTimer);
       regionBtnTimer = setTimeout(function () { regionBtn.classList.remove("is-busy"); }, 12000);
@@ -3072,6 +3110,7 @@
 
   $$(".radius-btn").forEach(function (btn) {
     btn.addEventListener("click", function () {
+      if (!clickCooldownPass(btn)) return;   /* 반경 변경도 재조회를 부르므로 연타 방지 */
       $$(".radius-btn").forEach(function (b) { b.classList.remove("is-active"); });
       btn.classList.add("is-active");
       filterState.radius = Number(btn.getAttribute("data-radius"));
@@ -3090,6 +3129,7 @@
   var resetBtn = $("#filterReset");
   if (resetBtn) {
     resetBtn.addEventListener("click", function () {
+      if (!clickCooldownPass(resetBtn)) return;   /* 반경을 3km로 되돌리며 재조회할 수 있어 연타 방지 */
       filterState.brand = "all";
       filterState.radius = 3000;
       filterState.stockOnly = true;   /* 기본값(체크)으로 되돌린다 */
