@@ -300,6 +300,10 @@
   var tabBooted = false;
   function showTab(name, opts) {
     if (!panels[name]) name = "map";
+    /* v4.115 — 첫 페인트 전 탭 패널을 가리던 style(index.html #moa-prepaint-tab)을 걷어냅니다.
+       이제 HTML 의 .tab-panel 에는 hidden 이 없으므로, 아래 panels[k].hidden 대입이 탭 표시를 맡습니다. */
+    var prepaintTab = document.getElementById("moa-prepaint-tab");
+    if (prepaintTab) prepaintTab.remove();
     var prevTab = currentTab;
     hideToast(); /* 다른 탭으로 옮기면 지도 안내 토스트가 따라오지 않게 */
     Object.keys(panels).forEach(function (k) {
