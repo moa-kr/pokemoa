@@ -304,6 +304,8 @@
        이제 HTML 의 .tab-panel 에는 hidden 이 없으므로, 아래 panels[k].hidden 대입이 탭 표시를 맡습니다. */
     var prepaintTab = document.getElementById("moa-prepaint-tab");
     if (prepaintTab) prepaintTab.remove();
+    /* v4.115 — 홈 기본 숨김 토글(data-home-hidden="true")의 첫 페인트 전 숨김을 풉니다. */
+    document.documentElement.setAttribute("data-moa-tabs-ready", "true");
     var prevTab = currentTab;
     hideToast(); /* 다른 탭으로 옮기면 지도 안내 토스트가 따라오지 않게 */
     Object.keys(panels).forEach(function (k) {

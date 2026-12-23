@@ -1,5 +1,12 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-home-hidden="false">
+<!-- 홈 기본 숨김 토글(v4.115 · 부장님 #1292) — 이 한 곳만 바꾸면 다시 켜고 끌 수 있습니다.
+     data-home-hidden="false" : 지금 기본값. panel-home·panel-schedule·panel-guide·panel-trends 탭 패널 4개와
+                                hero([data-section="hero"])를 HTML 에서 감추지 않아, JS 없는 크롤러·심사 봇도
+                                본문을 그대로 읽습니다.
+     data-home-hidden="true"  : 예전 기본 숨김으로 되돌립니다. 첫 페인트 전부터 그 4개 패널과 hero 를
+                                display:none 으로 감추고(봇·사용자에게 같은 HTML·CSS), 기본 탭은 「동네에서 찾기」
+                                (panel-map)가 됩니다. 자세한 방법은 README v4.115 · 커밋 메시지 참고. -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -61,6 +68,15 @@
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='9'%20fill='%23F5B301'/%3E%3Crect%20x='7.0'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'/%3E%3Crect%20x='17.5'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E%3Crect%20x='7.0'%20y='17.5'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E%3Cpath%20d='M22.02%2017.46L18.30%2021.59L20.83%2021.59L20.37%2025.04L24.20%2020.91L21.67%2020.91Z'%20fill='%23FFFFFF'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/css/style.css?v=209" fetchpriority="high">
+<!-- 홈 기본 숨김 토글(data-home-hidden="true" 일 때만 적용) — app.js showTab() 이 첫 탭을 고르면
+     html[data-moa-tabs-ready="true"] 가 붙어 이 규칙이 풀리고, 이후 표시는 기존 panels[k].hidden 이 맡습니다. -->
+<style>
+  html[data-home-hidden="true"]:not([data-moa-tabs-ready="true"]) #panel-home,
+  html[data-home-hidden="true"]:not([data-moa-tabs-ready="true"]) #panel-schedule,
+  html[data-home-hidden="true"]:not([data-moa-tabs-ready="true"]) #panel-guide,
+  html[data-home-hidden="true"]:not([data-moa-tabs-ready="true"]) #panel-trends,
+  html[data-home-hidden="true"]:not([data-moa-tabs-ready="true"]) [data-section="hero"] { display: none !important; }
+</style>
 
 <!-- 첫 페인트 전 숨김(pre-paint) — 2026-12-05
      어드민에서 꺼 둔 섹션(첫 화면 소개 · GS25 팝업 등)은 site-config-loader 가
@@ -70,13 +86,14 @@
      <style> 로 넣어, 본문이 그려지기 전에 섹션과 그 ‘바로가기’ 칩을 감춥니다.
      저장값이 없는 첫 방문은 아래 DEFAULT 를 쓰고, 로더가 설정을 적용하면 실제 값으로 다시
      씁니다(섹션을 다시 켜면 곧바로 풀림).
-     v4.115 — DEFAULT 에서 hero([data-section="hero"]) 기본 숨김을 걷어냈습니다. hero 는
-     어드민 설정(navigation.sections hero.visible)이 정하고, JS 없는 크롤러에게도 안내가
-     그대로 보이도록 첫 방문 기본값으로 감추지 않습니다. -->
+     v4.115 — DEFAULT 에서 hero([data-section="hero"]) 기본 숨김을 걷어냈습니다(첫 방문 기본값).
+     hero 노출은 어드민 설정(navigation.sections hero.visible)이 정합니다. 다시 숨기려면
+     <html data-home-hidden="true"> 한 곳만 바꾸면 이 DEFAULT 도 hero 숨김으로 돌아갑니다. -->
 <script>
   (function () {
     try {
-      var DEFAULT = [];
+      var HIDDEN = document.documentElement.getAttribute("data-home-hidden") === "true";
+      var DEFAULT = HIDDEN ? ['[data-section="hero"]'] : [];
       var KEY = "moa:prepaint:v1:pokemoa";
       var MAX_AGE = 2592000000; /* 30일 — 그보다 오래된 저장값은 쓰지 않는다 */
       var list = DEFAULT;
@@ -114,6 +131,8 @@
 <script>
   (function () {
     try {
+      /* 토글이 ON(data-home-hidden="true")이면 위 <style> 이 첫 페인트 전 숨김을 맡으므로 여기서는 건너뜁니다. */
+      if (document.documentElement.getAttribute("data-home-hidden") === "true") return;
       var h = (location.hash || "").replace("#", "");
       var tab = "map";
       if (h === "channels" || h === "stores" || h === "boxStores") tab = "home";
@@ -2058,7 +2077,7 @@
 <script src="assets/js/emart.js?v=141"></script>
 <script src="assets/js/lottemart.js?v=8"></script>
 <script src="assets/js/map.js?v=172"></script>
-<script src="assets/js/app.js?v=201"></script>
+<script src="assets/js/app.js?v=202"></script>
 <!-- 공식 콜라보 — assets/data/collabs.json 을 읽어 일정·소식 > 공식 콜라보 칸을 그립니다. -->
 <script src="assets/js/collabs.js?v=143" defer></script>
 <!-- 카드 게임 소식 — assets/data/cardnews.json 을 읽어 일정·소식 > 카드 게임 소식 칸을 그립니다.
