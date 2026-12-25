@@ -249,6 +249,13 @@
  *   · 태블릿이 v2.6 인 채로도 사이트가 바로 보이도록, 웹(`assets/js/map.js`)이 바코드·상품명으로
  *     같은 보정을 한 번 더 합니다(중계 응답 unit 을 쓰되 하이클래스 바코드는 pack 으로 되돌림).
  *
+ * 2026-12-25 개정(v2.8) — 429 과다 요청 제한 한도 상향(사용자 승인)
+ *   · 429(`rate_limited`)가 잦다는 지적에 따라 사용자가 승인한 값으로 올렸습니다.
+ *     IP당 분당 횟수 기본값 15 → **60회**(RELAY_RATE_LIMIT_PER_MIN), 전체 동시 조회 기본값
+ *     5 → **15건**(RELAY_MAX_CONCURRENT). 환경변수를 주면 종전처럼 그 값이 우선합니다.
+ *   · 캐시 적중은 세지 않는다는 규칙, 초과 시 HTTP 429 + retryAfterSec 90 응답,
+ *     롯데마트 경로의 별도 분당 90회 제한은 그대로입니다.
+ *
  * 주의: 이 서버는 조회만 합니다. 주문·결제·선점 같은 쓰기 요청은 없습니다
  *       (자기 파일을 바꾸는 /admin/update 만 예외).
  */
@@ -261,7 +268,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const cp = require('node:child_process');
 
-const VERSION = '2.7';
+const VERSION = '2.8';
 const SERVICE = 'pokemoa-relay';
 
 const PORT = Number(process.env.PORT || 3100);
@@ -274,12 +281,12 @@ const TIMEOUT_MS = Number(process.env.RELAY_TIMEOUT_MS || 8000);
 const CACHE_MS = Number(process.env.RELAY_CACHE_MS || 300000);
 const CACHE_MAX = Math.max(20, Number(process.env.RELAY_CACHE_MAX || 200));
 
-/* ── v2.1 과다 요청 방어 ──
-   캐시에 없는 요청만 셉니다. IP당 분당 15회, 전체 동시 5건을 넘으면 429 로 돌려보내고
+/* ── v2.1 과다 요청 방어 (v2.8 에서 한도 상향: 분당 15회·동시 5건 → 분당 60회·동시 15건) ──
+   캐시에 없는 요청만 셉니다. IP당 분당 60회, 전체 동시 15건을 넘으면 429 로 돌려보내고
    사이트는 「잠시 후 다시 조회」 안내를 띄웁니다. */
-const RATE_LIMIT_PER_MIN = Math.max(1, Number(process.env.RELAY_RATE_LIMIT_PER_MIN || 15));
+const RATE_LIMIT_PER_MIN = Math.max(1, Number(process.env.RELAY_RATE_LIMIT_PER_MIN || 60));
 const RATE_WINDOW_MS = 60000;
-const MAX_CONCURRENT = Math.max(1, Number(process.env.RELAY_MAX_CONCURRENT || 5));
+const MAX_CONCURRENT = Math.max(1, Number(process.env.RELAY_MAX_CONCURRENT || 15));
 const RATE_LIMITED_MESSAGE = '현재 이용자가 많아 잠시 대기 중입니다. 약 1~2분 뒤에 다시 조회해 주세요.';
 
 /* ── 자가 업데이트(v2.0) — 어드민 「최신 버전 업데이트」 버튼이 부르는 경로 ──
@@ -4156,7 +4163,7 @@ function lotteRemember(key, value) {
 }
 
 /* 롯데마트 조회는 한 번의 지도 조회에 매장 목록 1건 + 점포 재고 6건 안팎을 부른다.
-   기존 편의점 조회 제한(분당 15건)과 섞으면 사이트가 금방 링을 수 있으므로,
+   기존 편의점 조회 제한(분당 60건 · v2.8 상향)과 섞으면 사이트가 금방 링을 수 있으므로,
    이 경로만 따로 분당 제한을 둔다(캐시 응답은 세지 않는다). */
 const LOTTE_RATE_PER_MIN = Math.max(10, Number(process.env.RELAY_LOTTE_RATE_LIMIT_PER_MIN || 90));
 const lotteGuard = { perIp: new Map(), limitedCount: 0, lastLimitedAt: '' };
