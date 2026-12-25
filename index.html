@@ -67,7 +67,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="assets/img/icons/apple-touch-icon-180.png?v=3">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='9'%20fill='%23F5B301'/%3E%3Crect%20x='7.0'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'/%3E%3Crect%20x='17.5'%20y='7.0'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E%3Crect%20x='7.0'%20y='17.5'%20width='7.5'%20height='7.5'%20rx='2.2'%20fill='%23FFFFFF'%20opacity='.55'/%3E%3Cpath%20d='M22.02%2017.46L18.30%2021.59L20.83%2021.59L20.37%2025.04L24.20%2020.91L21.67%2020.91Z'%20fill='%23FFFFFF'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/style.css?v=209" fetchpriority="high">
+<link rel="stylesheet" href="assets/css/style.css?v=210" fetchpriority="high">
 <!-- 홈 기본 숨김 토글(data-home-hidden="true" 일 때만 적용) — app.js showTab() 이 첫 탭을 고르면
      html[data-moa-tabs-ready="true"] 가 붙어 이 규칙이 풀리고, 이후 표시는 기존 panels[k].hidden 이 맡습니다. -->
 <style>
@@ -459,6 +459,20 @@
 
       </div>
 
+      <!-- 쿠팡파트너스 슬롯 — 「정가 구매처」 30th 정가 채널 목록 바로 아래 (v4.117 한 줄 카드형 · 링크 3개) -->
+      <aside class="affiliate affiliate-strip mt-24" data-affiliate-card="coupang-30th" aria-label="쿠팡 파트너스 제휴 상품">
+        <div class="affiliate-strip-head">
+          <span class="affiliate-label">쿠팡 파트너스</span>
+          <span class="affiliate-strip-title">카드 보관·전시에 함께 쓰는 제휴 상품</span>
+        </div>
+        <div class="affiliate-strip-row" role="group" aria-label="쿠팡 파트너스 제휴 상품 링크">
+          <a class="affiliate-strip-item" href="https://coupa.ng/cq5BV0" target="_blank" rel="sponsored noopener" data-affiliate-slot="coupang-30th-widget-1" aria-label="쿠팡 파트너스 제휴 상품 — 포켓몬 카드 탑로더 + 슬리브 세트 50개, 클리어 (쿠팡에서 보기)" title="포켓몬 카드 탑로더 + 슬리브 세트 50개, 1세트, 클리어"><strong class="asi-name">탑로더 + 슬리브 50매</strong><span class="asi-sub">포켓몬 카드 보호 세트</span><span class="asi-go" aria-hidden="true">쿠팡에서 보기 →</span></a>
+          <a class="affiliate-strip-item" href="https://coupa.ng/cq5DGN" target="_blank" rel="sponsored noopener" data-affiliate-slot="coupang-30th-widget-2" aria-label="쿠팡 파트너스 제휴 상품 — BERYFAM 35PT 자석 카드 케이스, UV 차단 (쿠팡에서 보기)" title="BERYFAM 35PT 자석 카드 케이스 고투명 UV 차단 포켓몬 원피스 TCG 스포츠카드"><strong class="asi-name">35PT 자석 카드 케이스</strong><span class="asi-sub">UV 차단 · 고투명</span><span class="asi-go" aria-hidden="true">쿠팡에서 보기 →</span></a>
+          <a class="affiliate-strip-item" href="https://coupa.ng/crgPmX" target="_blank" rel="sponsored noopener" data-affiliate-slot="coupang-30th-widget-3" aria-label="쿠팡 파트너스 제휴 상품 — 슬래브원 피카츄 30주년 원목 전시 액자 (쿠팡에서 보기)" title="슬래브원 포켓몬카드 전시 액자 원목 프레임 피카츄 30주년 카드 보관함, 1개"><strong class="asi-name">피카츄 30주년 원목 액자</strong><span class="asi-sub">슬래브 전시·보관함</span><span class="asi-go" aria-hidden="true">쿠팡에서 보기 →</span></a>
+        </div>
+        <small class="affiliate-disclosure">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</small>
+      </aside>
+
       <p class="src-note mt-16" data-copy="pricingSource">출처: 포켓몬 카드 게임 공식 제품 정보(정가·구성), SSG 공식인증샵 상품 페이지(배송비), 편의점 4사 판매 일정 보도(2026-10-09 세계일보 · 10-20 TCG뉴스 정리). 가격·재고는 판매처와 시점에 따라 달라질 수 있습니다.</p>
     </section>
 
@@ -556,32 +570,6 @@
       <p class="src-note mt-16">출처: 포켓몬코리아 <a href="https://www.pokemonkorea.co.kr/card_vending_machine" target="_blank" rel="noopener">자판기 안내</a>(전국 178곳) · <a href="https://www.pokemonkorea.co.kr/pokemon_cardshop" target="_blank" rel="noopener">공식 카드샵 목록</a>(16곳) 11월 확인, 아트박스 매장·재고 조회 <a href="https://www.poom.co.kr" target="_blank" rel="noopener">POOM</a>. 이마트·롯데마트·홈플러스 위치는 「동네에서 찾기」 지도에서 카카오 장소 검색으로, 토이저러스는 확인한 전국 13곳 좌표로 보여 줍니다(같은 건물 롯데마트는 ‘토이저러스 함께’). 재고·운영 여부는 시점·매장에 따라 달라지므로 방문 전 확인하세요.</p>
     </section>
 
-    <!-- 쿠팡파트너스 슬롯 — 「정가 구매처」 탭 (v4.45: 5개 탭 공통 3열 · 모바일 3개 한 줄) -->
-    <div class="affiliate affiliate-widget-card" data-affiliate-card="coupang-30th">
-      <div class="affiliate-head">
-        <span class="affiliate-label">쿠팡 파트너스</span>
-        <span class="chip chip-line">제휴 상품</span>
-      </div>
-      <div class="affiliate-widget" role="group" aria-label="쿠팡 파트너스 배너 위젯">
-        <div class="affiliate-slot" data-affiliate-slot="coupang-30th-widget-1">
-          <iframe data-aff-src="https://coupa.ng/cq5BV0" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" title="쿠팡 파트너스 제휴 상품 배너" loading="lazy"></iframe>
-          <a class="affiliate-tile" href="https://coupa.ng/cq5BV0" target="_blank" rel="sponsored noopener"><span class="affiliate-tile-kicker">쿠팡 파트너스</span><b>제휴 상품 보기</b><span class="affiliate-tile-arrow" aria-hidden="true">→</span><span class="affiliate-tile-note">배너가 보이지 않으면 이 링크로 이동합니다</span></a>
-        </div>
-        <div class="affiliate-slot" data-affiliate-slot="coupang-30th-widget-2">
-          <iframe data-aff-src="https://coupa.ng/cq5DGN" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" title="쿠팡 파트너스 제휴 상품 배너 2" loading="lazy"></iframe>
-          <a class="affiliate-tile" href="https://coupa.ng/cq5DGN" target="_blank" rel="sponsored noopener"><span class="affiliate-tile-kicker">쿠팡 파트너스</span><b>제휴 상품 보기 2</b><span class="affiliate-tile-arrow" aria-hidden="true">→</span><span class="affiliate-tile-note">배너가 보이지 않으면 이 링크로 이동합니다</span></a>
-        </div>
-        <div class="affiliate-slot" data-affiliate-slot="coupang-30th-widget-3">
-          <iframe data-aff-src="https://coupa.ng/crgPmX" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" title="쿠팡 파트너스 제휴 상품 배너 3 (슬래브원 피카츄 30주년 액자)" loading="lazy"></iframe>
-          <a class="affiliate-tile" href="https://coupa.ng/crgPmX" target="_blank" rel="sponsored noopener"><span class="affiliate-tile-kicker">쿠팡 파트너스</span><b>피카츄 30주년 액자</b><span class="affiliate-tile-arrow" aria-hidden="true">→</span><span class="affiliate-tile-note">배너가 보이지 않으면 이 링크로 이동합니다</span></a>
-        </div>
-      </div>
-      <div class="affiliate-fallback" aria-label="쿠팡 파트너스 제휴 상품 링크">
-        <p class="affiliate-fallback-note">이 환경에서는 쿠팡 파트너스 배너가 표시되지 않습니다. 제휴 상품은 쿠팡에서 직접 확인하실 수 있습니다.</p>
-        <p class="affiliate-fallback-links"><a href="https://coupa.ng/cq5BV0" target="_blank" rel="sponsored noopener">제휴 상품 보기 →</a> · <a href="https://coupa.ng/cq5DGN" target="_blank" rel="sponsored noopener">제휴 상품 보기 2 →</a> · <a href="https://coupa.ng/crgPmX" target="_blank" rel="sponsored noopener">피카츄 30주년 액자 →</a></p>
-      </div>
-      <small class="affiliate-disclosure">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</small>
-    </div>
 
     <!-- -------------------------------------------------- 관리자 문의 안내 -->
     <div class="inquiry-cta">
@@ -840,6 +828,20 @@
       </aside>
     </div>
 
+    <!-- 쿠팡파트너스 슬롯 — 「동네에서 찾기」 지도·매장 목록 바로 아래 (v4.117 한 줄 카드형 · 링크 3개) -->
+    <aside class="affiliate affiliate-strip mt-24" data-affiliate-card="coupang-30th" aria-label="쿠팡 파트너스 제휴 상품">
+      <div class="affiliate-strip-head">
+        <span class="affiliate-label">쿠팡 파트너스</span>
+        <span class="affiliate-strip-title">카드 보관·전시에 함께 쓰는 제휴 상품</span>
+      </div>
+      <div class="affiliate-strip-row" role="group" aria-label="쿠팡 파트너스 제휴 상품 링크">
+        <a class="affiliate-strip-item" href="https://coupa.ng/cq5BV0" target="_blank" rel="sponsored noopener" data-affiliate-slot="coupang-30th-widget-1" aria-label="쿠팡 파트너스 제휴 상품 — 포켓몬 카드 탑로더 + 슬리브 세트 50개, 클리어 (쿠팡에서 보기)" title="포켓몬 카드 탑로더 + 슬리브 세트 50개, 1세트, 클리어"><strong class="asi-name">탑로더 + 슬리브 50매</strong><span class="asi-sub">포켓몬 카드 보호 세트</span><span class="asi-go" aria-hidden="true">쿠팡에서 보기 →</span></a>
+        <a class="affiliate-strip-item" href="https://coupa.ng/cq5DGN" target="_blank" rel="sponsored noopener" data-affiliate-slot="coupang-30th-widget-2" aria-label="쿠팡 파트너스 제휴 상품 — BERYFAM 35PT 자석 카드 케이스, UV 차단 (쿠팡에서 보기)" title="BERYFAM 35PT 자석 카드 케이스 고투명 UV 차단 포켓몬 원피스 TCG 스포츠카드"><strong class="asi-name">35PT 자석 카드 케이스</strong><span class="asi-sub">UV 차단 · 고투명</span><span class="asi-go" aria-hidden="true">쿠팡에서 보기 →</span></a>
+        <a class="affiliate-strip-item" href="https://coupa.ng/crgPmX" target="_blank" rel="sponsored noopener" data-affiliate-slot="coupang-30th-widget-3" aria-label="쿠팡 파트너스 제휴 상품 — 슬래브원 피카츄 30주년 원목 전시 액자 (쿠팡에서 보기)" title="슬래브원 포켓몬카드 전시 액자 원목 프레임 피카츄 30주년 카드 보관함, 1개"><strong class="asi-name">피카츄 30주년 원목 액자</strong><span class="asi-sub">슬래브 전시·보관함</span><span class="asi-go" aria-hidden="true">쿠팡에서 보기 →</span></a>
+      </div>
+      <small class="affiliate-disclosure">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</small>
+    </aside>
+
     <!-- ---------------------------------------------- 지도 탭 한 줄 문의 CTA -->
     <div class="inquiry-cta">
       <div class="inquiry-cta-copy">
@@ -899,32 +901,6 @@
     </details>
 
     <p class="src-note">지도·매장 위치: <a href="https://apis.map.kakao.com/" target="_blank" rel="noopener">카카오맵</a> 장소 검색. GS25·CU·이마트24 재고는 편의점 앱에서 조회한 값만 표시하고, 재고 0으로 확인되면 「없음」, 확인하지 못한 매장은 「미조회」로 표시합니다. <b>오프라인 판매처</b> 중 이마트·롯데마트·홈플러스·아트박스는 카카오 장소 검색으로, 토이저러스는 확인한 전국 13곳 좌표로(같은 건물 롯데마트는 ‘토이저러스 함께’) 위치를 표시하고, 공식 자판기(178곳)와 공인 카드샵(16곳)은 <a href="https://www.pokemonkorea.co.kr/card_vending_machine" target="_blank" rel="noopener">포켓몬코리아 공식 목록</a>으로 <b>위치만</b> 안내합니다.</p>
-    <!-- 쿠팡파트너스 슬롯 — 「동네에서 찾기」 탭 하단 (v4.45: 5개 탭 공통 3열 · 모바일 3개 한 줄) -->
-    <div class="affiliate affiliate-widget-card mt-24" data-affiliate-card="coupang-30th">
-      <div class="affiliate-head">
-        <span class="affiliate-label">쿠팡 파트너스</span>
-        <span class="chip chip-line">제휴 상품</span>
-      </div>
-      <div class="affiliate-widget" role="group" aria-label="쿠팡 파트너스 배너 위젯">
-        <div class="affiliate-slot" data-affiliate-slot="coupang-30th-widget-1">
-          <iframe data-aff-src="https://coupa.ng/cq5BV0" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" title="쿠팡 파트너스 제휴 상품 배너" loading="lazy"></iframe>
-          <a class="affiliate-tile" href="https://coupa.ng/cq5BV0" target="_blank" rel="sponsored noopener"><span class="affiliate-tile-kicker">쿠팡 파트너스</span><b>제휴 상품 보기</b><span class="affiliate-tile-arrow" aria-hidden="true">→</span><span class="affiliate-tile-note">배너가 보이지 않으면 이 링크로 이동합니다</span></a>
-        </div>
-        <div class="affiliate-slot" data-affiliate-slot="coupang-30th-widget-2">
-          <iframe data-aff-src="https://coupa.ng/cq5DGN" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" title="쿠팡 파트너스 제휴 상품 배너 2" loading="lazy"></iframe>
-          <a class="affiliate-tile" href="https://coupa.ng/cq5DGN" target="_blank" rel="sponsored noopener"><span class="affiliate-tile-kicker">쿠팡 파트너스</span><b>제휴 상품 보기 2</b><span class="affiliate-tile-arrow" aria-hidden="true">→</span><span class="affiliate-tile-note">배너가 보이지 않으면 이 링크로 이동합니다</span></a>
-        </div>
-        <div class="affiliate-slot" data-affiliate-slot="coupang-30th-widget-3">
-          <iframe data-aff-src="https://coupa.ng/crgPmX" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" title="쿠팡 파트너스 제휴 상품 배너 3 (슬래브원 피카츄 30주년 액자)" loading="lazy"></iframe>
-          <a class="affiliate-tile" href="https://coupa.ng/crgPmX" target="_blank" rel="sponsored noopener"><span class="affiliate-tile-kicker">쿠팡 파트너스</span><b>피카츄 30주년 액자</b><span class="affiliate-tile-arrow" aria-hidden="true">→</span><span class="affiliate-tile-note">배너가 보이지 않으면 이 링크로 이동합니다</span></a>
-        </div>
-      </div>
-      <div class="affiliate-fallback" aria-label="쿠팡 파트너스 제휴 상품 링크">
-        <p class="affiliate-fallback-note">이 환경에서는 쿠팡 파트너스 배너가 표시되지 않습니다. 제휴 상품은 쿠팡에서 직접 확인하실 수 있습니다.</p>
-        <p class="affiliate-fallback-links"><a href="https://coupa.ng/cq5BV0" target="_blank" rel="sponsored noopener">제휴 상품 보기 →</a> · <a href="https://coupa.ng/cq5DGN" target="_blank" rel="sponsored noopener">제휴 상품 보기 2 →</a> · <a href="https://coupa.ng/crgPmX" target="_blank" rel="sponsored noopener">피카츄 30주년 액자 →</a></p>
-      </div>
-      <small class="affiliate-disclosure">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</small>
-    </div>
 
     <!-- ------------------------------ 포케모아 한눈에 보기 · 구경거리 바로가기 (v4.107 · 2026-12-11)
          첫 화면 맨 위는 지역 선택·동네 검색을 바로 쓰도록 비우고, 데이터 요약과
@@ -1249,32 +1225,20 @@
     
 
     <p class="src-note">추첨 일정 출처: 포켓몬스토어 30주년 특설 페이지, 2차 추첨 안내 보도(2026-10-20), 편의점 판매 일정 보도(2026-10-09 세계일보 · 10-20 TCG뉴스). 지난 회차 조건은 다음 회차에 그대로 적용되지 않을 수 있습니다.</p>
-    <!-- 쿠팡파트너스 슬롯 — 「일정·소식」 탭 하단 (v4.45: 5개 탭 공통 3열 · 모바일 3개 한 줄) -->
-    <div class="affiliate affiliate-widget-card mt-24" data-affiliate-card="coupang-30th">
-      <div class="affiliate-head">
+
+    <!-- 쿠팡파트너스 슬롯 — 「일정·소식」 탭 맨 아래 (v4.117 한 줄 카드형 · 링크 3개) -->
+    <aside class="affiliate affiliate-strip mt-24" data-affiliate-card="coupang-30th" aria-label="쿠팡 파트너스 제휴 상품">
+      <div class="affiliate-strip-head">
         <span class="affiliate-label">쿠팡 파트너스</span>
-        <span class="chip chip-line">제휴 상품</span>
+        <span class="affiliate-strip-title">카드 보관·전시에 함께 쓰는 제휴 상품</span>
       </div>
-      <div class="affiliate-widget" role="group" aria-label="쿠팡 파트너스 배너 위젯">
-        <div class="affiliate-slot" data-affiliate-slot="coupang-30th-widget-1">
-          <iframe data-aff-src="https://coupa.ng/cq5BV0" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" title="쿠팡 파트너스 제휴 상품 배너" loading="lazy"></iframe>
-          <a class="affiliate-tile" href="https://coupa.ng/cq5BV0" target="_blank" rel="sponsored noopener"><span class="affiliate-tile-kicker">쿠팡 파트너스</span><b>제휴 상품 보기</b><span class="affiliate-tile-arrow" aria-hidden="true">→</span><span class="affiliate-tile-note">배너가 보이지 않으면 이 링크로 이동합니다</span></a>
-        </div>
-        <div class="affiliate-slot" data-affiliate-slot="coupang-30th-widget-2">
-          <iframe data-aff-src="https://coupa.ng/cq5DGN" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" title="쿠팡 파트너스 제휴 상품 배너 2" loading="lazy"></iframe>
-          <a class="affiliate-tile" href="https://coupa.ng/cq5DGN" target="_blank" rel="sponsored noopener"><span class="affiliate-tile-kicker">쿠팡 파트너스</span><b>제휴 상품 보기 2</b><span class="affiliate-tile-arrow" aria-hidden="true">→</span><span class="affiliate-tile-note">배너가 보이지 않으면 이 링크로 이동합니다</span></a>
-        </div>
-        <div class="affiliate-slot" data-affiliate-slot="coupang-30th-widget-3">
-          <iframe data-aff-src="https://coupa.ng/crgPmX" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" title="쿠팡 파트너스 제휴 상품 배너 3 (슬래브원 피카츄 30주년 액자)" loading="lazy"></iframe>
-          <a class="affiliate-tile" href="https://coupa.ng/crgPmX" target="_blank" rel="sponsored noopener"><span class="affiliate-tile-kicker">쿠팡 파트너스</span><b>피카츄 30주년 액자</b><span class="affiliate-tile-arrow" aria-hidden="true">→</span><span class="affiliate-tile-note">배너가 보이지 않으면 이 링크로 이동합니다</span></a>
-        </div>
-      </div>
-      <div class="affiliate-fallback" aria-label="쿠팡 파트너스 제휴 상품 링크">
-        <p class="affiliate-fallback-note">이 환경에서는 쿠팡 파트너스 배너가 표시되지 않습니다. 제휴 상품은 쿠팡에서 직접 확인하실 수 있습니다.</p>
-        <p class="affiliate-fallback-links"><a href="https://coupa.ng/cq5BV0" target="_blank" rel="sponsored noopener">제휴 상품 보기 →</a> · <a href="https://coupa.ng/cq5DGN" target="_blank" rel="sponsored noopener">제휴 상품 보기 2 →</a> · <a href="https://coupa.ng/crgPmX" target="_blank" rel="sponsored noopener">피카츄 30주년 액자 →</a></p>
+      <div class="affiliate-strip-row" role="group" aria-label="쿠팡 파트너스 제휴 상품 링크">
+        <a class="affiliate-strip-item" href="https://coupa.ng/cq5BV0" target="_blank" rel="sponsored noopener" data-affiliate-slot="coupang-30th-widget-1" aria-label="쿠팡 파트너스 제휴 상품 — 포켓몬 카드 탑로더 + 슬리브 세트 50개, 클리어 (쿠팡에서 보기)" title="포켓몬 카드 탑로더 + 슬리브 세트 50개, 1세트, 클리어"><strong class="asi-name">탑로더 + 슬리브 50매</strong><span class="asi-sub">포켓몬 카드 보호 세트</span><span class="asi-go" aria-hidden="true">쿠팡에서 보기 →</span></a>
+        <a class="affiliate-strip-item" href="https://coupa.ng/cq5DGN" target="_blank" rel="sponsored noopener" data-affiliate-slot="coupang-30th-widget-2" aria-label="쿠팡 파트너스 제휴 상품 — BERYFAM 35PT 자석 카드 케이스, UV 차단 (쿠팡에서 보기)" title="BERYFAM 35PT 자석 카드 케이스 고투명 UV 차단 포켓몬 원피스 TCG 스포츠카드"><strong class="asi-name">35PT 자석 카드 케이스</strong><span class="asi-sub">UV 차단 · 고투명</span><span class="asi-go" aria-hidden="true">쿠팡에서 보기 →</span></a>
+        <a class="affiliate-strip-item" href="https://coupa.ng/crgPmX" target="_blank" rel="sponsored noopener" data-affiliate-slot="coupang-30th-widget-3" aria-label="쿠팡 파트너스 제휴 상품 — 슬래브원 피카츄 30주년 원목 전시 액자 (쿠팡에서 보기)" title="슬래브원 포켓몬카드 전시 액자 원목 프레임 피카츄 30주년 카드 보관함, 1개"><strong class="asi-name">피카츄 30주년 원목 액자</strong><span class="asi-sub">슬래브 전시·보관함</span><span class="asi-go" aria-hidden="true">쿠팡에서 보기 →</span></a>
       </div>
       <small class="affiliate-disclosure">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</small>
-    </div>
+    </aside>
   </div>
 </section>
 
@@ -1678,32 +1642,20 @@
       </div>
       <button type="button" class="btn btn-dark btn-sm" data-modal="inquiry" data-copy="inquiryBtn">문의하기</button>
     </div>
-    <!-- 쿠팡파트너스 슬롯 — 「도감·시세」 탭 하단 (v4.45: 5개 탭 공통 3열 · 모바일 3개 한 줄) -->
-    <div class="affiliate affiliate-widget-card mt-24" data-affiliate-card="coupang-30th">
-      <div class="affiliate-head">
+
+    <!-- 쿠팡파트너스 슬롯 — 「도감·시세」 탭 맨 아래 (v4.117 한 줄 카드형 · 링크 3개) -->
+    <aside class="affiliate affiliate-strip mt-24" data-affiliate-card="coupang-30th" aria-label="쿠팡 파트너스 제휴 상품">
+      <div class="affiliate-strip-head">
         <span class="affiliate-label">쿠팡 파트너스</span>
-        <span class="chip chip-line">제휴 상품</span>
+        <span class="affiliate-strip-title">카드 보관·전시에 함께 쓰는 제휴 상품</span>
       </div>
-      <div class="affiliate-widget" role="group" aria-label="쿠팡 파트너스 배너 위젯">
-        <div class="affiliate-slot" data-affiliate-slot="coupang-30th-widget-1">
-          <iframe data-aff-src="https://coupa.ng/cq5BV0" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" title="쿠팡 파트너스 제휴 상품 배너" loading="lazy"></iframe>
-          <a class="affiliate-tile" href="https://coupa.ng/cq5BV0" target="_blank" rel="sponsored noopener"><span class="affiliate-tile-kicker">쿠팡 파트너스</span><b>제휴 상품 보기</b><span class="affiliate-tile-arrow" aria-hidden="true">→</span><span class="affiliate-tile-note">배너가 보이지 않으면 이 링크로 이동합니다</span></a>
-        </div>
-        <div class="affiliate-slot" data-affiliate-slot="coupang-30th-widget-2">
-          <iframe data-aff-src="https://coupa.ng/cq5DGN" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" title="쿠팡 파트너스 제휴 상품 배너 2" loading="lazy"></iframe>
-          <a class="affiliate-tile" href="https://coupa.ng/cq5DGN" target="_blank" rel="sponsored noopener"><span class="affiliate-tile-kicker">쿠팡 파트너스</span><b>제휴 상품 보기 2</b><span class="affiliate-tile-arrow" aria-hidden="true">→</span><span class="affiliate-tile-note">배너가 보이지 않으면 이 링크로 이동합니다</span></a>
-        </div>
-        <div class="affiliate-slot" data-affiliate-slot="coupang-30th-widget-3">
-          <iframe data-aff-src="https://coupa.ng/crgPmX" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" title="쿠팡 파트너스 제휴 상품 배너 3 (슬래브원 피카츄 30주년 액자)" loading="lazy"></iframe>
-          <a class="affiliate-tile" href="https://coupa.ng/crgPmX" target="_blank" rel="sponsored noopener"><span class="affiliate-tile-kicker">쿠팡 파트너스</span><b>피카츄 30주년 액자</b><span class="affiliate-tile-arrow" aria-hidden="true">→</span><span class="affiliate-tile-note">배너가 보이지 않으면 이 링크로 이동합니다</span></a>
-        </div>
-      </div>
-      <div class="affiliate-fallback" aria-label="쿠팡 파트너스 제휴 상품 링크">
-        <p class="affiliate-fallback-note">이 환경에서는 쿠팡 파트너스 배너가 표시되지 않습니다. 제휴 상품은 쿠팡에서 직접 확인하실 수 있습니다.</p>
-        <p class="affiliate-fallback-links"><a href="https://coupa.ng/cq5BV0" target="_blank" rel="sponsored noopener">제휴 상품 보기 →</a> · <a href="https://coupa.ng/cq5DGN" target="_blank" rel="sponsored noopener">제휴 상품 보기 2 →</a> · <a href="https://coupa.ng/crgPmX" target="_blank" rel="sponsored noopener">피카츄 30주년 액자 →</a></p>
+      <div class="affiliate-strip-row" role="group" aria-label="쿠팡 파트너스 제휴 상품 링크">
+        <a class="affiliate-strip-item" href="https://coupa.ng/cq5BV0" target="_blank" rel="sponsored noopener" data-affiliate-slot="coupang-30th-widget-1" aria-label="쿠팡 파트너스 제휴 상품 — 포켓몬 카드 탑로더 + 슬리브 세트 50개, 클리어 (쿠팡에서 보기)" title="포켓몬 카드 탑로더 + 슬리브 세트 50개, 1세트, 클리어"><strong class="asi-name">탑로더 + 슬리브 50매</strong><span class="asi-sub">포켓몬 카드 보호 세트</span><span class="asi-go" aria-hidden="true">쿠팡에서 보기 →</span></a>
+        <a class="affiliate-strip-item" href="https://coupa.ng/cq5DGN" target="_blank" rel="sponsored noopener" data-affiliate-slot="coupang-30th-widget-2" aria-label="쿠팡 파트너스 제휴 상품 — BERYFAM 35PT 자석 카드 케이스, UV 차단 (쿠팡에서 보기)" title="BERYFAM 35PT 자석 카드 케이스 고투명 UV 차단 포켓몬 원피스 TCG 스포츠카드"><strong class="asi-name">35PT 자석 카드 케이스</strong><span class="asi-sub">UV 차단 · 고투명</span><span class="asi-go" aria-hidden="true">쿠팡에서 보기 →</span></a>
+        <a class="affiliate-strip-item" href="https://coupa.ng/crgPmX" target="_blank" rel="sponsored noopener" data-affiliate-slot="coupang-30th-widget-3" aria-label="쿠팡 파트너스 제휴 상품 — 슬래브원 피카츄 30주년 원목 전시 액자 (쿠팡에서 보기)" title="슬래브원 포켓몬카드 전시 액자 원목 프레임 피카츄 30주년 카드 보관함, 1개"><strong class="asi-name">피카츄 30주년 원목 액자</strong><span class="asi-sub">슬래브 전시·보관함</span><span class="asi-go" aria-hidden="true">쿠팡에서 보기 →</span></a>
       </div>
       <small class="affiliate-disclosure">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</small>
-    </div>
+    </aside>
   </div>
 </section>
 
@@ -1757,32 +1709,20 @@
       </div>
       <button type="button" class="btn btn-dark btn-sm" data-modal="inquiry" data-copy="inquiryBtn">문의하기</button>
     </div>
-    <!-- 쿠팡파트너스 슬롯 — 「팝수 조회」 탭 하단 (v4.45: 5개 탭 공통 3열 · 모바일 3개 한 줄) -->
-    <div class="affiliate affiliate-widget-card mt-24" data-affiliate-card="coupang-30th">
-      <div class="affiliate-head">
+
+    <!-- 쿠팡파트너스 슬롯 — 「팝수 조회」 탭 맨 아래 (v4.117 한 줄 카드형 · 링크 3개) -->
+    <aside class="affiliate affiliate-strip mt-24" data-affiliate-card="coupang-30th" aria-label="쿠팡 파트너스 제휴 상품">
+      <div class="affiliate-strip-head">
         <span class="affiliate-label">쿠팡 파트너스</span>
-        <span class="chip chip-line">제휴 상품</span>
+        <span class="affiliate-strip-title">카드 보관·전시에 함께 쓰는 제휴 상품</span>
       </div>
-      <div class="affiliate-widget" role="group" aria-label="쿠팡 파트너스 배너 위젯">
-        <div class="affiliate-slot" data-affiliate-slot="coupang-30th-widget-1">
-          <iframe data-aff-src="https://coupa.ng/cq5BV0" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" title="쿠팡 파트너스 제휴 상품 배너" loading="lazy"></iframe>
-          <a class="affiliate-tile" href="https://coupa.ng/cq5BV0" target="_blank" rel="sponsored noopener"><span class="affiliate-tile-kicker">쿠팡 파트너스</span><b>제휴 상품 보기</b><span class="affiliate-tile-arrow" aria-hidden="true">→</span><span class="affiliate-tile-note">배너가 보이지 않으면 이 링크로 이동합니다</span></a>
-        </div>
-        <div class="affiliate-slot" data-affiliate-slot="coupang-30th-widget-2">
-          <iframe data-aff-src="https://coupa.ng/cq5DGN" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" title="쿠팡 파트너스 제휴 상품 배너 2" loading="lazy"></iframe>
-          <a class="affiliate-tile" href="https://coupa.ng/cq5DGN" target="_blank" rel="sponsored noopener"><span class="affiliate-tile-kicker">쿠팡 파트너스</span><b>제휴 상품 보기 2</b><span class="affiliate-tile-arrow" aria-hidden="true">→</span><span class="affiliate-tile-note">배너가 보이지 않으면 이 링크로 이동합니다</span></a>
-        </div>
-        <div class="affiliate-slot" data-affiliate-slot="coupang-30th-widget-3">
-          <iframe data-aff-src="https://coupa.ng/crgPmX" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" title="쿠팡 파트너스 제휴 상품 배너 3 (슬래브원 피카츄 30주년 액자)" loading="lazy"></iframe>
-          <a class="affiliate-tile" href="https://coupa.ng/crgPmX" target="_blank" rel="sponsored noopener"><span class="affiliate-tile-kicker">쿠팡 파트너스</span><b>피카츄 30주년 액자</b><span class="affiliate-tile-arrow" aria-hidden="true">→</span><span class="affiliate-tile-note">배너가 보이지 않으면 이 링크로 이동합니다</span></a>
-        </div>
-      </div>
-      <div class="affiliate-fallback" aria-label="쿠팡 파트너스 제휴 상품 링크">
-        <p class="affiliate-fallback-note">이 환경에서는 쿠팡 파트너스 배너가 표시되지 않습니다. 제휴 상품은 쿠팡에서 직접 확인하실 수 있습니다.</p>
-        <p class="affiliate-fallback-links"><a href="https://coupa.ng/cq5BV0" target="_blank" rel="sponsored noopener">제휴 상품 보기 →</a> · <a href="https://coupa.ng/cq5DGN" target="_blank" rel="sponsored noopener">제휴 상품 보기 2 →</a> · <a href="https://coupa.ng/crgPmX" target="_blank" rel="sponsored noopener">피카츄 30주년 액자 →</a></p>
+      <div class="affiliate-strip-row" role="group" aria-label="쿠팡 파트너스 제휴 상품 링크">
+        <a class="affiliate-strip-item" href="https://coupa.ng/cq5BV0" target="_blank" rel="sponsored noopener" data-affiliate-slot="coupang-30th-widget-1" aria-label="쿠팡 파트너스 제휴 상품 — 포켓몬 카드 탑로더 + 슬리브 세트 50개, 클리어 (쿠팡에서 보기)" title="포켓몬 카드 탑로더 + 슬리브 세트 50개, 1세트, 클리어"><strong class="asi-name">탑로더 + 슬리브 50매</strong><span class="asi-sub">포켓몬 카드 보호 세트</span><span class="asi-go" aria-hidden="true">쿠팡에서 보기 →</span></a>
+        <a class="affiliate-strip-item" href="https://coupa.ng/cq5DGN" target="_blank" rel="sponsored noopener" data-affiliate-slot="coupang-30th-widget-2" aria-label="쿠팡 파트너스 제휴 상품 — BERYFAM 35PT 자석 카드 케이스, UV 차단 (쿠팡에서 보기)" title="BERYFAM 35PT 자석 카드 케이스 고투명 UV 차단 포켓몬 원피스 TCG 스포츠카드"><strong class="asi-name">35PT 자석 카드 케이스</strong><span class="asi-sub">UV 차단 · 고투명</span><span class="asi-go" aria-hidden="true">쿠팡에서 보기 →</span></a>
+        <a class="affiliate-strip-item" href="https://coupa.ng/crgPmX" target="_blank" rel="sponsored noopener" data-affiliate-slot="coupang-30th-widget-3" aria-label="쿠팡 파트너스 제휴 상품 — 슬래브원 피카츄 30주년 원목 전시 액자 (쿠팡에서 보기)" title="슬래브원 포켓몬카드 전시 액자 원목 프레임 피카츄 30주년 카드 보관함, 1개"><strong class="asi-name">피카츄 30주년 원목 액자</strong><span class="asi-sub">슬래브 전시·보관함</span><span class="asi-go" aria-hidden="true">쿠팡에서 보기 →</span></a>
       </div>
       <small class="affiliate-disclosure">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</small>
-    </div>
+    </aside>
   </div>
 </section>
 

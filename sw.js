@@ -37,6 +37,9 @@
    대신 「조회 완료 · 0곳 확인」을 적도록 수정(app.js?v=199). 자산은 캐시하지 않고 이름만 올립니다.
    v20(2026-12-21, 사이트 v4.113) — 카카오 애드핏(AdFit) 투트랙 대비: ads-config.js·ads-slot.js(?v=3)에
    애드핏 설정·로더 자리를 추가(기본 OFF). 자산은 종전처럼 캐시하지 않고 이름만 올립니다.
+   v24(2026-12-25, 사이트 v4.117) — 쿠팡 파트너스 3열 세로 iframe 위젯을 한 줄 카드형으로 바꾸고
+   「동네에서 찾기」는 지도·매장 목록 바로 아래, 「정가 구매처」는 30th 정가 채널 목록 바로 아래로 옮김
+   (style.css?v=210 · index.html). 자산은 종전처럼 캐시하지 않고 이름만 올립니다.
    v23(2026-12-23, 사이트 v4.115) — 홈 탭 패널(.tab-panel)들의 기본 hidden 해제 + hero 기본
    숨김 해제 + <html data-home-hidden> 단일 토글(app.js?v=202). JS 없는 크롤러가 홈 본문을 그대로
    읽도록 하고, 브라우저에서는 첫 페인트 전 탭 패널 style 로 한 탭만 표시합니다. 자산은 종전처럼
@@ -48,7 +51,7 @@
    같은 이유로 오프라인 캐시 이름만 한 단계 올립니다(자산은 종전처럼 캐시하지 않음).
    ========================================================================= */
 
-const CACHE = 'pokemoa-offline-v23';
+const CACHE = 'pokemoa-offline-v24';
 const OFFLINE_URL = new URL('offline.html', self.registration.scope).href;
 
 self.addEventListener('install', (event) => {
