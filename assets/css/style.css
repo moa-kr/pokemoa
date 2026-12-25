@@ -871,11 +871,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
   color: var(--muted-2);
 }
 
-/* ── v4.117 — 쿠팡 파트너스 한 줄 카드형(compact horizontal strip) ──────────────
-   기존 120×240 세로 iframe 3열(모바일에서 200px 높이, 차단 환경에서는 회색 안내 상자만 남던 자리)을
-   실제 상품명이 적힌 링크 카드 3장 한 줄로 바꿨다. 「쿠팡 파트너스」 라벨과 대가성 문구는 그대로 두고,
-   카드마다 「쿠팡에서 보기 →」 로 제휴 링크임을 드러낸다. 위의 .affiliate-widget/.affiliate-slot 규칙은
-   다른 화면과의 호환을 위해 남겨 둔다(이 카드에서는 쓰지 않음). */
+/* ── v4.119 — 쿠팡 파트너스 「썸네일만」 카드(주인님 선택 · C안) ────────────────
+   v4.117 한 줄 글자 카드에서 카드 안 글자(이름·「쿠팡에서 보기 →」)를 걷어내고 공식 상품 썸네일만
+   남긴다. 링크의 이름은 aria-label·title 에 실제 상품명으로 그대로 있고, 상단 「쿠팡 파트너스」 라벨·
+   제목과 하단 필수 대가성 문구도 원문 그대로다. (위의 .affiliate-widget/.affiliate-slot 규칙은
+   다른 화면과의 호환을 위해 남겨 둔다 — 이 카드에서는 쓰지 않음.)
+   썸네일은 모바일 390px 기준 72px 정사각(3열 균형). 혹시 상품 이미지가 깨지면(onerror) 그 카드만
+   짧은 대체 상품명(.asi-fb)을 같은 크기 상자로 보여 높이가 흔들리지 않는다. */
 .affiliate.affiliate-strip {
   gap: 8px;
   padding: 12px 14px;
@@ -894,11 +896,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .affiliate-strip-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .affiliate-strip-item {
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 3px;
+  align-items: center;
+  justify-content: center;
   min-width: 0;
-  padding: 8px 8px 7px;
+  padding: 6px 4px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: #fff;
@@ -908,45 +909,44 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .affiliate-strip-item:hover,
 .affiliate-strip-item:focus-visible { border-color: var(--ink); background: var(--yellow-soft); }
-.affiliate-strip-item .asi-name {
+.affiliate-strip-item .asi-thumb {
   display: block;
-  font-size: 11.5px;
-  font-weight: 700;
-  line-height: 1.35;
-  letter-spacing: -0.02em;
+  width: 72px;
+  height: 72px;
+  max-width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
 }
-.affiliate-strip-item .asi-sub {
+.affiliate-strip-item .asi-fb {
   display: none;
-  font-size: 10.5px;
-  line-height: 1.4;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.affiliate-strip-item .asi-go {
-  display: block;
-  font-size: 10.5px;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  max-width: 100%;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--yellow-soft);
+  color: var(--ink);
+  font-size: 10px;
   font-weight: 700;
   line-height: 1.3;
-  color: var(--muted);
-  white-space: nowrap;
+  text-align: center;
+  word-break: keep-all;
 }
-.affiliate-strip-item:hover .asi-go { color: var(--ink); }
+.affiliate-strip-item.is-img-error .asi-thumb { display: none; }
+.affiliate-strip-item.is-img-error .asi-fb { display: flex; }
 @media (min-width: 900px) {
   .affiliate.affiliate-strip { padding: 14px 16px; gap: 9px; }
   .affiliate-strip-row { gap: 8px; }
-  .affiliate-strip-item {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "name go" "sub go";
-    align-items: center;
-    column-gap: 10px;
-    padding: 10px 12px;
-  }
-  .affiliate-strip-item .asi-name { grid-area: name; font-size: 13px; }
-  .affiliate-strip-item .asi-sub { grid-area: sub; display: block; }
-  .affiliate-strip-item .asi-go { grid-area: go; font-size: 11px; }
+  .affiliate-strip-item { padding: 10px 12px; }
+  .affiliate-strip-item .asi-thumb,
+  .affiliate-strip-item .asi-fb { width: 88px; height: 88px; }
+  .affiliate-strip-item .asi-fb { font-size: 12px; }
 }
 .affiliate.affiliate-strip .affiliate-disclosure {
   padding-top: 8px;
@@ -957,10 +957,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ── v4.118 — 「동네에서 찾기」 오프라인 판매처 줄 바로 아래로 옮긴 스트립의 위아래 간격 ──
    위: 오프라인 판매처 줄 아래 여백 12px 과 .mt-24 (24px) 가 겹쳐 24px, 아래: 다음 필터 박스와 16px. */
 #panel-map .offline-bar + .affiliate.affiliate-strip { margin-bottom: 16px; }
-/* ── v4.118 — 모바일(≤899px) 스트립 글씨·여백 축소 ─────────────────────────────
-   주인님 "글씨 좀 더 줄여서" 반영. 폰 화면에서 높이를 줄여 지도가 밀리지 않게 한다.
-   라벨 9.5px · 제목 10.5px · 카드 이름 10px 2줄 · 「쿠팡에서 보기 →」 9px · 대가성 문구 9.5px.
-   390px 스트립 높이 172px → 약 128px. 900px 이상 가로 카드형은 그대로 둔다. */
+/* ── v4.118 — 모바일(≤899px) 스트립 글씨·여백 축소 (v4.119: 썸네일 72px 정사각 · 카드 패딩 6px 4px) ──
+   라벨 9.5px · 제목 10.5px · 대가성 문구 9.5px. 900px 이상은 썸네일 88px. */
 @media (max-width: 899px) {
   #panel-map .offline-bar + .affiliate.affiliate-strip { margin-top: 0; margin-bottom: 12px; }
   .affiliate.affiliate-strip { gap: 5px; padding: 8px 10px; }
@@ -968,20 +966,22 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .affiliate.affiliate-strip .affiliate-label { padding: 2px 6px; font-size: 9.5px; line-height: 1.3; }
   .affiliate-strip-title { font-size: 10.5px; line-height: 1.3; }
   .affiliate-strip-row { gap: 4px; }
-  .affiliate-strip-item { gap: 2px; padding: 6px 6px 5px; border-radius: 7px; }
-  .affiliate-strip-item .asi-name { font-size: 10px; line-height: 1.3; }
-  .affiliate-strip-item .asi-go { font-size: 9px; line-height: 1.25; }
+  .affiliate-strip-item { padding: 6px 4px; border-radius: 7px; }
+  .affiliate-strip-item .asi-thumb,
+  .affiliate-strip-item .asi-fb { width: 72px; height: 72px; border-radius: 7px; }
+  .affiliate-strip-item .asi-fb { font-size: 10px; }
   .affiliate.affiliate-strip .affiliate-disclosure { padding-top: 6px; font-size: 9.5px; line-height: 1.4; }
 }
-/* 359px 이하(≈320px) — 카드 3장이 한 줄에 들어가도록 여백·글자를 한 단계 더 줄인다 */
+/* 359px 이하(≈320px) — 카드 3장이 한 줄에 들어가도록 여백·썸네일을 한 단계 더 줄인다 */
 @media (max-width: 359px) {
   .affiliate.affiliate-strip { padding: 7px 8px; gap: 4px; }
   .affiliate.affiliate-strip .affiliate-label { padding: 1px 5px; font-size: 9px; }
   .affiliate-strip-title { font-size: 10px; }
   .affiliate-strip-row { gap: 3px; }
-  .affiliate-strip-item { padding: 5px 4px 4px; }
-  .affiliate-strip-item .asi-name { font-size: 9.5px; }
-  .affiliate-strip-item .asi-go { font-size: 8.5px; }
+  .affiliate-strip-item { padding: 5px 3px; }
+  .affiliate-strip-item .asi-thumb,
+  .affiliate-strip-item .asi-fb { width: 64px; height: 64px; }
+  .affiliate-strip-item .asi-fb { font-size: 9px; }
   .affiliate.affiliate-strip .affiliate-disclosure { padding-top: 5px; font-size: 9px; }
 }
 
