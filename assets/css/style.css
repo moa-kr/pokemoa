@@ -933,7 +933,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   white-space: nowrap;
 }
 .affiliate-strip-item:hover .asi-go { color: var(--ink); }
-@media (min-width: 680px) {
+@media (min-width: 900px) {
   .affiliate.affiliate-strip { padding: 14px 16px; gap: 9px; }
   .affiliate-strip-row { gap: 8px; }
   .affiliate-strip-item {
@@ -953,6 +953,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
   border-top: 1px dashed var(--line);
   font-size: 10.5px;
   line-height: 1.5;
+}
+/* 359px 이하(≈320px) — 카드 3장이 한 줄에 들어가도록 여백·글자를 조금 더 줄인다 */
+@media (max-width: 359px) {
+  .affiliate.affiliate-strip { padding: 10px; }
+  .affiliate-strip-row { gap: 4px; }
+  .affiliate-strip-item { padding: 7px 6px 6px; }
+  .affiliate-strip-item .asi-name { font-size: 11px; }
+  .affiliate-strip-item .asi-go { font-size: 9.5px; }
 }
 
 /* ------------------------------------------------------------------ 지도 */
