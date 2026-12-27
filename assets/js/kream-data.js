@@ -20,7 +20,7 @@ window.POKEMOA_KREAM = (function () {
 
   /* ==================================================================
    * KREAM 공개 체결 시세 — 「주목 카드 TOP 5」·시세 표·가이드 표가 쓰는 값
-   * 시세: 2026-12-11 11:55 KST, KREAM 한글판 단품 상품 페이지의
+   * 시세: 2026-12-28 07:39 KST, KREAM 한글판 단품 상품 페이지의
    *   비로그인 공개 최근 체결 내역을 직접 확인한 값입니다.
    *   · lastOpt/prevOpt — 그 체결의 옵션(등급·언어). KREAM은 같은 카드라도 옵션마다
    *     값이 따로 붙기 때문에, 옵션을 함께 적지 않으면 가격이 다른 옵션 것으로 오해됩니다.
@@ -35,8 +35,8 @@ window.POKEMOA_KREAM = (function () {
    * ================================================================== */
 
   var checked = {
-    date: "2026-12-11",
-    time: "11:55",
+    date: "2026-12-28",
+    time: "07:39",
     label: "KREAM 한글판 · 비로그인 공개 최근 체결",
     collection: "https://kream.co.kr/content/17991",
     search: "https://kream.co.kr/search?keyword=30%EC%A3%BC%EB%85%84%20%EA%B8%B0%EB%85%90%ED%8C%A9%20%ED%95%9C%EA%B8%80%ED%8C%90"
@@ -47,63 +47,64 @@ window.POKEMOA_KREAM = (function () {
       id: "lugia-rs", name: "루기아 RS", en: "Lugia RS", num: "142/103", model: "M6A142-103",
       rarity: "RS", tag: "classic", set: "30th CELEBRATION", kreamId: 1094183,
       url: "https://kream.co.kr/products/1094183",
-      lastPrice: 70000, lastOpt: "BRG 10 영문", lastWhen: "2026-12-09",
-      prevPrice: 75000, prevOpt: "BRG 10 영문", prevWhen: "2026-12-09",
-      trades: 351, dir: "down", pct: -6.7, diff: -5000, pageDelta: null
+      lastPrice: 34000, lastOpt: "Ungraded A", lastWhen: "2026-12-27",
+      prevPrice: 30000, prevOpt: "Ungraded A", prevWhen: "2026-12-26",
+      trades: 414, dir: "up", pct: 13.3, diff: 4000,
+      pageDelta: { text: "▼ 37,000원 (-52.1%)", kind: "down", note: "Ungraded A 34,000원과 직전 BRG 10 영문 71,000원(2026-12-27)을 비교한 KREAM 표시값" }
     },
     {
       id: "mew-fur", name: "뮤 ex FUR", en: "Mew ex FUR", num: "135/103", model: "M6A135-103",
       rarity: "FUR", tag: "fur", set: "30th CELEBRATION", kreamId: 1094181,
       url: "https://kream.co.kr/products/1094181",
-      lastPrice: 20000, lastOpt: "Ungraded A", lastWhen: "2026-12-11",
-      prevPrice: 60000, prevOpt: "BRG 10 영문", prevWhen: "2026-12-11",
-      trades: 408, dir: "na", pct: null, diff: null,
-      pageDelta: { text: "▼ 40,000원 (-66.7%)", kind: "down", note: "Ungraded A 20,000원과 직전 BRG 10 영문 60,000원(2026-12-11)을 비교한 KREAM 표시값" }
+      lastPrice: 33000, lastOpt: "Ungraded A", lastWhen: "2026-12-27",
+      prevPrice: 28000, prevOpt: "Ungraded A", prevWhen: "2026-12-27",
+      trades: 490, dir: "up", pct: 17.9, diff: 5000,
+      pageDelta: { text: "▲ 5,000원 (+17.9%)", kind: "up", note: "Ungraded A 33,000원과 직전 Ungraded A 28,000원(2026-12-27)을 비교한 KREAM 표시값" }
     },
     {
       id: "pikachu-ex-126", name: "피카츄 ex", en: "Pikachu ex", num: "126/103", model: "M6A126-103",
       rarity: "SAR", tag: "sar", set: "30th CELEBRATION", kreamId: 1094178,
       url: "https://kream.co.kr/products/1094178",
-      lastPrice: 75000, lastOpt: "BRG 10 영문", lastWhen: "2026-12-10",
-      prevPrice: 59000, prevOpt: "BRG 10 영문", prevWhen: "2026-12-09",
-      trades: 303, dir: "up", pct: 27.1, diff: 16000,
-      pageDelta: { text: "▲ 53,000원 (+240.9%)", kind: "up", note: "BRG 10 영문 75,000원과 Ungraded A 22,000원(2026-12-09)을 비교한 KREAM 표시값" }
+      lastPrice: 64000, lastOpt: "BRG 10 영문", lastWhen: "2026-12-28",
+      prevPrice: 51000, prevOpt: "BRG 10 영문", prevWhen: "2026-12-27",
+      trades: 348, dir: "up", pct: 25.5, diff: 13000,
+      pageDelta: { text: "▲ 40,000원 (+166.7%)", kind: "up", note: "BRG 10 영문 64,000원과 직전 Ungraded A 24,000원(2026-12-27)을 비교한 KREAM 표시값" }
     },
     {
       id: "charizard-rh", name: "리자몽 RH", en: "Charizard RH", num: "137/103", model: "M6A137-103",
       rarity: "RH", tag: "classic", set: "30th CELEBRATION", kreamId: 1094182,
       url: "https://kream.co.kr/products/1094182",
-      lastPrice: 49000, lastOpt: "Ungraded A", lastWhen: "2026-12-10",
-      prevPrice: 45000, prevOpt: "Ungraded A", prevWhen: "2026-12-10",
-      trades: 461, dir: "up", pct: 8.9, diff: 4000,
-      pageDelta: { text: "▼ 57,000원 (-53.8%)", kind: "down", note: "Ungraded A 49,000원과 BRG 10 영문 106,000원(2026-12-10)을 비교한 KREAM 표시값" }
+      lastPrice: 46000, lastOpt: "Ungraded A", lastWhen: "2026-12-28",
+      prevPrice: 57000, prevOpt: "Ungraded A", prevWhen: "2026-12-27",
+      trades: 552, dir: "down", pct: -19.3, diff: -11000,
+      pageDelta: { text: "▼ 22,000원 (-32.4%)", kind: "down", note: "Ungraded A 46,000원과 직전 BRG 9 영문 68,000원(2026-12-27)을 비교한 KREAM 표시값" }
     },
     {
       id: "pikachu-ex-127", name: "피카츄 ex", en: "Pikachu ex", num: "127/103", model: "M6A127-103",
       rarity: "SAR", tag: "sar", set: "30th CELEBRATION", kreamId: 1094179,
       url: "https://kream.co.kr/products/1094179",
-      lastPrice: 62000, lastOpt: "BRG 10 영문", lastWhen: "2026-12-10",
-      prevPrice: 58000, prevOpt: "BRG 10 영문", prevWhen: "2026-12-10",
-      trades: 279, dir: "up", pct: 6.9, diff: 4000,
-      pageDelta: { text: "▲ 31,000원 (+100.0%)", kind: "up", note: "BRG 10 영문 62,000원과 Ungraded A 31,000원(2026-12-10)을 비교한 KREAM 표시값" }
+      lastPrice: 59000, lastOpt: "BRG 10 영문", lastWhen: "2026-12-28",
+      prevPrice: 27000, prevOpt: "BRG 9 영문", prevWhen: "2026-12-27",
+      trades: 320, dir: "na", pct: null, diff: null,
+      pageDelta: { text: "▲ 32,000원 (+118.5%)", kind: "up", note: "BRG 10 영문 59,000원과 직전 BRG 9 영문 27,000원(2026-12-27)을 비교한 KREAM 표시값" }
     },
     {
       id: "magikarp-ar", name: "잉어킹 AR", en: "Magikarp AR", num: "165/103", model: "M6A165-103",
       rarity: "AR", tag: "ar", set: "30th CELEBRATION", kreamId: 1094186,
       url: "https://kream.co.kr/products/1094186",
-      lastPrice: 20000, lastOpt: "BRG 9 영문", lastWhen: "2026-12-10",
-      prevPrice: 20000, prevOpt: "BRG 9 영문", prevWhen: "2026-12-10",
-      trades: 285, dir: "flat", pct: 0, diff: 0,
-      pageDelta: { text: "▼ 28,000원 (-58.3%)", kind: "down", note: "BRG 9 영문 20,000원과 BRG 10 영문 48,000원(2026-12-10)을 비교한 KREAM 표시값" }
+      lastPrice: 20000, lastOpt: "Ungraded A", lastWhen: "2026-12-27",
+      prevPrice: 31000, prevOpt: "Ungraded A", prevWhen: "2026-12-25",
+      trades: 312, dir: "down", pct: -35.5, diff: -11000,
+      pageDelta: { text: "▼ 7,000원 (-25.9%)", kind: "down", note: "Ungraded A 20,000원과 직전 BRG 9 영문 27,000원(2026-12-27)을 비교한 KREAM 표시값" }
     },
     {
       id: "mewtwo-fur", name: "뮤츠 ex FUR", en: "Mewtwo ex FUR", num: "134/103", model: "M6A134-103",
       rarity: "FUR", tag: "fur", set: "30th CELEBRATION", kreamId: 1094180,
       url: "https://kream.co.kr/products/1094180",
-      lastPrice: 20000, lastOpt: "Ungraded A", lastWhen: "2026-12-11",
-      prevPrice: 29000, prevOpt: "Ungraded A", prevWhen: "2026-12-10",
-      trades: 357, dir: "down", pct: -31.0, diff: -9000,
-      pageDelta: { text: "▼ 23,000원 (-53.5%)", kind: "down", note: "Ungraded A 20,000원과 BRG 10 영문 43,000원(2026-12-11)을 비교한 KREAM 표시값" }
+      lastPrice: 21000, lastOpt: "BRG 9 영문", lastWhen: "2026-12-27",
+      prevPrice: 20000, prevOpt: "BRG 9 영문", prevWhen: "2026-12-27",
+      trades: 413, dir: "up", pct: 5.0, diff: 1000,
+      pageDelta: { text: "▼ 4,000원 (-16.0%)", kind: "down", note: "BRG 9 영문 21,000원과 직전 Ungraded A 25,000원(2026-12-27)을 비교한 KREAM 표시값" }
     }
   ];
 
