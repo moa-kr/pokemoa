@@ -179,8 +179,9 @@ def check_ads_config():
 def main():
     check_ads_config()
     files = [ROOT / "index.html", ROOT / "about.html", ROOT / "privacy.html",
-             ROOT / "terms.html", ROOT / "404.html"]
-    for sub in ("cards", "sets", "guides", "news"):
+             ROOT / "terms.html", ROOT / "404.html", ROOT / "calendar.html"]
+    # 2026-12-30 — 매거진(/magazine/) 추가: 카드뉴스·릴스 아카이브도 같은 구조 검사를 받는다.
+    for sub in ("cards", "sets", "guides", "news", "magazine"):
         files += sorted((ROOT / sub).glob("*.html"))
     seen = {}
     robots_by = {}
@@ -276,10 +277,11 @@ def main():
             per[top] += 1
     idx = sum(1 for r in robots_by.values() if r and "noindex" not in r)
     noi = len(robots_by) - idx
+    per["magazine"] = sum(1 for f in files if f.parent.name == "magazine")
     print(
         f"  측정 범위  검사 {len(files)} = 색인 {idx} + noindex {noi}"
-        f" · 생성기 산출 {len(files) - 4} (홈 1·카드 {per['cards']}·소식 {per['news']}"
-        f"·세트 {per['sets']}·가이드 {per['guides']}) + about·privacy·terms·404 4"
+        f" · 생성기 산출 {len(files) - 5} (홈 1·카드 {per['cards']}·소식 {per['news']}"
+        f"·세트 {per['sets']}·가이드 {per['guides']}·매거진 {per['magazine']}·캘린더 1) + about·privacy·terms·404 4"
         f" / 색인 {idx} = sitemap {len(locs)}"
         f" · 여기에 곁다리 {len(side_names)}페이지(ig·nb·offline 등, 규칙만 확인)를 더하면 "
         f"{len(files) + len(side_names)}"

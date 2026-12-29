@@ -24,6 +24,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from jsparse import extract  # noqa: E402
+from content_guides import EXTRA_GUIDES, UPDATED as GUIDES_UPDATED  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BASE = "https://pokemoa.co.kr"
@@ -33,10 +34,13 @@ KREAM_CHECKED_KO = "11월 17일"     # 위 날짜의 화면 표기
 # KREAM 공개 체결 시세 파일 — 홈·시세 가이드만 이 파일을 읽는다(2026-12-11 분리).
 # load_data() 가 모듈 로드 중에 불리므로 상수는 여기에서 정의한다.
 KREAM_DATA_JS = "assets/js/kream-data.js"
-LAST_MOD = "2026-12-16"           # 이번에 생성한 정적 페이지의 lastmod
+LAST_MOD = "2026-12-30"           # 이번에 생성한 정적 페이지의 lastmod
 GA_ID = "G-LWRMBRD0X9"
-CSS_V = "10"
-NEWS_CSS_V = "5"
+CSS_V = "11"
+NEWS_CSS_V = "6"
+SET_NOTES_FILE = "assets/data/set-notes.json"
+MAGAZINE_FILE = "assets/data/magazine.json"
+CALENDAR_UPDATED = "2026-12-30"   # calendar.html — 이벤트 캘린더 페이지를 처음 연 날(lastmod 기본값)
 
 # 운영자(E-E-A-T) — about.html 의 운영자 소개와 JSON-LD author 가 같은 값을 쓴다.
 # 실명·연락처는 공개하지 않고, 사이트에서 이미 공개한 활동 채널(@acewoni_)로만 밝힌다.
@@ -50,8 +54,8 @@ OPERATOR = {
         "포켓몬카드모아를 운영하며, 포켓몬 카드를 직접 모으고 새 세트가 나올 때마다 "
         "정가와 KREAM 한글판 리셀 시세를 확인해 왔습니다."
     ),
-    "updated": "2026-12-11",
-    "updated_ko": "2026년 12월 11일 (금)",
+    "updated": "2026-12-30",
+    "updated_ko": "2026년 12월 30일 (수)",
 }
 
 # 사업자·운영자 표기 (2026-12-13 — 구글 애드센스 재심사 대비, 주인님 승인 #12484).
@@ -231,9 +235,11 @@ def head(title, desc, path, og_title=None, og_desc=None, extra_head="", og_type=
       <a href="{nav_r}#map">동네에서 찾기</a>
       <a href="{nav_r}#home">정가 구매처</a>
       <a href="{nav_r}#schedule">일정·소식</a>
+      <a href="{r}calendar.html">일정 캘린더</a>
       <a href="{r}sets/">확장팩 도감</a>
       <a href="{r}cards/">카드 도감</a>
       <a href="{r}guides/">가이드</a>
+      <a href="{r}magazine/">매거진</a>
       <a href="{r}news/">소식</a>
     </nav>
   </div>
@@ -268,6 +274,10 @@ def foot(path, ads=True):
         f'<li><a href="{r}news/{n["slug"]}.html">{e(n["title"].split(" — ")[0])}</a></li>'
         for n in NEWS_SORTED[:3]
     )
+    mag_links = "".join(
+        f'<li><a href="{r}magazine/{m["slug"]}.html">{e(m["title"].split(" — ")[0])}</a></li>'
+        for m in MAGAZINE_SORTED[:3]
+    )
     return f"""  </div>
 </main>
 {slot}<footer class="site-foot">
@@ -278,6 +288,8 @@ def foot(path, ads=True):
     <ul>{guide_links}</ul>
     <h5>소식</h5>
     <ul>{news_links}<li><a href="{r}news/">소식 아카이브 전체 보기</a></li></ul>
+    <h5>매거진 · 일정</h5>
+    <ul>{mag_links}<li><a href="{r}magazine/">매거진 전체 보기</a></li><li><a href="{r}calendar.html">일정 캘린더</a></li></ul>
     <p class="fine">
       {SITE_NAME}는 포켓몬·포켓몬코리아와 무관한 비공식 정보 사이트입니다. 가격·일정은 공개 자료를 정리한 값이고, 리셀 시세는 확인 시점을 기준으로 적었습니다.
       매장 위치는 카카오맵, 편의점 재고는 각 사 앱 조회값입니다. 구매 판단과 결과는 이용자에게 있습니다.<br>
@@ -370,8 +382,8 @@ def operator_ld():
 TODAY_FIX = "2026-12-16T09:00:00+09:00"
 THIN_CARD_UPDATED = TODAY_FIX
 NEWS_INDEX_UPDATED = TODAY_FIX      # 12-16 소식 1편이 목록에 붙은 날
-SET_UPDATED = "2026-12-11T09:00:00+09:00"
-GUIDE_UPDATED = "2026-12-11T09:00:00+09:00"
+SET_UPDATED = "2026-12-30T07:30:00+09:00"
+GUIDE_UPDATED = "2026-12-30T07:30:00+09:00"
 FAQ_CHANGED = "2026-12-28"          # guides/faq.html 문구를 고친 날(사이트맵 lastmod 에도 같이 쓴다)
 FAQ_UPDATED = "2026-12-28T07:41:00+09:00"   # 카드 체결 확인일(12-28)을 FAQ 문구에 반영한 시각
 
@@ -549,8 +561,24 @@ GUIDES = [
         "title": "포켓몬 카드 자주 묻는 질문 — 정가·구성·추첨·미개봉·리셀 판단 기준",
         "short": "정가와 구성, 추첨 결제, 박스 수집 가능성, 재포장 구별 등 8문 8답",
     },
+] + [
+    # 2026-12-30 애드센스 반려(가치가 별로 없는 콘텐츠) 대응 — 신규 가이드 8편.
+    # 본문·제목은 tools/content_guides.py 에 있고, 목록·푸터·sitemap 에는 여기 GUIDES 를 따른다.
+    {k: g[k] for k in ("slug", "nav", "title", "short")} for g in EXTRA_GUIDES
 ]
 GUIDES_BY_SLUG = {g["slug"]: g for g in GUIDES}
+EXTRA_GUIDE_BY_SLUG = {g["slug"]: g for g in EXTRA_GUIDES}
+
+# 세트 페이지 고유 해설 — assets/data/set-notes.json (2026-12-30).
+_set_notes_path = ROOT / SET_NOTES_FILE
+SET_NOTES = json.loads(_set_notes_path.read_text(encoding="utf-8")) if _set_notes_path.exists() else {}
+
+# 매거진 — 인스타그램 @acewoni_ 카드뉴스·릴스를 웹 기사로 다시 정리한 아카이브 (2026-12-30).
+_mag_path = ROOT / MAGAZINE_FILE
+MAGAZINE_DOC = json.loads(_mag_path.read_text(encoding="utf-8")) if _mag_path.exists() else {"items": []}
+MAGAZINE = MAGAZINE_DOC.get("items", [])
+MAGAZINE_SORTED = sorted(MAGAZINE, key=lambda m: (m["date"], m["slug"]), reverse=True)
+MAGAZINE_BY_SLUG = {m["slug"]: m for m in MAGAZINE}
 
 # 소식 아카이브 — 발매·대회·이벤트를 1차 출처로 확인해 글로 남긴 정적 페이지.
 # 글은 assets/data/news.json 에 적고, 이 스크립트가 news/index.html 과 news/{slug}.html 을 만든다.
@@ -694,6 +722,16 @@ def set_page(s, idx):
             f'<a class="cta ghost" href="{e(k["url"])}" target="_blank" rel="noopener">{e(k["label"])} 시세</a>'
         )
 
+    # 2026-12-30 — 세트 고유 해설(assets/data/set-notes.json). 세트마다 2~4문단.
+    notes = (SET_NOTES.get("sets") or {}).get(sid) or {}
+    notes_html = ""
+    if notes.get("paras"):
+        notes_html = (
+            f'<h2>{e(notes.get("heading") or "이 세트의 수집 노트")}</h2>\n'
+            + "\n".join(f"<p>{e(p)}</p>" for p in notes["paras"])
+            + "\n"
+        )
+
     body = f"""<h1>{e(s["name"])}<span class="code">{e(s["code"])}</span></h1>
 <p class="lead">{e(s["summary"])}</p>
 {set_fact_grid(s)}
@@ -705,7 +743,7 @@ def set_page(s, idx):
   정가는 공식 페이지와 정가 구매처에서 같은 값이므로, 이 값보다 비싸게 부르는 곳은 배송비·구성 차이를 확인하세요.</p>
 </div>
 {price_section(s)}
-{card_table(s)}
+{notes_html}{card_table(s)}
 <h2>확인처와 바로가기</h2>
 <p>가격·구성은 아래 공식 페이지에서 다시 확인하세요. 시세는 하루에도 바뀌므로 카드 1장 단가로 계산하는 편이 안전합니다.</p>
 <p>{''.join(links)}</p>
@@ -768,6 +806,15 @@ def sets_index_page():
         f'<span class="s">{e(s["total"])} · 발매 {s["release"]} · 1팩 {won(s["packPrice"])}</span></a>'
         for s in SETS
     )
+    # 2026-12-30 — 도감 목록 고유 해설(set-notes.json 의 index).
+    _idx = SET_NOTES.get("index") or {}
+    idx_html = ""
+    if _idx.get("paras"):
+        idx_html = (
+            f'<h2>{e(_idx.get("heading") or "세트를 고를 때 먼저 보는 세 가지")}</h2>\n'
+            + "\n".join(f"<p>{e(p)}</p>" for p in _idx["paras"])
+            + "\n"
+        )
     body = f"""<h1>포켓몬 카드 확장팩 도감 — 발매일·정가·시세 비교</h1>
 <p class="lead">포켓몬카드모아가 정리한 9개 확장팩(30th CELEBRATION·어비스아이·블랙볼트·로켓단의 영광·열풍의 아레나·배틀 파트너즈·테라스탈 페스타 ex·초전 브레이커·스타터 세트)의 발매일, 팩·박스 정가, 수록 카드 수, KREAM 한글판 시세를 한 표에 모았습니다. 세트 이름을 누르면 대표 카드와 레어도, 세트별 특징을 볼 수 있습니다.</p>
 
@@ -787,7 +834,7 @@ def sets_index_page():
 <tbody>{''.join(rows)}</tbody></table></div>
 <p class="note">스타터 세트는 팩이 아니라 카드 60장이 고정된 구축덱이라 ‘1박스 정가’ 칸에 세트 가격을 적었습니다.</p>
 
-<h2>세트별 상세 페이지</h2>
+{idx_html}<h2>세트별 상세 페이지</h2>
 <div class="cards">{cards}</div>
 
 <h2>같이 보면 좋은 가이드</h2>
@@ -1273,14 +1320,27 @@ def guide_faq():
     )
 
 
+def guide_extra(g):
+    """추가 가이드(tools/content_guides.py) 한 편을 페이지로 만듭니다."""
+    slug = g["slug"]
+    path = f"guides/{slug}.html"
+    title = f"{g['title']} | {SITE_NAME}"
+    crumbs = [("포켓몬카드모아", "../"), ("가이드", "./"), (g["nav"], None)]
+    ld = [
+        breadcrumb_ld(path, crumbs),
+        article_ld(path, g["h1"], g["desc"], section="가이드", date_modified=GUIDES_UPDATED),
+    ]
+    return path, page(path, title, g["desc"], crumbs, g["body"], jsonld=ld)
+
+
 def guides_index_page():
     path = "guides/index.html"
     cards = "".join(
         f'<a class="card-link" href="./{g["slug"]}.html"><span class="t">{e(g["nav"])}</span><span class="s">{e(g["short"])}</span></a>'
         for g in GUIDES
     )
-    body = f"""<h1>포켓몬 카드 가이드 — 정가·재고·시세를 판단하는 기준</h1>
-<p class="lead">포켓몬카드모아가 정리한 4가지 가이드입니다. 정가로 사는 방법, 편의점 재고 확인법, 시세와 팝수 읽는 법, 자주 묻는 질문을 각각 한 페이지에 담았습니다. 30th CELEBRATION을 기준으로 쓰였지만 다른 확장팩에도 같은 기준을 적용할 수 있습니다.</p>
+    body = f"""<h1>포켓몬 카드 가이드 — 정가·재고·시세·수집을 판단하는 기준</h1>
+<p class="lead">포켓몬카드모아가 정리한 가이드 {len(GUIDES)}편입니다. 정가로 사는 법과 편의점 재고 확인, 시세·팝 리포트 읽기, 자주 묻는 질문뿐 아니라 처음 시작하는 분을 위한 초보 수집 가이드, 카드 보관법, 그레이딩 비교, 구매 채널 비교, 가품·리실 구별, 레어도·번호 읽기까지 한곳에 모았습니다. 30th CELEBRATION을 기준으로 쓰였지만 다른 확장팩에도 같은 기준을 적용할 수 있습니다.</p>
 <div class="cards">{cards}</div>
 
 <h2>먼저 읽을 세 줄</h2>
@@ -1290,16 +1350,16 @@ def guides_index_page():
   <li><strong>시세는 체결가</strong> — 슈링크·논슈링크, 판본(한글판·일본판·영문판)을 구분해 비교하세요.</li>
 </ul>
 
-<h2>확장팩 도감</h2>
-<p>세트별 발매일·정가·수록 카드·시세는 도감에서 볼 수 있습니다.</p>
-<p><a class="cta" href="../sets/">확장팩 도감 전체 보기</a><a class="cta ghost" href="../">포켓몬카드모아 홈</a></p>
+<h2>확장팩 도감·일정·매거진</h2>
+<p>세트별 발매일·정가·수록 카드·시세는 도감에서, 포켓몬 GO·콜라보·카드 대회 일정은 이벤트 캘린더에서, 인스타그램 카드뉴스·릴스는 매거진에서 볼 수 있습니다.</p>
+<p><a class="cta" href="../sets/">확장팩 도감 전체 보기</a><a class="cta ghost" href="../calendar.html">이벤트 캘린더</a><a class="cta ghost" href="../magazine/">매거진</a><a class="cta ghost" href="../">포켓몬카드모아 홈</a></p>
 """
     ld = [
         breadcrumb_ld(path, [("포켓몬카드모아", "../"), ("가이드", None)]),
         collection_ld(
             path,
             "포켓몬 카드 가이드 — 정가·재고·시세·FAQ",
-            "포켓몬 카드 정가 구매처 비교, 편의점 4사 재고·입고 요일 확인법, KREAM 시세와 팝수 읽는 법, 자주 묻는 질문을 한곳에 모은 가이드 목록입니다.",
+            "포켓몬 카드 정가 구매처 비교, 편의점 4사 재고·입고 요일 확인법, KREAM 시세와 팝수 읽는 법, 자주 묻는 질문, 초보 수집 가이드, 카드 보관법, 그레이딩 비교, 구매 채널 비교, 가품·리실 구별, 레어도·번호 읽기를 한곳에 모은 가이드 목록입니다.",
             [
                 {
                     "@type": "ListItem",
@@ -1314,8 +1374,8 @@ def guides_index_page():
     ]
     return path, page(
         path,
-        f"포켓몬 카드 가이드 — 정가 구매처·편의점 재고·시세·FAQ | {SITE_NAME}",
-        "포켓몬 카드 정가 구매처 비교, 편의점 4사 재고·입고 요일 확인법, KREAM 시세와 PSA·BRG 팝수 읽는 법, 자주 묻는 질문을 한곳에 모은 가이드 목록입니다.",
+        f"포켓몬 카드 가이드 — 정가 구매처·초보 수집·보관·그레이딩·시세·FAQ | {SITE_NAME}",
+        "포켓몬 카드 정가 구매처 비교, 편의점 4사 재고·입고 요일 확인법, KREAM 시세와 PSA·BRG 팝수 읽는 법, 자주 묻는 질문, 초보 수집 가이드, 카드 보관법, 그레이딩 비교, 구매 채널 비교, 가품·리실 구별, 레어도·번호 읽기를 한곳에 모은 가이드 목록입니다.",
         [("포켓몬카드모아", "../"), ("가이드", None)],
         body,
         jsonld=ld,
@@ -1340,7 +1400,7 @@ def about_page():
     )
     desc = (
         f"{SITE_NAME}는 포켓몬 카드의 정가·구성·수록 카드·주변 매장 재고를 공개 자료로 정리하는 비공식 정보 사이트입니다. "
-        "운영자 소개와 데이터 출처, 2단계 검수 절차, 문의처를 안내합니다."
+        "운영자 소개와 데이터 출처, 업데이트 주기, 검수 절차, 면책 기준, 문의처를 안내합니다."
     )
     body = f"""<h1>사이트 소개</h1>
 <p class="lead">{SITE_NAME}는 포켓몬 카드를 살 때 필요한 숫자를 한자리에 모으는 비공식 정보 사이트입니다. 카드를 팔지 않고, 공개된 자료를 정리해 비교할 수 있게 합니다.</p>
@@ -1348,7 +1408,7 @@ def about_page():
 <div class="panel">
   <h3 style="margin-top:4px">무엇을 하는 사이트인가</h3>
   <p>확장팩별 정가(1팩·1박스)와 수록 카드, KREAM 한글판 리셀 시세, 편의점 4사(GS25·CU·세븐일레븐·이마트24)의 조회 가능한 재고를 한 화면에 모아 보여 줍니다. 정가와 리셀가가 얼마나 벌어졌는지, 지금 사는 게 나은지 기다리는 게 나은지 스스로 판단할 기준을 만드는 것이 목적입니다.</p>
-  <p>확장팩 도감 {len(SETS)}세트와 카드 도감 {len(ALL_CARDS)}종, 가이드 {len(GUIDES)}편, 소식 아카이브 {len(NEWS)}편은 앱 화면 밖에서도 검색으로 찾아올 수 있도록 정적 페이지로 따로 만들었습니다. 카드 도감은 세트마다 확인된 대표 카드만 실었고, 카드 번호·레어도는 공식 카드 목록과 대조해 표기했습니다.</p>
+  <p>확장팩 도감 {len(SETS)}세트와 카드 도감 {len(ALL_CARDS)}종, 가이드 {len(GUIDES)}편, 소식 아카이브 {len(NEWS)}편, 매거진 {len(MAGAZINE)}편은 앱 화면 밖에서도 검색으로 찾아올 수 있도록 정적 페이지로 따로 만들었습니다. 이벤트 캘린더에는 포켓몬 GO·공식 콜라보·카드 대회·신제품 일정을 모았습니다. 카드 도감은 세트마다 확인된 대표 카드만 실었고, 카드 번호·레어도는 공식 카드 목록과 대조해 표기했습니다.</p>
   <p>{SITE_NAME}는 포켓몬·포켓몬코리아와 무관합니다. '포켓몬', '포켓몬 카드 게임' 등 명칭과 카드 이미지의 권리는 각 권리자에게 있습니다.</p>
 </div>
 <h2 id="operator">운영자 소개</h2>
@@ -1383,6 +1443,35 @@ def about_page():
   <dt>소식은 확인한 날짜와 함께 남깁니다</dt>
   <dd><a href="news/">소식 아카이브</a>의 글은 포켓몬코리아·포켓몬 카드 게임·포켓몬 GO의 공식 공지와 보도를 확인해 적습니다. 지난 일정도 지우지 않고 날짜를 그대로 두어, 다음 시즌을 준비할 때 비교할 수 있게 합니다.</dd>
 </dl>
+<h2 id="updates">업데이트 주기 — 언제 무엇이 바뀌나</h2>
+<p>{SITE_NAME}의 숫자는 한 번 적고 끝내지 않고, 공식 자료가 바뀔 때마다 다시 확인해 고칩니다. 갱신은 사람이 공식 페이지를 확인하는 작업과 빌드 스크립트(<code>tools/build-static.py</code>)가 정적 페이지를 다시 만드는 작업으로 나뉩니다.</p>
+<div class="table-scroll"><table>
+<caption>항목별 업데이트 주기 — 날짜는 마지막으로 확인한 시점 기준</caption>
+<thead><tr><th>무엇</th><th>언제 갱신하나</th><th>어떻게</th></tr></thead>
+<tbody>
+<tr><td><strong>카드 소식·포켓몬 GO 일정·공식 콜라보</strong></td><td>매일 아침 공식 소스 점검</td><td>포켓몬코리아·포켓몬 카드 게임·포켓몬 GO 공지와 보도를 확인해 데이터를 고치고, 이벤트 캘린더와 소식 아카이브를 다시 만듭니다.</td></tr>
+<tr><td><strong>KREAM 박스 시세</strong></td><td>매주 월요일 (주간 시세 루틴)</td><td>KREAM 상품 페이지의 최근 체결 내역을 직접 확인해 값을 바꿉니다. 마지막 확인일은 시세 표에 적습니다(박스 2026-11-17 · 카드 2026-12-28).</td></tr>
+<tr><td><strong>카드 번호·레어도·기술</strong></td><td>심층 카드 30종을 공식 카드 DB에서 확인하고, 확인일을 적습니다</td><td>포켓몬 카드 게임 공식 카드 DB(pokemoncard.co.kr) 원문과 대조합니다(2026-12-10 확인).</td></tr>
+<tr><td><strong>정가·구성</strong></td><td>새 세트 발매 공지가 올라올 때</td><td>공식 제품 페이지의 1팩·1박스 가격, 팩당 장수, 총 수록 종수를 그대로 옮깁니다.</td></tr>
+<tr><td><strong>가이드·매거진</strong></td><td>내용을 고치거나 새 글을 올린 날</td><td>가이드는 생성기 안에 본문을 직접 쓰고, 매거진은 인스타그램 @acewoni_ 카드뉴스·릴스를 웹 기사로 다시 정리해 올립니다.</td></tr>
+</tbody></table></div>
+
+<h2 id="standards">시세·수치의 기준</h2>
+<dl class="defs">
+  <dt>정가</dt>
+  <dd>제조사·공식 판매처가 정한 가격입니다. 30th CELEBRATION은 1팩 3,500원·1박스 70,000원이고, 세트마다 다릅니다. 이 사이트에서 모든 비교의 기준선으로 씁니다.</dd>
+  <dt>시세(체결가)</dt>
+  <dd>KREAM처럼 거래 기록이 남는 마켓에서 실제로 체결된 가격입니다. 같은 카드라도 옵션(등급·언어)과 봉인 상태(슈링크·논슈링크)에 따라 값이 달라 번호·옵션·체결일을 함께 적습니다. 배송비·수수료는 빠진 값입니다.</dd>
+  <dt>재고</dt>
+  <dd>편의점·마트·롯데마트 앱에서 실제로 조회한 값만 씁니다. 수량이 0으로 확인되면 ‘없음’, 응답을 받지 못하면 ‘미조회’로 나눠 적고, 추정·샘플 수량은 쓰지 않습니다.</dd>
+  <dt>화면 수치와 원문이 다를 때</dt>
+  <dd>카드 번호·레어도·수록 정보는 공식 카드 목록이, 가격·일정은 공식 판매 페이지와 공지가 최종 기준입니다. 이 사이트의 표기가 원문과 다르면 알려 주시면 바로 고칩니다.</dd>
+</dl>
+
+<h2 id="disclaimer">면책·이용 기준</h2>
+<p>{SITE_NAME}는 포켓몬·포켓몬코리아와 무관한 개인이 운영하는 비공식 정보 사이트입니다. 카드를 직접 팔거나 사지 않고, 재고를 예약해 두지도 않습니다. 사이트에 적힌 단가는 확인 시점의 공개 자료이고, 시세는 하루에도 바뀝니다. 구매·투자 판단과 그 결과는 이용자 본인에게 있습니다.</p>
+<p>정가 구매처·마켓·카드샵·해외 사이트로 연결되는 링크는 참고용이며, 해당 서비스의 가격·약관·재고는 그쪽 공지가 우선합니다. Google AdSense·쿠팡 파트너스 등 제휴 수수료를 받을 수 있지만, 그 여부와 무관하게 가격·수치를 정리합니다.</p>
+<p>본문과 표의 내용을 인용할 때는 출처로 {SITE_NAME}(pokemoa.co.kr)와 그 글의 주소를 적어 주세요. 정정·제보·인용 문의는 아래 메일로 받습니다.</p>
 <h2>검수 절차 — 1차 출처 확인 → 대조 → 2단계 분리 검수 → 발행</h2>
 <p>소식과 도감의 숫자는 아래 순서를 거쳐 올립니다. 사실 확인과 화면 확인은 한 번에 묶지 않고 두 번에 나누어 보는데, 앞 단계에서 맞힌 값도 화면에서 잘려 보이면 소용이 없기 때문입니다.</p>
 <div class="table-scroll"><table class="proc"><caption>글·표를 발행할 때 거치는 순서</caption>
@@ -1397,9 +1486,11 @@ def about_page():
 <p>이메일 <a href="mailto:acewoni3717@gmail.com">acewoni3717@gmail.com</a></p>
 <p><a class="cta ghost" href="./">홈에서 정가·재고 보기</a>
 <a class="cta ghost" href="news/">소식 아카이브 {len(NEWS)}편</a>
+<a class="cta ghost" href="magazine/">매거진 {len(MAGAZINE)}편</a>
+<a class="cta ghost" href="calendar.html">이벤트 캘린더</a>
 <a class="cta ghost" href="cards/">카드 도감 {len(ALL_CARDS)}종</a>
 <a class="cta ghost" href="sets/">확장팩 도감 {len(SETS)}세트</a>
-<a class="cta ghost" href="guides/">가이드</a></p>
+<a class="cta ghost" href="guides/">가이드 {len(GUIDES)}편</a></p>
 <p class="note">{SITE_NAME}는 개인이 운영하는 비공식 정보 사이트입니다. 구매 판단과 그 결과는 이용자에게 있습니다.</p>
 """
     ld = [
@@ -1409,7 +1500,7 @@ def about_page():
             desc,
             section="사이트 안내",
             author=operator_ld(),
-            date_modified=OPERATOR["updated"] + "T09:00:00+09:00",
+            date_modified=OPERATOR["updated"] + "T07:30:00+09:00",
         ),
         {
             "@context": "https://schema.org",
@@ -1422,7 +1513,7 @@ def about_page():
             "author": operator_ld(),
             "mainEntity": operator_ld(),
             "datePublished": PUBLISHED_AT,
-            "dateModified": OPERATOR["updated"] + "T09:00:00+09:00",
+            "dateModified": OPERATOR["updated"] + "T07:30:00+09:00",
             "publisher": publisher_ld(),
         },
     ]
@@ -1674,9 +1765,15 @@ def card_page(s, c):
 
     if deep:
         deep_paras = "\n".join(f"  <p>{e(p)}</p>" for p in deep.get("paras", []))
+        # 2026-12-30 — 「수집·시세·보관」 고유 해설(card-deep.json 의 extra). 카드마다 2~4문단.
+        extra_html = ""
+        if deep.get("extra"):
+            extra_paras = "\n".join(f"  <p>{e(p)}</p>" for p in deep["extra"])
+            extra_html = f"\n  <h3>수집·시세·보관 메모</h3>\n{extra_paras}"
         desc = _clip(deep["paras"][0] if deep.get("paras") else note, 150)
     else:
         deep_paras = ""
+        extra_html = ""
         # 메타 설명·og·JSON-LD 설명도 본문처럼 그 카드에서만 나오는 값으로 씁니다(#810 4번).
         # 예전에는 90장이 「레어도와 세트 정가, 세트 안에서의 위치를 정리했습니다.」를 그대로
         # 복사했는데, 이제는 도감 순번·카드 번호가 들어가 카드마다 다른 문장이 됩니다.
@@ -1704,7 +1801,7 @@ def card_page(s, c):
 <div class="panel">
   <h3 style="margin-top:4px">이 카드</h3>
   {intro_p}
-  {detail_html}
+  {detail_html}{extra_html}
 </div>
 <h2>수록 세트와 값</h2>
 <p>{price_line}</p>
@@ -1875,10 +1972,24 @@ def ko_date(iso):
     return f"{d.year}년 {d.month}월 {d.day}일 ({'월화수목금토일'[d.weekday()]})"
 
 
-def news_head(path, title, desc, hero_url=None, jsonld=None, og_type="article"):
+def news_head(path, title, desc, hero_url=None, jsonld=None, og_type="article", active="news"):
     r = rel(path)
     url = page_url(path)
     og_img = hero_url or OG_IMAGE
+    # 2026-12-30 — 매거진·일정 캘린더를 추가하고, 현재 섹션에 aria-current 를 답니다.
+    _cur = ' aria-current="true"'
+    _nav = "".join(
+        f'<a href="{u}"{_cur if k == active else ""}>{lbl}</a>'
+        for k, u, lbl in (
+            ("news", f"{r}news/", "소식"),
+            ("magazine", f"{r}magazine/", "매거진"),
+            ("calendar", f"{r}calendar.html", "일정"),
+            ("sets", f"{r}sets/", "확장팩 도감"),
+            ("cards", f"{r}cards/", "카드 도감"),
+            ("guides", f"{r}guides/", "가이드"),
+            ("home", f"{r}", "재고·정가 찾기"),
+        )
+    )
     extra = ""
     if jsonld:
         extra = (
@@ -1927,11 +2038,7 @@ def news_head(path, title, desc, hero_url=None, jsonld=None, og_type="article"):
   <div class="wrap">
     <a class="mh-brand" href="{r}">{SITE_NAME}<span>POKEMON CARD MOA</span></a>
     <nav class="mh-nav" aria-label="소식 메뉴">
-      <a href="{r}news/" aria-current="true">소식</a>
-      <a href="{r}sets/">확장팩 도감</a>
-      <a href="{r}cards/">카드 도감</a>
-      <a href="{r}guides/">가이드</a>
-      <a href="{r}">재고·정가 찾기</a>
+      {_nav}
     </nav>
   </div>
 </header>
@@ -1948,7 +2055,7 @@ def news_foot(path, ads=True):
   <div class="wrap">
     <p class="fine">{SITE_NAME}는 포켓몬·포켓몬코리아와 무관한 비공식 정보 사이트입니다. 가격·일정은 공개 자료를 정리한 값이고, 카드 이미지의 권리는 각 권리자에게 있습니다. 구매 판단과 결과는 이용자에게 있습니다.</p>
     <p class="fine biz-line">{business_line()}</p>
-    <p class="foot-links"><a href="{r}">홈</a><a href="{r}news/">소식</a><a href="{r}about.html">사이트 소개</a><a href="{r}privacy.html">개인정보처리방침</a><a href="{r}terms.html">이용약관</a><a href="{r}sitemap.xml">사이트맵</a></p>
+    <p class="foot-links"><a href="{r}">홈</a><a href="{r}news/">소식</a><a href="{r}magazine/">매거진</a><a href="{r}calendar.html">일정 캘린더</a><a href="{r}guides/">가이드</a><a href="{r}about.html">사이트 소개</a><a href="{r}privacy.html">개인정보처리방침</a><a href="{r}terms.html">이용약관</a><a href="{r}sitemap.xml">사이트맵</a></p>
     <p class="fine">© 2026 {SITE_NAME}</p>
   </div>
 </footer>
@@ -2124,6 +2231,385 @@ def news_index_page():
     return path, news_head(path, title, NEWS_DOC["lead"], jsonld=ld, og_type="website") + body + news_foot(path)
 
 
+# ------------------------------------------------------------------ 이벤트 캘린더
+# /calendar.html — 포켓몬 GO(pokemongo.json)·공식 콜라보(collabs.json)·카드 소식(cardnews.json)·
+# 신제품(newReleases)을 날짜 하나로 합쳐 보여 주는 정기 갱신 페이지(2026-12-30).
+# 데이터 파일이 바뀌어 빌드를 다시 돌릴 때마다 이 페이지도 자동으로 최신이 된다.
+
+def _kst_now():
+    import datetime
+    from zoneinfo import ZoneInfo
+    return datetime.datetime.now(ZoneInfo("Asia/Seoul"))
+
+
+def _d10(v):
+    return v[:10] if isinstance(v, str) and len(v) >= 10 else ""
+
+
+def _cal_trim(text, limit=130):
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    if len(t) <= limit:
+        return t
+    cut = t[:limit]
+    for mark in ("다.", "요.", "."):
+        i = cut.rfind(mark)
+        if i > limit * 0.5:
+            return cut[: i + len(mark)]
+    return cut.rstrip() + "…"
+
+
+def _cal_load(name):
+    return json.loads((ROOT / "assets/data" / name).read_text(encoding="utf-8"))
+
+
+def calendar_items():
+    """캘린더에 세울 일정 목록 — 네 데이터 파일을 같은 모양으로 합칩니다."""
+    items = []
+    for it in _cal_load("pokemongo.json").get("items", []):
+        links = it.get("links") or []
+        items.append({
+            "kind": "pogo", "kind_label": "포켓몬 GO",
+            "title": it.get("title", ""), "start": _d10(it.get("startDate")), "end": _d10(it.get("endDate")),
+            "summary": _cal_trim(it.get("summary") or it.get("short") or ""),
+            "url": links[0].get("url", "") if links else "",
+            "sub": it.get("typeLabel") or "",
+        })
+    for it in _cal_load("collabs.json").get("items", []):
+        links = it.get("links") or []
+        items.append({
+            "kind": "collab", "kind_label": "공식 콜라보",
+            "title": it.get("title", ""), "start": _d10(it.get("startDate")), "end": _d10(it.get("endDate")),
+            "summary": _cal_trim(it.get("note") or (it.get("price") or "")),
+            "url": links[0].get("url", "") if links else "",
+            "sub": it.get("categoryLabel") or it.get("brand") or "",
+        })
+    for it in _cal_load("cardnews.json").get("items", []):
+        links = it.get("links") or []
+        items.append({
+            "kind": "card", "kind_label": "카드 소식",
+            "title": it.get("title", ""), "start": _d10(it.get("date")), "end": _d10(it.get("endDate")),
+            "summary": _cal_trim(it.get("body") or ""),
+            "url": links[0].get("url", "") if links else "",
+            "sub": it.get("tag") or "",
+        })
+    for r in DATA.get("new_releases") or []:
+        info = " · ".join(x for x in (r.get("type"), r.get("price")) if x)
+        items.append({
+            "kind": "release", "kind_label": "신제품",
+            "title": r.get("name", ""), "start": _d10(r.get("date")), "end": "",
+            "summary": _cal_trim((info + " · " + (r.get("config") or "")).strip(" ·")),
+            "url": r.get("url") or "",
+            "sub": "발매",
+        })
+    return [i for i in items if i["start"]]
+
+
+def _cal_status(it, today):
+    if it["end"] and it["end"] < today:
+        return "ended"
+    if it["start"] > today:
+        return "upcoming"
+    return "ongoing"
+
+
+def _cal_period(it):
+    s, en = it["start"], it["end"]
+    if en and en != s:
+        return f"{s[5:]} ~ {en[5:]}"
+    return s[5:]
+
+
+def _cal_month_label(ym):
+    y, m = ym.split("-")
+    return f"{int(y)}년 {int(m)}월"
+
+
+def calendar_page():
+    path = "calendar.html"
+    today = _kst_now().date().isoformat()
+    items = calendar_items()
+    for it in items:
+        it["status"] = _cal_status(it, today)
+    ongoing = sorted([it for it in items if it["status"] == "ongoing"],
+                     key=lambda x: (x["end"] or "9999-12-31", x["start"]))
+    upcoming = sorted([it for it in items if it["status"] == "upcoming"],
+                      key=lambda x: (x["start"], x["title"]))
+    ended = sorted([it for it in items if it["status"] == "ended"],
+                   key=lambda x: (x["end"] or x["start"]), reverse=True)
+
+    def row(it):
+        title = e(it["title"])
+        if it["url"]:
+            title = f'<a href="{e(it["url"])}" target="_blank" rel="noopener">{title}</a>'
+        sub = f'<span class="chip">{e(it["sub"])}</span> ' if it.get("sub") else ""
+        return (
+            f'<tr><td class="num">{e(_cal_period(it))}</td>'
+            f'<td><strong>{e(it["kind_label"])}</strong></td>'
+            f'<td>{title}<br><small style="color:var(--muted)">{sub}{e(it["summary"])}</small></td></tr>'
+        )
+
+    def table(rows, caption=""):
+        cap = f"<caption>{e(caption)}</caption>" if caption else ""
+        return (
+            '<div class="table-scroll"><table>' + cap +
+            '<thead><tr><th class="num">기간</th><th>종류</th><th>일정</th></tr></thead><tbody>'
+            + "".join(row(it) for it in rows) + "</tbody></table></div>"
+        )
+
+    cur_month = today[:7]
+    live_months = sorted({it["start"][:7] for it in (ongoing + upcoming)})
+    live_months = [m for m in live_months if m >= cur_month]
+    month_blocks = []
+    for ym in live_months:
+        m_start = ym + "-01"
+        rows = [it for it in (ongoing + upcoming)
+                if it["start"][:7] == ym or (it["start"] < m_start and (not it["end"] or it["end"] >= m_start))]
+        rows.sort(key=lambda x: (x["start"], x["title"]))
+        if not rows:
+            continue
+        month_blocks.append(
+            f'<h2>{e(_cal_month_label(ym))} <small style="font-weight:400;color:var(--muted)">· {len(rows)}건</small></h2>\n'
+            + table(rows) + "\n"
+        )
+
+    basis = max(
+        _cal_load("pokemongo.json").get("basisDate") or "",
+        _cal_load("collabs.json").get("basisDate") or "",
+        _cal_load("cardnews.json").get("basisDate") or "",
+    ) or today
+    desc = (
+        "포켓몬 GO 이벤트와 레이드, 공식 콜라보, 카드 대회·신제품 발매 일정을 한 달력에 모았습니다. "
+        f"한국시간 기준이며 {basis} 공식 소스 점검을 반영했습니다."
+    )
+    body = f"""<h1>이벤트 캘린더 — 포켓몬 GO·공식 콜라보·카드 일정</h1>
+<p class="lead">포켓몬 GO 이벤트와 레이드, 편의점·브랜드 공식 콜라보, 카드 대회와 신제품 발매 일정을 날짜 하나로 모았습니다. 날짜는 한국시간 기준이고, 진행 중·예정은 오늘 날짜({e(today)})로 자동으로 나뉩니다. 공식 소스가 갱신되면 이 페이지도 다시 만들어집니다.</p>
+<div class="panel">
+  <h3 style="margin-top:4px">이 페이지를 쓰는 법</h3>
+  <ul>
+    <li><strong>지금 진행 중</strong> — 오늘 날짜가 기간 안에 있는 일정을 마감이 가까운 순으로 실었습니다.</li>
+    <li><strong>월별 일정</strong> — 이번 달부터 시작하는 일정을 달마다 나눠 보여 줍니다. 제목을 누르면 원문 링크가 열립니다.</li>
+    <li>카드 게임 대회처럼 현장 준비가 필요한 일정은 <a href="news/">소식 아카이브</a>에 상세 글을 따로 정리합니다.</li>
+  </ul>
+</div>
+
+<h2>지금 진행 중 <small style="font-weight:400;color:var(--muted)">· {len(ongoing)}건</small></h2>
+{table(ongoing) if ongoing else '<p>오늘 기준으로 진행 중인 일정이 없습니다.</p>'}
+
+{''.join(month_blocks) if month_blocks else '<p>예정된 일정이 아직 없습니다.</p>'}
+
+<h2>최근에 끝난 일정</h2>
+{table(ended[:12], "참고용 — 이미 기간이 지난 최근 일정(최대 12건)")}
+
+<h2>일정을 직접 확인하는 곳</h2>
+<p>날짜·보상·사은품은 각 공식 발표가 최종 기준입니다. 이 캘린더가 다루지 않는 세부 내용은 아래 공식 페이지에서 확인하세요.</p>
+<div class="cards">
+<a class="card-link" href="https://pokemongo.com/ko/news" target="_blank" rel="noopener"><span class="t">포켓몬 GO 공식 소식</span><span class="s">이벤트·레이드·리서치 공지</span></a>
+<a class="card-link" href="https://pokemoncard.co.kr/news" target="_blank" rel="noopener"><span class="t">포켓몬 카드 게임 새소식</span><span class="s">대회·발매·특전 공지</span></a>
+<a class="card-link" href="https://pokemonkorea.co.kr/" target="_blank" rel="noopener"><span class="t">포켓몬코리아</span><span class="s">콜라보·전시·이벤트</span></a>
+<a class="card-link" href="news/"><span class="t">소식 아카이브</span><span class="s">발매·대회·이벤트를 1차 출처로 정리</span></a>
+</div>
+<p><a class="cta" href="news/">소식 아카이브 보기</a><a class="cta ghost" href="guides/release-cycle.html">발매·입고 일정 읽기</a><a class="cta ghost" href="magazine/">매거진 보기</a></p>
+<p class="note">기준일 {e(basis)} · 포켓몬카드모아는 포켓몬·포켓몬코리아와 무관한 비공식 정보 사이트입니다. 일정은 공지에 따라 바뀔 수 있으니 방문 전 원문을 다시 확인하세요.</p>
+"""
+    ld = [
+        breadcrumb_ld(path, [(SITE_NAME, "./"), ("이벤트 캘린더", None)]),
+        collection_ld(
+            path, "포켓몬 카드·포켓몬 GO 이벤트 캘린더", desc,
+            [
+                {"@type": "ListItem", "position": i, "name": it["title"],
+                 "url": it["url"] or page_url(path)}
+                for i, it in enumerate((ongoing + upcoming)[:40], start=1)
+            ],
+            about_name="포켓몬 카드·포켓몬 GO 일정",
+            date_modified=basis + "T07:00:00+09:00",
+        ),
+        article_ld(path, "포켓몬 카드·포켓몬 GO 이벤트 캘린더", desc, section="일정",
+                   date_modified=basis + "T07:00:00+09:00"),
+    ]
+    return path, page(
+        path,
+        f"이벤트 캘린더 — 포켓몬 GO·공식 콜라보·카드 일정 | {SITE_NAME}",
+        desc,
+        [(SITE_NAME, "./"), ("이벤트 캘린더", None)],
+        body,
+        jsonld=ld,
+        og_type="website",
+    )
+
+
+# ------------------------------------------------------------------ 매거진
+# /magazine/ — 인스타그램 @acewoni_ 카드뉴스·릴스를 웹 기사로 다시 정리한 아카이브(2026-12-30).
+# 소식(/news/)이 공식 공지를 1차 출처로 남기는 기록이라면, 매거진은 카드뉴스·릴스에서
+# 한 장으로 정리했던 내용을 슬라이드·캡션과 함께 글로 읽도록 옮긴 것입니다.
+
+def magazine_index_page():
+    path = "magazine/index.html"
+    cards = []
+    for m in MAGAZINE_SORTED:
+        cover = m["images"][0]
+        kind_lbl = "릴스" if m.get("kind") == "reels" else "카드뉴스"
+        cards.append(
+            f'<li class="feed-item">'
+            f'<a class="thumb" href="{m["slug"]}.html" tabindex="-1" aria-hidden="true">'
+            f'<img src="../{e(cover["src"])}" alt="{e(cover.get("alt") or m["title"])}" loading="lazy" decoding="async"></a>'
+            f'<div class="txt"><p class="kicker">{e(m.get("kicker", ""))} · {kind_lbl} · '
+            f'<time datetime="{m["date"]}">{ko_date(m["date"])}</time></p>'
+            f'<h2><a href="{m["slug"]}.html">{e(m["title"])}</a></h2>'
+            f'<p class="sum">{e(m["deck"])}</p></div></li>'
+        )
+    items = [
+        {"@type": "ListItem", "position": i, "name": m["title"], "url": page_url(f"magazine/{m['slug']}.html")}
+        for i, m in enumerate(MAGAZINE_SORTED, start=1)
+    ]
+    desc = MAGAZINE_DOC.get("lead") or "인스타그램 카드뉴스·릴스를 웹 기사로 정리한 매거진입니다."
+    ld = [
+        breadcrumb_ld(path, [(SITE_NAME, "../"), ("매거진", None)]),
+        collection_ld(path, "포켓몬카드모아 매거진 — 인스타그램 카드뉴스·릴스 아카이브", desc, items,
+                      about_name="포켓몬 카드·포켓몬 GO",
+                      date_modified=(MAGAZINE_DOC.get("updatedAt") or CALENDAR_UPDATED) + "T07:30:00+09:00"),
+    ]
+    title = f"매거진 — 인스타그램 카드뉴스·릴스 아카이브 | {SITE_NAME}"
+    body = f"""<header class="archive-head">
+  <p class="kicker">MAGAZINE</p>
+  <h1>매거진 — 인스타그램 카드뉴스·릴스 아카이브</h1>
+  <p class="deck">{e(desc)}</p>
+  <p class="byline">최근 정리 {len(MAGAZINE_SORTED)}편 · 기준일 {ko_date(MAGAZINE_DOC.get('updatedAt') or CALENDAR_UPDATED)}</p>
+</header>
+<ul class="feed">
+{''.join(cards)}
+</ul>
+<section class="how">
+  <h2>이 매거진을 만드는 법</h2>
+  <p>포켓몬카드모아는 인스타그램 <a href="{OPERATOR['instagram']}" target="_blank" rel="noopener me">{OPERATOR['handle']}</a>에 카드뉴스와 릴스를 올립니다. 매거진은 그중에 한 장으로 정리했던 내용을 슬라이드 그림과 함께 글로 다시 옮긴 것입니다. 릴스는 영상을 그대로 싣지 않고, 대본과 표지 이미지를 바탕으로 글로 바꿔 적었습니다.</p>
+  <p>소식(<a href="../news/">/news/</a>)이 공식 공지와 보도를 1차 출처로 남기는 기록이라면, 매거진은 한눈에 보기 좋은 편을 목표로 합니다. 같은 행사라도 글을 읽는 목적이 다르면 설명 순서와 표가 달라집니다.</p>
+  <p>날짜·보상·가격은 각 글 아래 “확인한 자료”에 링크한 공식 발표가 최종 기준입니다. 글마다 확인한 날짜와 수정일을 함께 남깁니다.</p>
+</section>
+"""
+    return path, news_head(path, title, desc, jsonld=ld, og_type="website", active="magazine") + body + news_foot(path)
+
+
+def magazine_page(m):
+    slug = m["slug"]
+    path = f"magazine/{slug}.html"
+    imgs = m["images"]
+    cover = imgs[0]
+    kind_lbl = "릴스" if m.get("kind") == "reels" else "카드뉴스"
+    hero_url = BASE + "/" + cover["src"]
+
+    blocks = []
+    for sec in m.get("sections", []):
+        paras = "".join(f"<p>{p}</p>" for p in sec.get("paras", []))
+        ul = ""
+        if sec.get("list"):
+            ul = "<ul>" + "".join(f"<li>{x}</li>" for x in sec["list"]) + "</ul>"
+        blocks.append(f"<h2>{e(sec['h'])}</h2>\n{paras}{ul}")
+    body_html = "\n".join(blocks)
+
+    slides_html = ""
+    if len(imgs) > 1:
+        figs = "".join(
+            f'<figure><img src="../{e(im["src"])}" alt="{e(im.get("alt") or m["title"])}" loading="lazy" decoding="async">'
+            f'<figcaption>{e(im.get("caption") or (str(i) + "번째 장"))}</figcaption></figure>'
+            for i, im in enumerate(imgs[1:], start=2)
+        )
+        slides_html = (
+            '<h2>카드뉴스 슬라이드</h2>\n'
+            '<p class="fine">인스타그램 카드뉴스의 2번째 장부터 마지막 장까지입니다. 표지를 포함한 모든 그림은 포켓몬카드모아(@acewoni_)가 직접 만든 카드뉴스입니다.</p>\n'
+            f'<div class="mag-slides">{figs}</div>\n'
+        )
+
+    facts = "".join(
+        f'<div class="fr"><dt>{e(k)}</dt><dd>{e(v)}</dd></div>' for k, v in m.get("facts", [])
+    )
+    sources = "".join(
+        f'<li><a href="{e(s["url"])}" target="_blank" rel="noopener">{e(s["label"])}</a></li>'
+        for s in m.get("sources", [])
+    )
+    related = "".join(
+        f'<li><a href="{e(x["href"])}">{e(x["label"])}</a></li>' for x in m.get("related", [])
+    )
+
+    order = [x["slug"] for x in MAGAZINE_SORTED]
+    i = order.index(slug)
+    newer = MAGAZINE_SORTED[i - 1] if i > 0 else None
+    older = MAGAZINE_SORTED[i + 1] if i + 1 < len(MAGAZINE_SORTED) else None
+    pager = [
+        f'<a class="pg prev" href="{older["slug"]}.html"><span>이전 글</span>{e(older["title"])}</a>'
+        if older else "<span></span>",
+        f'<a class="pg next" href="{newer["slug"]}.html"><span>다음 글</span>{e(newer["title"])}</a>'
+        if newer else "<span></span>",
+    ]
+
+    title = f"{m['title']} | {SITE_NAME} 매거진"
+    desc = m["deck"]
+    crumb = (
+        '<nav class="crumbs" aria-label="현재 위치">'
+        f'<a href="../">{e(SITE_NAME)}</a><span aria-hidden="true">›</span>'
+        '<a href="./">매거진</a><span aria-hidden="true">›</span>'
+        f'<span aria-current="page">{e(m.get("kicker", "매거진"))}</span></nav>'
+    )
+    pub_iso = m["date"] + "T11:00:00+09:00"
+    mod_iso = (m.get("updated") or m["date"]) + "T11:00:00+09:00"
+    ld = [
+        {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": SITE_NAME, "item": BASE + "/"},
+                {"@type": "ListItem", "position": 2, "name": "매거진", "item": BASE + "/magazine/"},
+                {"@type": "ListItem", "position": 3, "name": m["title"], "item": page_url(path)},
+            ],
+        },
+        {
+            "@context": "https://schema.org",
+            "@type": "Article",
+            "@id": page_url(path) + "#article",
+            "headline": m["title"],
+            "description": desc,
+            "url": page_url(path),
+            "image": [hero_url],
+            "datePublished": pub_iso,
+            "dateModified": mod_iso,
+            "inLanguage": "ko-KR",
+            "articleSection": "매거진",
+            "author": operator_ld(),
+            "publisher": publisher_ld(),
+            "isPartOf": {"@type": "WebSite", "@id": SITE_HOME + "#website", "url": SITE_HOME, "name": SITE_NAME},
+            "mainEntityOfPage": {"@type": "WebPage", "@id": page_url(path)},
+        },
+    ]
+    body = f"""{crumb}
+<article class="piece mag-{e(m.get('kind', 'cardnews'))}">
+  <p class="kicker">{e(m.get('kicker', '매거진'))} · {'릴스' if m.get('kind') == 'reels' else '카드뉴스'}</p>
+  <h1>{e(m['title'])}</h1>
+  <p class="deck">{e(m['deck'])}</p>
+  <p class="byline"><time datetime="{m['date']}">{ko_date(m['date'])}</time> · {SITE_NAME} 매거진 · 인스타그램 {OPERATOR['handle']} {kind_lbl}를 글로 다시 정리</p>
+  <figure class="hero-shot">
+    <img src="../{e(cover['src'])}" alt="{e(cover.get('alt') or m['title'])}" loading="eager" decoding="async">
+    <figcaption>{e(cover.get('caption') or (kind_lbl + ' 표지 · 포켓몬카드모아 @acewoni_'))}</figcaption>
+  </figure>
+  <div class="body">
+{body_html}
+  {slides_html}</div>
+  <section class="factbox" aria-labelledby="facts-h">
+    <h2 id="facts-h">한눈에 보기</h2>
+    <dl>{facts}</dl>
+  </section>
+  <section class="sources" aria-labelledby="src-h">
+    <h2 id="src-h">확인한 자료</h2>
+    <ul>{sources}</ul>
+    <p class="fine">금액·기간은 각 원문이 공지한 값이고, 확인한 날짜는 이 글의 날짜와 같습니다. 원문과 이 글이 다를 때는 원문이 우선이며, 알려 주시면 바로 고칩니다.</p>
+  </section>
+  <aside class="related" aria-labelledby="rel-h">
+    <h2 id="rel-h">이어서 볼 카드·세트</h2>
+    <ul>{related}</ul>
+  </aside>
+  <nav class="pager" aria-label="다른 매거진 글">{pager[0]}{pager[1]}</nav>
+</article>
+"""
+    return path, news_head(path, title, desc, hero_url=hero_url, jsonld=ld, og_type="article", active="magazine") + body + news_foot(path)
+
+
 # ------------------------------------------------------------------ 빌드
 # ── sitemap.xml <lastmod> ──────────────────────────────────────────────────
 # lastmod 는 「그 페이지 내용을 마지막으로 바꾼 날」이다. 예전에는 생성된 HTML 이 한 글자라도
@@ -2152,7 +2638,7 @@ HOME_DATA_FILES = [
     "assets/data/pokemongo.json", "assets/data/cardnews.json",
     KREAM_DATA_JS,
 ]
-ABOUT_UPDATED = "2026-12-11"   # about.html — 내비 링크 수정·종료된 바로가기 정리(2026-12-11)
+ABOUT_UPDATED = "2026-12-30"   # about.html — 데이터 출처·업데이트 주기·면책 보강(2026-12-30)
 LEGAL_UPDATED = "2026-11-18"   # privacy.html 본문
 # terms.html 은 2026-12-11 에 3항 문구만 고쳤습니다(제보·샘플 → 편의점 앱 조회값).
 # 두 문서의 수정일이 다르므로 privacy 의 lastmod 까지 함께 밀리지 않게 따로 둔다.
@@ -2202,13 +2688,22 @@ def content_sources(path):
     """그 페이지의 내용을 결정하는 파일들 — 이 파일들의 마지막 커밋이 곧 페이지 수정일."""
     if path == "index.html":
         return HOME_DATA_FILES + ["index.html"]
+    if path == "calendar.html":
+        return ["assets/data/pokemongo.json", "assets/data/collabs.json",
+                "assets/data/cardnews.json", DATA_JS, "tools/build-static.py"]
+    if path.startswith("magazine/"):
+        return [MAGAZINE_FILE, "tools/build-static.py"]
     if path.startswith("cards/"):
         return [CARD_DEEP_DATA, DATA_JS]
     # 시세 표(KREAM 최근 체결)가 들어가는 가이드만 시세 파일의 날짜를 따라간다.
     if path == "guides/market-pop.html":
-        return [DATA_JS, KREAM_DATA_JS]
-    if path.startswith(("sets/", "guides/")):
-        return [DATA_JS]
+        return [DATA_JS, KREAM_DATA_JS, "tools/build-static.py"]
+    if path.startswith("guides/"):
+        # 가이드 본문은 생성기(build-static.py·content_guides.py) 안에 직접 쓴다.
+        return [DATA_JS, "tools/build-static.py", "tools/content_guides.py"]
+    if path.startswith("sets/"):
+        # 세트 고유 해설은 assets/data/set-notes.json 에 있다.
+        return [DATA_JS, SET_NOTES_FILE, "tools/build-static.py"]
     if path.startswith("news/"):
         return [NEWS_DATA]
     return []
@@ -2249,6 +2744,13 @@ def lastmod_for(path):
         return LEGAL_UPDATED
     if path == "terms.html":
         return TERMS_UPDATED
+    if path == "magazine/index.html":
+        return MAGAZINE_DOC.get("updatedAt") or CALENDAR_UPDATED
+    if path.startswith("magazine/"):
+        entry = MAGAZINE_BY_SLUG.get(path[len("magazine/"):-len(".html")]) or {}
+        own = entry.get("updated") or entry.get("date")
+        if own:
+            return own
     if path.startswith("news/") and path != "news/index.html":
         entry = NEWS_BY_SLUG.get(path[len("news/"):-len(".html")]) or {}
         own = entry.get("updated") or entry.get("date")
@@ -2290,10 +2792,15 @@ def sitemap(paths):
         cf = "weekly"
         loc = page_url(p)
         lm = lm_for(p)
-        if p in ("sets/index.html", "guides/index.html", "cards/index.html", "about.html"):
+        if p in ("sets/index.html", "guides/index.html", "cards/index.html", "about.html",
+                 "calendar.html", "magazine/index.html"):
             pr = "0.8"
         elif p == "news/index.html":
             pr = "0.8"
+        elif p.startswith("magazine/"):
+            pr, cf = "0.7", "monthly"
+        elif p == "calendar.html":
+            pr, cf = "0.8", "weekly"
         elif p.startswith("news/"):
             pr, cf = "0.7", "monthly"
         elif p.startswith("sets/m6a"):
@@ -2418,6 +2925,17 @@ def main():
         pages[p] = h
     for fn in (guide_price, guide_cvs, guide_market, guide_faq):
         p, h = fn()
+        pages[p] = h
+    # 2026-12-30 — 신규 가이드 8편 + 이벤트 캘린더 + 매거진(인덱스·개별 글)
+    for g in EXTRA_GUIDES:
+        p, h = guide_extra(g)
+        pages[p] = h
+    p, h = calendar_page()
+    pages[p] = h
+    p, h = magazine_index_page()
+    pages[p] = h
+    for _m in MAGAZINE_SORTED:
+        p, h = magazine_page(_m)
         pages[p] = h
     for s, c in ALL_CARDS:
         p, h = card_page(s, c)

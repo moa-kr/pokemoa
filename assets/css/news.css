@@ -389,3 +389,17 @@ body.news .ad-slot-bottom:not(:empty) {
   margin: 34px 0 30px;
   height: 100px;
 }
+
+/* ---------------------------------------------------------------- 매거진 (/magazine/, 2026-12-30)
+   인스타그램 @acewoni_ 카드뉴스·릴스를 웹 기사로 옮긴 매거진.
+   카드뉴스 슬라이드(2~마지막 장)는 2열 그리드, 좁은 화면에서는 1열로 내려갑니다. */
+.mag-slides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 18px 0 8px; }
+.mag-slides figure { margin: 0; }
+.mag-slides img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); background: var(--paper-2); }
+.mag-slides figcaption { margin-top: 6px; font-size: 12px; color: var(--ink-3); text-align: center; }
+.mag-reels .hero-shot img { max-width: 400px; }
+.mag-cardnews .hero-shot img { max-width: 440px; }
+@media (max-width: 640px) {
+  .mag-slides { grid-template-columns: 1fr; }
+  .mag-reels .hero-shot img, .mag-cardnews .hero-shot img { max-width: 100%; }
+}
