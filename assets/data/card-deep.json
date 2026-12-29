@@ -1,6 +1,7 @@
 {
   "version": 1,
   "checked": "2026-12-10",
+  "updatedAt": "2026-12-30",
   "notesUpdated": "2026-12-30",
   "policy": "검색 수요 상위 30종만 심층 분석 + 카드 이미지(웹 압축·출처 표기)로 색인하고, 나머지 카드 페이지는 noindex, follow 로 두고 sitemap.xml 에서 제외합니다. robots.txt 로 /cards/ 를 막지 않고 canonical 은 카드마다 자기 주소만 가리킵니다.",
   "method": "구글 자동완성 '포켓몬카드 {이름}' 제안 수(0~10) + 세트 대표성(최고가·2위, FUR·BWR·MUR·SAR 가중)으로 순위를 매기고, 같은 이름은 세트 내 1장·전체 2장까지만 넣었습니다. 카드 사실(번호·레어도·일러스트·HP·기술)은 포켓몬 카드 게임 공식 카드 DB(pokemoncard.co.kr) 원문에서 확인했고, 세트 가격·구성은 assets/js/data.js 값을 그대로 씁니다. 카드 이미지는 저장소의 assets/cards/<카드 id>.webp(도감·퀴즈와 같은 웹용 webp)를 쓰고, 카드마다 공식 카드 DB 상세 링크를 출처로 답니다. 저장된 이미지가 다른 카드였던 classic-pikachu 는 이미지를 넣지 않았습니다.",
