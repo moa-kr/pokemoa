@@ -390,8 +390,8 @@ FAQ_UPDATED = "2026-12-28T07:41:00+09:00"   # 카드 체결 확인일(12-28)을 
 
 def default_modified(path):
     """페이지 종류별 dateModified. 얇은 카드는 card_page 가 따로 넘깁니다."""
-    if path.startswith("cards/"):          # 카드 도감·심층 카드 — 공식 카드 DB 확인일
-        return DEEP_CHECKED + "T09:00:00+09:00"
+    if path.startswith("cards/"):          # 카드 도감·심층 카드 — 공식 카드 DB 확인일 + 수집 메모 보강일
+        return DEEP_UPDATED + "T07:30:00+09:00"
     if path.startswith("sets/"):
         return SET_UPDATED
     if path == "news/index.html":         # 소식 목록 — 새 소식이 붙은 날
@@ -525,6 +525,8 @@ DEEP_FILE = ROOT / "assets/data/card-deep.json"
 DEEP = json.loads(DEEP_FILE.read_text(encoding="utf-8")) if DEEP_FILE.exists() else {"cards": []}
 DEEP_BY_ID = {c["id"]: c for c in DEEP.get("cards", [])}
 DEEP_CHECKED = DEEP.get("checked") or "2026-12-10"
+# 2026-12-30 — 심층 카드에 「수집·시세·보관 메모」를 붙인 날(card-deep.json updatedAt).
+DEEP_UPDATED = DEEP.get("updatedAt") or DEEP_CHECKED
 # 같은 이름으로 여러 사양·세트에 수록된 카드 묶음(예: 뮤 ex FUR / 뮤 ex SAR / 뮤 RGB).
 NAMESAKES = {}
 for _s, _c in ALL_CARDS:
