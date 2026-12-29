@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "site": "pokemoa",
-  "basisDate": "2026-12-29",
-  "updatedAt": "2026-12-29T07:00:00+09:00",
+  "basisDate": "2026-12-30",
+  "updatedAt": "2026-12-30T07:00:00+09:00",
   "title": "공식 콜라보",
   "lead": "포켓몬코리아·브랜드 공식 공지와 보도로 확인한 2026년 12월 기준 콜라보입니다. 가격·기간은 공지에 적힌 값이고, 재고 소진 시 조기 종료될 수 있습니다.",
   "categories": [
@@ -44,6 +44,41 @@
     }
   ],
   "items": [
+    {
+      "id": "cu-damtuh-hotchoco-2026",
+      "brand": "CU · 담터(DAMTUH)",
+      "title": "포켓몬 핫초코 원컵 — 하품하는 포켓몬 피규어 8종 랜덤 (12/30 CU 단독 출시)",
+      "category": "cvs",
+      "categoryLabel": "편의점",
+      "region": "kr",
+      "startDate": "2026-12-30",
+      "endDate": null,
+      "periodLabel": "2026-12-30 CU 단독 출시 · 재고 소진 시까지 · 포켓CU 앱 위클리팝업 3잔 세트 12-24 11:00 ~ 12-31 23:59",
+      "goods": [
+        "포켓몬 핫초코 원컵 — 뜨거운 물만 부으면 되는 컵 핫초코, 한 잔에 하품하는 포켓몬 피규어 1종이 랜덤으로 들어 있음",
+        "피규어 8종: 피카츄 · 파이리 · 뮤 · 님피아 · 리오르 · 먹고자 · 누오 · 애버라스",
+        "포켓CU 앱 위클리팝업 3잔 세트(핫초코 3개 + 피규어 3개) 13,500원"
+      ],
+      "price": "원컵 4,500원 · 앱 3잔 세트 13,500원",
+      "note": "CU가 담터와 손잡고 내놓은 겨울 컵 핫초코입니다. 12월 30일부터 CU 매장에서만 팝니다. 하품하는 포켓몬 피규어 8종 가운데 한 종이 랜덤으로 들어 있고, 12월 24일 오전 11시부터 31일 밤 11시 59분까지 포켓CU 앱 위클리팝업에서 3잔 세트를 예약 판매했습니다. 공식 상품 페이지는 이 환경에서 직접 열지 못해 보도·상품 집계 사이트 두 곳으로 교차 확인했습니다.",
+      "links": [
+        {
+          "label": "CU 공식 상품 페이지 — 담터)포켓몬핫초코원컵",
+          "url": "https://cu.bgfretail.com/product/view.do?category=product&gdIdx=29114",
+          "type": "공식"
+        },
+        {
+          "label": "WalkerLand 보도(2026-12-30) — CU 포켓몬 핫초코",
+          "url": "https://www.walkerland.com.tw/subject/view/426147",
+          "type": "보도"
+        },
+        {
+          "label": "편의점 모아보기 — 담터)포켓몬핫초코원컵 등록 정보",
+          "url": "https://cvsprice.com/detail.php?name=%EB%8B%B4%ED%84%B0%29%ED%8F%AC%EC%BC%93%EB%AA%AC%ED%95%AB%EC%B4%88%EC%BD%94%EC%9B%90%EC%BB%B5&store=CU",
+          "type": "참고"
+        }
+      ]
+    },
     {
       "id": "scrubdaddy-screen-daddy-2026",
       "brand": "스크럽 대디 (SCRUB DADDY)",
