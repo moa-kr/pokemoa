@@ -1,12 +1,35 @@
 {
   "schemaVersion": 1,
   "site": "pokemoa",
-  "basisDate": "2026-12-30",
-  "updatedAt": "2026-12-30T07:00:00+09:00",
+  "basisDate": "2026-12-31",
+  "updatedAt": "2026-12-31T07:00:00+09:00",
   "monthLabel": "2026년 12월",
   "title": "카드 게임 소식",
   "lead": "포켓몬코리아·포켓몬스토어 공식 공지와 보도로 확인한 2026년 12월 카드 게임 소식입니다. 지난 소식은 접어 두고, 날짜·금액·기간은 원문 기준입니다.",
   "items": [
+    {
+      "id": "morning-sun-goods-2027-01",
+      "date": "2026-12-30",
+      "endDate": "2027-01-04",
+      "tag": "발매",
+      "kind": "release",
+      "title": "「MORNING SUN」 플레이매트·더블 덱 케이스 1/4 발매 — 20,000원·10,000원",
+      "body": "포켓몬코리아가 12월 30일 포켓몬 카드 게임 주변 상품 「MORNING SUN」 시리즈를 소개했습니다. 2027년 1월 4일 발매하는 플레이매트와 더블 덱 케이스 두 가지입니다. 플레이매트는 1인용 1장에 20,000원이고, 더블 덱 케이스는 덱 케이스 1개·속박스 2개·칸막이 3개 구성에 10,000원입니다. 두 제품 모두 공식 제품 정보 페이지에 발매일과 가격, 구성물이 안내돼 있습니다.",
+      "links": [
+        {
+          "label": "포켓몬 카드 게임 새소식 — 포켓몬 카드 게임 주변 상품「MORNING SUN」시리즈 발매! (2026-12-30 수정)",
+          "url": "https://pokemoncard.co.kr/_news?id=21606"
+        },
+        {
+          "label": "포켓몬 카드 게임 공식 제품 정보 — 플레이매트 「MORNING SUN」",
+          "url": "https://pokemoncard.co.kr/card/1016"
+        },
+        {
+          "label": "포켓몬 카드 게임 공식 제품 정보 — 더블 덱 케이스 「MORNING SUN」",
+          "url": "https://pokemoncard.co.kr/card/1015"
+        }
+      ]
+    },
     {
       "id": "card-shop-league-2027-junior-qualifier-2026-12",
       "date": "2026-12-28",
