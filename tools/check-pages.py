@@ -5,6 +5,8 @@
   · <title>·<meta name="description">·canonical·robots 가 페이지마다 정확히 하나
   · canonical 이 자기 주소(폴더형 index 는 폴더 주소)를 가리키고 다른 페이지와 겹치지 않음
   · <script type="application/ld+json"> 이 모두 올바른 JSON
+  · 브레드크럼 JSON-LD item 주소에 /./ · /index.html 이 없음(정본 주소)
+  · 생성 페이지는 <h1> 이 정확히 1개(홈은 별도)
   · 태그 짝이 맞음(html.parser 스택 검사)
   · 카드 페이지: 심층 카드만 index, follow + sitemap 등재, 나머지는 noindex, follow + 제외
   · 광고 로더: 색인 페이지는 <head> 에 1회, noindex 페이지는 0회
@@ -66,6 +68,20 @@ def one(pattern, text):
     return m
 
 
+def breadcrumb_items(obj, out):
+    """JSON-LD 안의 BreadcrumbList item 주소를 모두 모은다(2026-12-30 검사 추가)."""
+    if isinstance(obj, dict):
+        if obj.get("@type") == "BreadcrumbList" or "itemListElement" in obj:
+            for it in obj.get("itemListElement", []):
+                if isinstance(it, dict) and isinstance(it.get("item"), str):
+                    out.append(it["item"])
+        for v in obj.values():
+            breadcrumb_items(v, out)
+    elif isinstance(obj, list):
+        for v in obj:
+            breadcrumb_items(v, out)
+
+
 def check_page(path):
     rel = path.relative_to(ROOT).as_posix()
     html = path.read_text(encoding="utf-8")
@@ -92,9 +108,26 @@ def check_page(path):
 
     for i, block in enumerate(one(r'<script type="application/ld\+json">(.*?)</script>', html)):
         try:
-            json.loads(block)
+            data = json.loads(block)
         except json.JSONDecodeError as e:
             errors.append(f"{rel}: JSON-LD #{i + 1} 파싱 실패 — {e}")
+            continue
+        # 2026-12-30 — 브레드크럼 item 주소가 https://pokemoa.co.kr/./ 나 /index.html 로
+        # 나오던 결함(guide_extra·calendar·인덱스 3페이지)이 다시 생기지 않게 검사한다.
+        bc_items = []
+        breadcrumb_items(data, bc_items)
+        for url in sorted(set(bc_items)):
+            if "/./" in url or url.endswith("/index.html"):
+                errors.append(f"{rel}: JSON-LD 브레드크럼 URL 이 정본 주소가 아님 — {url}")
+
+    # 2026-12-30 — 신규 가이드 8편에 <h1> 이 없던 결함 검사. 홈(index.html)은 별도 정리
+    # 항목으로 남겨 두어(현재 h1 5개) 생성 페이지에만 1개를 요구한다.
+    h1s = one(r"<h1[\s>]", html)
+    if rel == "index.html":
+        if not h1s:
+            errors.append(f"{rel}: <h1> 이 없음")
+    elif len(h1s) != 1:
+        errors.append(f"{rel}: <h1> {len(h1s)}개 (1개여야 함)")
 
     # 광고 로더 — 색인 페이지는 <head> 에 1회, noindex, follow 페이지에는 없어야 한다.
     # 2026-12-13 예외: 정책 문서(privacy·terms)는 색인은 유지하되 얇은 안내 페이지라

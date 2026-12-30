@@ -1,6 +1,7 @@
 # 포켓몬카드모아 (pokemoa.co.kr)
 # 공식 검색엔진·광고 봇만 허용하고, 일반 크롤러·수집 봇은 전면 차단한다. (2026-12-08)
 # 2026-12-10: 모바일 광고 랜딩 봇 AdsBot-Google-Mobile 을 Google 그룹에 추가.
+# 2026-12-30: Google-Display-Ads-Bot·GoogleOther·Google-Read-Aloud·APIs-Google·FeedFetcher-Google 추가.
 # 새 봇을 허용하려면 아래 허용 그룹 중 하나에 User-agent 줄을 추가한다.
 
 User-agent: Googlebot
@@ -8,6 +9,11 @@ User-agent: Googlebot-Image
 User-agent: Mediapartners-Google
 User-agent: AdsBot-Google
 User-agent: AdsBot-Google-Mobile
+User-agent: Google-Display-Ads-Bot
+User-agent: GoogleOther
+User-agent: Google-Read-Aloud
+User-agent: APIs-Google
+User-agent: FeedFetcher-Google
 Allow: /
 
 User-agent: bingbot

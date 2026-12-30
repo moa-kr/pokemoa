@@ -477,7 +477,9 @@ def collection_ld(path, name, description, list_items, about_name=None, date_mod
 def breadcrumb_ld(path, crumb_items):
     items = []
     for i, (label, href) in enumerate(crumb_items, start=1):
-        url = BASE + "/" + path if href is None else (
+        # 2026-12-30 — href is None 은 현재 페이지. 폴더형 index(/guides/ 등)는
+        # page_url 로 canonical(폴더 주소)과 맞춘다(예전에는 /guides/index.html 이 나옴).
+        url = page_url(path) if href is None else (
             BASE + "/" if href == "../" else BASE + "/" + href.replace("../", "")
         )
         items.append({"@type": "ListItem", "position": i, "name": label, "item": url})
@@ -1327,12 +1329,17 @@ def guide_extra(g):
     slug = g["slug"]
     path = f"guides/{slug}.html"
     title = f"{g['title']} | {SITE_NAME}"
+    # 화면 브레드크럼의 「./」는 guides/ 폴더 기준 상대주소라 그대로 JSON-LD 에 쓰면
+    # https://pokemoa.co.kr/./ 가 된다(2026-12-30 수정). 구조화 데이터에는 정본 주소를 쓴다.
     crumbs = [("포켓몬카드모아", "../"), ("가이드", "./"), (g["nav"], None)]
+    crumbs_ld = [("포켓몬카드모아", "../"), ("가이드", "guides/"), (g["nav"], None)]
     ld = [
-        breadcrumb_ld(path, crumbs),
+        breadcrumb_ld(path, crumbs_ld),
         article_ld(path, g["h1"], g["desc"], section="가이드", date_modified=GUIDES_UPDATED),
     ]
-    return path, page(path, title, g["desc"], crumbs, g["body"], jsonld=ld)
+    # 2026-12-30 — 신규 가이드가 본문 제목(<h1>) 없이 <p class="lead"> 로 시작하던 결함 수정.
+    body = f'<h1>{e(g["h1"])}</h1>\n' + g["body"]
+    return path, page(path, title, g["desc"], crumbs, body, jsonld=ld)
 
 
 def guides_index_page():
@@ -2414,7 +2421,8 @@ def calendar_page():
 <p class="note">기준일 {e(basis)} · 포켓몬카드모아는 포켓몬·포켓몬코리아와 무관한 비공식 정보 사이트입니다. 일정은 공지에 따라 바뀔 수 있으니 방문 전 원문을 다시 확인하세요.</p>
 """
     ld = [
-        breadcrumb_ld(path, [(SITE_NAME, "./"), ("이벤트 캘린더", None)]),
+        # 2026-12-30 — 화면 브레드크럼의 「./」를 JSON-LD 에 그대로 쓰면 https://pokemoa.co.kr/./ 가 되던 것 수정.
+        breadcrumb_ld(path, [(SITE_NAME, "../"), ("이벤트 캘린더", None)]),
         collection_ld(
             path, "포켓몬 카드·포켓몬 GO 이벤트 캘린더", desc,
             [
