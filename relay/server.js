@@ -16,6 +16,9 @@
  *   GET  /api/kream-movers → (준비 중 · 501) KREAM 시세를 사이트 「시세·팝수」 탭에 공급하는 자리
  *   GET  /api/pop?q=      → (준비 중 · 501) PSA·BRG 팝수를 공급하는 자리
  *   POST /admin/update    → (어드민 전용 · v2.0) 이 파일을 GitHub main 의 최신 판으로 교체·재시작
+ *   ANY  /api/commerce-proxy?path=<인코딩한 /external/… 경로>
+ *                   → (어드민 전용 · v2.9) 네이버 커머스 API(api.commerce.naver.com) 중계.
+ *                     GET·POST·PUT·PATCH·DELETE · JSON·폼·multipart 본문 그대로 전달
  *
  * 실행 예:
  *   node server.js                       # 127.0.0.1:3100
@@ -38,6 +41,10 @@
  *   SEVEN_ITEM_CDS           세븐일레븐에 물어볼 상품 바코드(쉼표 구분, 없으면 자동)
  *   EMART24_AREA             이마트24 공개 매장 API 에 넣을 지역명(비우면 좌표를 주소로 바꿔 자동)
  *   GEO_PROVIDER             주소 찾기 우선순위 (기본 nominatim → bigdatacloud, "off"면 끔)
+ *   RELAY_COMMERCE_TIMEOUT_MS        커머스 중계 업스트림 제한 (기본 25000)
+ *   RELAY_COMMERCE_MAX_BODY_MB       커머스 중계 요청 본문 상한 MB (기본 40)
+ *   RELAY_COMMERCE_RATE_LIMIT_PER_MIN  커머스 중계 IP당 분당 횟수 (기본 120)
+ *   RELAY_COMMERCE_MAX_CONCURRENT    커머스 중계 전체 동시 건수 (기본 5)
  *   SEVEN_SM_CD / SEVEN_RSA_KEY_B64   예전 방식(암호화 경로) 수동 지정 — 지금은 쓰지 않음
  *
  * 2026-11-18 개정(v1.1)에서 바뀐 점
@@ -256,8 +263,27 @@
  *   · 캐시 적중은 세지 않는다는 규칙, 초과 시 HTTP 429 + retryAfterSec 90 응답,
  *     롯데마트 경로의 별도 분당 90회 제한은 그대로입니다.
  *
- * 주의: 이 서버는 조회만 합니다. 주문·결제·선점 같은 쓰기 요청은 없습니다
- *       (자기 파일을 바꾸는 /admin/update 만 예외).
+ * 2027-01-02 개정(v2.9) — 네이버 커머스 API 중계(/api/commerce-proxy) 추가
+ *   · 왜: 네이버 커머스 API 센터의 호출 IP 허용 목록에 클라우드 컨테이너의 아웃바운드 IP 가
+ *     매번 바뀌어(34.209.135.153 → 44.248.57.110) 그때마다 허용 IP 를 고쳐야 했습니다.
+ *     집 태블릿(한국 고정 회선)이 대신 호출하게 하면 커머스 API 가 보는 호출 IP 가 하나로 고정됩니다.
+ *   · 새 경로 `/api/commerce-proxy?path=<URL 인코딩한 /external/… 경로>` — GET·POST·PUT·PATCH·DELETE.
+ *     요청의 메서드·본문(JSON·x-www-form-urlencoded·multipart 원본 바이트)·Authorization·Content-Type·Accept 를
+ *     업스트림으로 넘기고, 업스트림의 상태 코드·Content-Type·응답 본문을 그대로 돌려줍니다(제한 25초).
+ *   · 업스트림 주소는 `https://api.commerce.naver.com` 한 곳으로 고정합니다. 요청에서 호스트·전체 URL 을
+ *     받지 않습니다. 경로는 `/external/` 로 시작해야 하고 `..`·`\`·`//`·`%`(경로 부분)·`#`·공백/제어문자가 있으면 400.
+ *   · 인증은 /admin/update 와 같은 어드민 토큰(X-Admin-Token · 복지모아 어드민 세션 확인 또는 RELAY_ADMIN_TOKEN)
+ *     하나뿐이며, 인증 전에는 업스트림에 닿지 않습니다. 토큰이 없으면 401, 틀리면 403.
+ *     같은 IP 에서 토큰이 8번 틀리면 10분 동안 429 로 잠급니다.
+ *   · 이 경로만 따로 IP당 분당 120회·전체 동시 5건 제한(RELAY_COMMERCE_*).
+ *     기존 편의점 조회(분당 60회)·롯데마트(분당 90회) 제한·통계와 섞지 않습니다.
+ *   · 로그에는 메서드·경로(쿼리 제외)·업스트림 상태·크기·걸린 시간만 남깁니다.
+ *     Authorization 헤더·요청 본문·토큰·응답 본문은 절대 로그에 남기지 않습니다.
+ *   · 보안 헤더 정리: 홉바이홉·기타 헤더(Cookie·X-Forwarded-For 등)는 넘기지 않고
+ *     Authorization·Content-Type·Accept 세 개만 전달합니다.
+ *
+ * 주의: 편의점·롯데마트 경로는 조회만 합니다. 쓰기 요청은 자기 파일을 바꾸는 /admin/update 와
+ *       어드민 토큰이 필요한 /api/commerce-proxy(네이버 커머스 API 로의 전달만) 둘뿐입니다.
  */
 
 'use strict';
@@ -268,7 +294,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const cp = require('node:child_process');
 
-const VERSION = '2.8';
+const VERSION = '2.9';
 const SERVICE = 'pokemoa-relay';
 
 const PORT = Number(process.env.PORT || 3100);
@@ -303,6 +329,37 @@ const UPDATER = {
   restartDrainMs: 5000
 };
 const updateGuard = { running: false, lastAt: 0, lastResult: null, fails: 0, failWindowAt: 0 };
+
+/* ── 네이버 커머스 API 중계(v2.9) — /api/commerce-proxy ──
+   업스트림 호스트는 아래 한 곳으로 고정합니다. 요청이 보낸 URL·호스트는 절대 쓰지 않습니다. */
+const COMMERCE_ORIGIN = 'https://api.commerce.naver.com';
+const COMMERCE_TIMEOUT_MS = (() => {
+  const n = Number(process.env.RELAY_COMMERCE_TIMEOUT_MS || 25000);
+  return Number.isFinite(n) ? Math.min(60000, Math.max(1000, Math.trunc(n))) : 25000;
+})();
+const COMMERCE_MAX_BODY_BYTES = (() => {
+  const n = Number(process.env.RELAY_COMMERCE_MAX_BODY_MB || 40);
+  const mb = Number.isFinite(n) && n > 0 ? Math.min(100, Math.max(1, n)) : 40;
+  return Math.round(mb * 1024 * 1024);
+})();
+const COMMERCE_RATE_PER_MIN = Math.max(1, Number(process.env.RELAY_COMMERCE_RATE_LIMIT_PER_MIN || 120));
+const COMMERCE_MAX_CONCURRENT = Math.max(1, Number(process.env.RELAY_COMMERCE_MAX_CONCURRENT || 5));
+const COMMERCE_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
+const COMMERCE_AUTH_MAX_FAILS = 8;
+const COMMERCE_AUTH_WINDOW_MS = 10 * 60 * 1000;
+const commerceGuard = {
+  perIp: new Map(),      /* ip → [요청 시각…] */
+  authFails: new Map(),  /* ip → { count, since } — 토큰 대입 시도 */
+  inflight: 0,
+  limitedCount: 0,
+  lastLimitedAt: '',
+  calls: 0,
+  upstreamErrors: 0,
+  timeouts: 0,
+  rejected: 0,
+  lastStatus: 0,
+  lastCallAt: ''
+};
 
 const BASE = {
   emart24: process.env.EMART24_BASE || 'https://everse.emart24.co.kr',
@@ -3690,8 +3747,9 @@ const HELP_HTML = `<!doctype html><html lang="ko"><meta charset="utf-8">
 <li><code>GET /api/gs25-grid?lat=36.0733&amp;lng=129.3947&amp;radius=3000&amp;items=6970834313420,6970834313864</code> — GS25 상품 지정 3km 격자(팜사이즈 원더 피규어)</li>
 <li><code>GET /api/lottemart/stores?area=서울</code> — 롯데마트·토이저러스 매장 목록(도와센터, 6시간 캐시)</li>
 <li><code>GET /api/lottemart/stock?area=서울&amp;market=2302&amp;q=포켓몬</code> — 점포별 상품명·가격·재고 수량/품절(3분 캐시). <b>v2.5</b> 부터 상품이 20건을 넘으면 page 2·3… 을 끝까지 이어 읽어 합쳐 줍니다(상한 10장)</li>
+<li><code>ANY /api/commerce-proxy?path=/external/…</code> — <b>v2.9</b> 네이버 커머스 API 중계(어드민 토큰 <code>X-Admin-Token</code> 필요 · 업스트림은 <code>api.commerce.naver.com</code> 하나로 고정)</li>
 </ul>
-<p style="color:#5b6b85">조회 전용입니다. 주문·결제·선점 요청은 만들지 않습니다.</p>
+<p style="color:#5b6b85">편의점·롯데마트 경로는 조회 전용입니다. 쓰기 요청은 자기 파일을 바꾸는 /admin/update 와 어드민 토큰이 필요한 /api/commerce-proxy(네이버 커머스 API 로의 전달만) 둘뿐입니다.</p>
 </body></html>`;
 
 /* ───────────────────────── 자가 업데이트(v2.0) ─────────────────────────
@@ -4411,6 +4469,236 @@ async function lotteStock(query) {
   return job;
 }
 
+/* ───────────────── 네이버 커머스 API 중계 (v2.9) ─────────────────
+   집 태블릿(한국 고정 회선)이 대신 호출해 주는 통로입니다.
+     GET|POST|PUT|PATCH|DELETE /api/commerce-proxy?path=<URL 인코딩한 /external/… 경로>
+   · 요청의 ?path= 값만 검증해 업스트림 URL 을 만듭니다. 호스트·전체 URL 은 받지 않습니다.
+   · 인증은 /admin/update 와 같은 verifyAdminToken(X-Admin-Token) 하나뿐입니다. */
+function parseCommerceTarget(raw) {
+  const s = typeof raw === 'string' ? raw.trim() : '';
+  if (!s) return { ok: false, error: 'path 값이 필요합니다. 예) /api/commerce-proxy?path=%2Fexternal%2Fv2%2Fproducts%2Forigin-products%2F13904131137' };
+  if (s.length > 2048) return { ok: false, error: 'path 값이 너무 깁니다.' };
+  if (s.indexOf('/external/') !== 0) return { ok: false, error: 'path 는 /external/ 로 시작해야 합니다.' };
+  if (/[\u0000-\u0020\u007f\\#]/.test(s)) return { ok: false, error: 'path 에 허용되지 않는 문자(공백·제어문자·역슬래시·#)가 있습니다.' };
+  const qIndex = s.indexOf('?');
+  const rawPath = qIndex === -1 ? s : s.slice(0, qIndex);
+  const rawQuery = qIndex === -1 ? '' : s.slice(qIndex);
+  if (rawPath.indexOf('..') !== -1 || rawPath.indexOf('//') !== -1) return { ok: false, error: 'path 에 .. 또는 // 는 쓸 수 없습니다.' };
+  if (rawPath.split('/').some((seg) => seg === '.')) return { ok: false, error: 'path 에 . 경로 조각은 쓸 수 없습니다.' };
+  if (rawPath.indexOf('%') !== -1) return { ok: false, error: 'path 경로 부분에는 퍼센트 인코딩을 쓸 수 없습니다.' };
+  if (!/^\/external\/[A-Za-z0-9._~/-]+$/.test(rawPath)) return { ok: false, error: 'path 경로에 허용되지 않는 문자가 있습니다.' };
+  let target;
+  try {
+    target = new URL(COMMERCE_ORIGIN + rawPath + rawQuery);
+  } catch (err) {
+    return { ok: false, error: 'path 를 주소로 만들지 못했습니다.' };
+  }
+  if (target.origin !== COMMERCE_ORIGIN || !target.pathname.startsWith('/external/') || target.username || target.password) {
+    return { ok: false, error: '업스트림 주소는 api.commerce.naver.com/external/... 하나만 허용합니다.' };
+  }
+  return { ok: true, url: target, pathname: target.pathname };
+}
+
+/* 요청 본문을 상한까지 그대로 읽는다(JSON·폼·multipart 구분 없이 원본 바이트). */
+function readRawBody(req, maxBytes) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    let settled = false;
+    const finish = (err, buf) => {
+      if (settled) return;
+      settled = true;
+      if (err) reject(err); else resolve(buf);
+    };
+    req.on('data', (chunk) => {
+      if (settled) return;
+      size += chunk.length;
+      if (size > maxBytes) {
+        finish(Object.assign(new Error('요청 본문이 너무 큽니다.'), { code: 'body_too_large' }));
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => finish(null, Buffer.concat(chunks)));
+    req.on('error', (err) => finish(err));
+    req.on('aborted', () => finish(Object.assign(new Error('요청이 중단되었습니다.'), { code: 'request_aborted' })));
+  });
+}
+
+function commerceRateOk(ip) {
+  const now = Date.now();
+  const list = (commerceGuard.perIp.get(ip) || []).filter((at) => now - at < RATE_WINDOW_MS);
+  if (list.length >= COMMERCE_RATE_PER_MIN) {
+    commerceGuard.perIp.set(ip, list);
+    return false;
+  }
+  list.push(now);
+  commerceGuard.perIp.set(ip, list);
+  if (commerceGuard.perIp.size > 2000) {
+    for (const [key, times] of commerceGuard.perIp) {
+      if (!times.length || now - times[times.length - 1] > RATE_WINDOW_MS) commerceGuard.perIp.delete(key);
+      if (commerceGuard.perIp.size <= 1000) break;
+    }
+  }
+  return true;
+}
+
+function commerceAuthLocked(ip) {
+  const rec = commerceGuard.authFails.get(ip);
+  if (!rec) return false;
+  if (Date.now() - rec.since >= COMMERCE_AUTH_WINDOW_MS) { commerceGuard.authFails.delete(ip); return false; }
+  return rec.count >= COMMERCE_AUTH_MAX_FAILS;
+}
+
+function commerceAuthFail(ip) {
+  const now = Date.now();
+  const rec = commerceGuard.authFails.get(ip);
+  if (!rec || now - rec.since >= COMMERCE_AUTH_WINDOW_MS) commerceGuard.authFails.set(ip, { count: 1, since: now });
+  else rec.count += 1;
+}
+
+function sendCommerceLimited(res) {
+  commerceGuard.limitedCount += 1;
+  commerceGuard.lastLimitedAt = new Date().toISOString();
+  res.setHeader('retry-after', '60');
+  sendJson(res, 429, {
+    ok: false,
+    code: 'commerce_rate_limited',
+    retryAfterSec: 60,
+    message: '커머스 중계 요청이 너무 잦습니다. 잠시 뒤 다시 시도해 주세요.'
+  });
+}
+
+async function handleCommerceProxy(req, res, url) {
+  const started = Date.now();
+  const method = String(req.method || '').toUpperCase();
+  const drain = () => { try { req.resume(); } catch (err) { /* 무시 */ } };
+
+  if (!COMMERCE_METHODS.includes(method)) {
+    drain();
+    sendJson(res, 405, { ok: false, code: 'commerce_method_not_allowed', error: '커머스 중계는 GET·POST·PUT·PATCH·DELETE 만 받습니다.' });
+    return;
+  }
+
+  const ip = clientIp(req);
+  if (commerceAuthLocked(ip)) {
+    drain();
+    res.setHeader('retry-after', '600');
+    sendJson(res, 429, { ok: false, code: 'commerce_auth_locked', error: '토큰 인증 실패가 반복되어 잠시 잠갔습니다. 10분 뒤에 다시 시도해 주세요.' });
+    return;
+  }
+
+  /* ① 인증 — /admin/update 와 같은 어드민 토큰. 통과하기 전에는 업스트림에 닿지 않는다. */
+  const token = String(req.headers['x-admin-token'] || '').trim().slice(0, 4096);
+  if (!token) {
+    drain();
+    sendJson(res, 401, { ok: false, code: 'admin_token_required', error: 'X-Admin-Token 헤더가 필요합니다.' });
+    return;
+  }
+  const auth = await verifyAdminToken(token);
+  if (!auth.ok) {
+    commerceAuthFail(ip);
+    drain();
+    console.log('[commerce] 인증 실패: ' + (auth.reason || 'unknown'));
+    sendJson(res, auth.status || 403, { ok: false, code: 'admin_auth_failed', error: auth.error });
+    return;
+  }
+  commerceGuard.authFails.delete(ip);
+
+  /* ② 경로 검증 — /external/… 만, 호스트는 고정 */
+  const target = parseCommerceTarget(url.searchParams.get('path'));
+  if (!target.ok) {
+    commerceGuard.rejected += 1;
+    drain();
+    sendJson(res, 400, { ok: false, code: 'commerce_path_rejected', error: target.error });
+    return;
+  }
+
+  /* ③ 이 경로만의 요청 제한(기존 편의점·롯데마트 통계와 섞지 않는다) */
+  if (!commerceRateOk(ip)) {
+    drain();
+    sendCommerceLimited(res);
+    return;
+  }
+  if (commerceGuard.inflight >= COMMERCE_MAX_CONCURRENT) {
+    drain();
+    sendCommerceLimited(res);
+    return;
+  }
+
+  /* ④ 본문 — GET 은 본문 없이, 나머지는 원본 바이트를 그대로(JSON·폼·multipart) */
+  let body = Buffer.alloc(0);
+  if (method === 'GET') {
+    drain();
+  } else {
+    try {
+      body = await readRawBody(req, COMMERCE_MAX_BODY_BYTES);
+    } catch (err) {
+      if (err && err.code === 'body_too_large') {
+        res.setHeader('connection', 'close');
+        sendJson(res, 413, { ok: false, code: 'commerce_body_too_large', error: '요청 본문이 상한(' + Math.round(COMMERCE_MAX_BODY_BYTES / 1048576) + 'MB)을 넘었습니다.' });
+      } else {
+        sendJson(res, 400, { ok: false, code: 'commerce_body_read_failed', error: '요청 본문을 읽지 못했습니다.' });
+      }
+      return;
+    }
+  }
+
+  /* ⑤ 넘길 헤더는 Authorization·Content-Type·Accept 세 개만. 나머지(쿠키·XFF 등)는 버린다. */
+  const fwd = { 'user-agent': 'pokemoa-relay-commerce/' + VERSION, 'accept-encoding': 'identity' };
+  const inAuth = req.headers['authorization'];
+  if (typeof inAuth === 'string' && inAuth.trim()) fwd.authorization = inAuth.trim().slice(0, 8192);
+  const inCt = req.headers['content-type'];
+  if (typeof inCt === 'string' && inCt.trim()) fwd['content-type'] = inCt.trim().slice(0, 512);
+  const inAccept = req.headers['accept'];
+  if (typeof inAccept === 'string' && inAccept.trim()) fwd.accept = inAccept.trim().slice(0, 256);
+
+  const init = {
+    method,
+    headers: fwd,
+    redirect: 'manual',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(COMMERCE_TIMEOUT_MS)
+  };
+  if (method !== 'GET' && body.length) init.body = body;
+
+  commerceGuard.inflight += 1;
+  try {
+    const upstream = await fetch(target.url.href, init);
+    const buf = Buffer.from(await upstream.arrayBuffer());
+    const ctOut = upstream.headers.get('content-type') || 'application/octet-stream';
+    commerceGuard.calls += 1;
+    commerceGuard.lastStatus = upstream.status;
+    commerceGuard.lastCallAt = new Date().toISOString();
+    if (res.writableEnded) return;
+    res.writeHead(upstream.status, {
+      'content-type': ctOut,
+      'cache-control': 'no-store',
+      'content-length': buf.length
+    });
+    res.end(buf);
+    console.log(`[commerce] ${method} ${target.pathname} → ${upstream.status} ${buf.length}b ${Date.now() - started}ms`);
+  } catch (err) {
+    const msg = String((err && err.message) || '');
+    const timedOut = (err && (err.name === 'TimeoutError' || err.name === 'AbortError')) || /timeout/i.test(msg);
+    if (timedOut) commerceGuard.timeouts += 1; else commerceGuard.upstreamErrors += 1;
+    commerceGuard.calls += 1;
+    commerceGuard.lastCallAt = new Date().toISOString();
+    console.error(`[commerce] ${method} ${target.pathname} → ${timedOut ? 'timeout' : 'upstream_error'} ${Date.now() - started}ms`);
+    if (!res.writableEnded) {
+      sendJson(res, timedOut ? 504 : 502, {
+        ok: false,
+        code: timedOut ? 'commerce_upstream_timeout' : 'commerce_upstream_error',
+        error: timedOut
+          ? '네이버 커머스 API 응답이 제한 시간(' + COMMERCE_TIMEOUT_MS + 'ms) 안에 오지 않았습니다.'
+          : '네이버 커머스 API 에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.'
+      });
+    }
+  } finally {
+    commerceGuard.inflight -= 1;
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   cors(res, req);
   const started = Date.now();
@@ -4438,8 +4726,19 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  /* v2.9 — 네이버 커머스 API 중계(어드민 토큰 필요 · 업스트림은 api.commerce.naver.com 하나로 고정) */
+  if (path === '/api/commerce-proxy') {
+    try {
+      await handleCommerceProxy(req, res, url);
+    } catch (err) {
+      console.error('[commerce] 처리 중 오류', (err && err.message) || err);
+      if (!res.writableEnded) sendJson(res, 500, { ok: false, code: 'commerce_internal_error', error: '커머스 중계 처리 중 오류가 났습니다.' });
+    }
+    return;
+  }
+
   if (req.method !== 'GET') {
-    sendJson(res, 405, { ok: false, error: '조회 전용 서버입니다 (GET, OPTIONS, 그리고 /admin/update POST 만 지원)' });
+    sendJson(res, 405, { ok: false, error: '조회 전용 서버입니다 (GET, OPTIONS, /admin/update POST, /api/commerce-proxy 만 지원)' });
     return;
   }
 
@@ -4482,6 +4781,23 @@ const server = http.createServer(async (req, res) => {
           lastErrorAt: lotteStats.lastErrorAt,
           rateLimited: lotteGuard.limitedCount,
           lastRateLimitedAt: lotteGuard.lastLimitedAt
+        },
+        /* v2.9 — 네이버 커머스 API 중계 상태(호출 수·오류·제한만. 토큰·본문·경로 쿼리는 남기지 않는다) */
+        commerce: {
+          version: VERSION,
+          upstream: COMMERCE_ORIGIN,
+          timeoutMs: COMMERCE_TIMEOUT_MS,
+          maxBodyBytes: COMMERCE_MAX_BODY_BYTES,
+          perIpPerMin: COMMERCE_RATE_PER_MIN,
+          maxConcurrent: COMMERCE_MAX_CONCURRENT,
+          calls: commerceGuard.calls,
+          upstreamErrors: commerceGuard.upstreamErrors,
+          timeouts: commerceGuard.timeouts,
+          rejected: commerceGuard.rejected,
+          limitedCount: commerceGuard.limitedCount,
+          lastLimitedAt: commerceGuard.lastLimitedAt,
+          lastStatus: commerceGuard.lastStatus,
+          lastCallAt: commerceGuard.lastCallAt
         },
         /* v2.6 — SKU 레지스트리가 어디서 왔는지, 체인별로 몇 종을 묻는지 */
         skus: Object.assign(
@@ -4998,6 +5314,10 @@ module.exports = {
   verifyAdminToken,
   downloadLatestServerSource,
   versionOfSource,
+  COMMERCE_ORIGIN,
+  parseCommerceTarget,
+  handleCommerceProxy,
+  commerceGuard,
   nearby,
   diagnose,
   mergeStores,
